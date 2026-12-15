@@ -13,6 +13,7 @@ Each folder here is one installed module. Uninstalled modules wait in `module-st
 | `npm run preset:list` | Show the business presets in `presets/` |
 | `npm run preset:apply <name>` | Add the modules a kind of business needs (and their dependencies); the others stay. `-- --only` also removes every other module |
 | `npm run module:sync` | Regenerate `_generated/` and module pages after editing a `module.json` |
+| `npm run db:baseline -- --yes` | Replace the migration history with one baseline for the installed modules. Only for a new project whose database does not exist yet (`create-modyard` runs it); refuses to run in the template itself |
 | `npm run db:upgrade` | Run the data upgrades of modules that have a newer version than the database |
 | `npm run db:sync-permissions` | Insert missing permission keys into the database |
 | `npm run db:seed:demo` | Fill empty modules with demo data (local databases only, unless `-- --allow-remote`). With page-builder this also creates the about, privacy policy and terms pages the footer links to |

@@ -10,6 +10,7 @@
     "test": "node --import tsx tests/run.ts",
     "secret:generate": "npx tsx src/server/scripts/generate-secret.ts",
     "db:generate": "npx drizzle-kit generate",
+    "db:baseline": "npx tsx src/server/scripts/baseline.ts",
     "db:migrate": "npx tsx src/server/databases/migrate.ts",
     "db:upgrade": "npx tsx src/server/scripts/upgrade.ts",
     "db:audit-prune": "npx tsx src/server/scripts/audit-prune.ts",
