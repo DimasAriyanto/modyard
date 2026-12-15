@@ -19,6 +19,7 @@ import {
 import { useProfile, useLogout } from '@/features/auth/hooks/use-auth';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { useLocalePath } from '@/providers/locale-path-provider';
 import type { TSetting } from '@/contracts';
 import type { TSiteHeader, TSiteLink } from '@/types/site';
 import { cn } from '@/libs/utils';
@@ -164,6 +165,7 @@ export const AppHeader = ({ settings, site }: AppHeaderProps) => {
 	const { data: profileData } = useProfile();
 	const { mutate: logout } = useLogout();
 	const t = useTranslations('nav');
+	const localize = useLocalePath();
 
 	const handleLogout = () => {
 		logout(undefined, {
@@ -228,7 +230,7 @@ export const AppHeader = ({ settings, site }: AppHeaderProps) => {
 	);
 
 	const brand = (
-		<Link href="/" className={cn('shrink-0 hover:opacity-80 transition-opacity', middle && 'lg:justify-self-center')}>
+		<Link href={localize('/')} className={cn('shrink-0 hover:opacity-80 transition-opacity', middle && 'lg:justify-self-center')}>
 			<Brand appName={appName} logoUrl={settings?.logo_url} tagline={tiered ? site?.tagline : undefined} />
 		</Link>
 	);

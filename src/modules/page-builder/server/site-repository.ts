@@ -89,7 +89,7 @@ export const targetRepository = {
 
 	publishedCollections() {
 		return db
-			.select({ kind: CollectionsTable.kind, slug: CollectionsTable.slug, updated_at: CollectionsTable.updated_at })
+			.select({ translation_group: CollectionsTable.translation_group, locale: CollectionsTable.locale, kind: CollectionsTable.kind, slug: CollectionsTable.slug, updated_at: CollectionsTable.updated_at })
 			.from(CollectionsTable)
 			.where(eq(CollectionsTable.status, 'published'));
 	},

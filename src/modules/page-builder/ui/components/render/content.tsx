@@ -29,7 +29,7 @@ export function PostCards({ posts, columns = 3 }: { posts: TPostCard[]; columns?
 						<p className="text-xs opacity-70">{[post.category?.name, post.published_at && formatDay(post.published_at, post.locale)].filter(Boolean).join(' · ')}</p>
 						<h3 className="font-semibold">
 							{/* The link covers the whole card */}
-							<Link href={`/posts/${post.slug}`} className="after:absolute after:inset-0 group-hover:underline">
+							<Link href={post.path} className="after:absolute after:inset-0 group-hover:underline">
 								{post.title}
 							</Link>
 						</h3>

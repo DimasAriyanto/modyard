@@ -379,6 +379,8 @@ export type TMediaAsset = {
 export type TPostCard = {
 	title: string;
 	slug: string;
+	/** Where it lives, in its own language */
+	path: string;
 	locale: string;
 	seo_description: string | null;
 	cover_url: string | null;
@@ -387,6 +389,9 @@ export type TPostCard = {
 };
 
 export type TPublicCollection = Omit<TCollectionEntry, 'status' | 'updated_at'>;
+
+/** A collection of its own page, which knows its address and the other languages it is shown in */
+export type TPublicCollectionPage = TPublicCollection & { path: string; alternates: TAddress[] };
 
 /** What each such block of a document shows, by section ID */
 export type TBlockData = Record<string, { posts: TPostCard[] } | { collection: TPublicCollection }>;
@@ -436,8 +441,15 @@ export type TPage = TPageSummary & {
 	has_unpublished_changes: boolean;
 };
 
+/** Where a content lives in one of its languages */
+export type TAddress = { locale: string; path: string };
+
 export type TPublicPage = {
 	title: string;
+	/** Its own address, in its own language */
+	path: string;
+	/** Every language it is shown in, this one included */
+	alternates: TAddress[];
 	slug: string;
 	locale: string;
 	is_home: boolean;

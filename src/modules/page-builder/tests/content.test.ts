@@ -197,6 +197,16 @@ test('an album and its other language are one entry, with an address each', asyn
 	await ok('PUT', `/albums/${copy.id}`, { status: 'published' });
 	assert.deepEqual([await open('pentas', 'en'), await open('show', 'id')], ['show', 'pentas']);
 
+	// Each language says where the other lives, the default one without a prefix
+	const detail = (await ok('GET', '/albums/public/slug/pentas?locale=en')) as { path: string; alternates: { locale: string; path: string }[] };
+	assert.equal(detail.path, '/en/galleries/show');
+	assert.deepEqual(detail.alternates.sort((a, b) => a.locale.localeCompare(b.locale)), [
+		{ locale: 'en', path: '/en/galleries/show' },
+		{ locale: 'id', path: '/galleries/pentas' },
+	]);
+	const sitemap = (await ok('GET', '/site/public/sitemap')) as { path: string; alternates: { locale: string; path: string }[] }[];
+	assert.deepEqual(sitemap.find((item) => item.path === '/en/galleries/show')?.alternates.map((item) => item.path).sort(), ['/en/galleries/show', '/galleries/pentas']);
+
 	// A block of a translated page shows the album of its language
 	const page = await ok('POST', '/pages', { title: 'Show page', locale: 'en', is_home: false });
 	const block = createBlockSection('album');

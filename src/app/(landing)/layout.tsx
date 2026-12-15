@@ -1,13 +1,17 @@
 import { cache } from 'react';
 import type { Metadata, ResolvingMetadata } from 'next';
+import { headers } from 'next/headers';
+import { permanentRedirect, redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import { AppLayout } from '@/layouts/app-layout';
 import { getSettings } from '@/features/setting/apis/setting.api';
 import { getReadableForeground } from '@/libs/color';
+import { REQUEST_PATH_HEADER, localizePath, splitLocalePath } from '@/i18n/config';
+import { LocalePathProvider } from '@/providers/locale-path-provider';
 import { MODULE_SITE } from '@/modules/_generated/site';
 import type { TContentLocale } from '@/contracts';
-import type { TSiteColors } from '@/types/site';
+import type { TSiteColors, TSiteLink } from '@/types/site';
 
 // What a module adds around the public pages; `null` without one
 const loadSite = cache(async () => (MODULE_SITE ? MODULE_SITE(await getLocale()) : null));
@@ -35,6 +39,11 @@ function colorStyles({ accent, background, foreground, muted }: TSiteColors) {
 	return light && `:root:not(.dark){${light}}`;
 }
 
+type TLocalize = (href: string) => string;
+
+const localizeLinks = (links: TSiteLink[], localize: TLocalize): TSiteLink[] =>
+	links.map((link) => ({ ...link, href: link.href && localize(link.href), children: localizeLinks(link.children, localize) }));
+
 export default async function RootLayout({
 	children,
 }: Readonly<{
@@ -43,13 +52,26 @@ export default async function RootLayout({
 	const locale = await getLocale();
 	const [{ data: settings }, site] = await Promise.all([getSettings(locale as TContentLocale), loadSite()]);
 	const styles = site ? colorStyles(site.colors) : '';
+	const defaultLocale = settings.default_content_locale;
+
+	// A language named in the address that is not the one shown has no page of its own: the default
+	// language is reached without its prefix, and a language that is switched off not at all
+	const asked = splitLocalePath((await headers()).get(REQUEST_PATH_HEADER) ?? '');
+	if (asked.locale === defaultLocale) permanentRedirect(asked.path);
+	if (asked.locale && asked.locale !== locale) redirect(asked.path);
+
+	const localize: TLocalize = (href) => localizePath(href, locale as TContentLocale, defaultLocale);
+	const header = site?.header && { ...site.header, main: localizeLinks(site.header.main, localize), secondary: localizeLinks(site.header.secondary, localize), buttons: site.header.buttons.map((button) => ({ ...button, url: localize(button.url) })) };
+	const footer = site?.footer && { ...site.footer, main: localizeLinks(site.footer.main, localize), secondary: localizeLinks(site.footer.secondary, localize) };
 
 	return (
 		<NextIntlClientProvider>
 			{styles && <style dangerouslySetInnerHTML={{ __html: styles }} />}
-			<AppLayout settings={settings} header={site?.header} footer={site?.footer} whatsapp={site?.whatsapp}>
-				{children}
-			</AppLayout>
+			<LocalePathProvider defaultLocale={defaultLocale}>
+				<AppLayout settings={settings} header={header} footer={footer} whatsapp={site?.whatsapp}>
+					{children}
+				</AppLayout>
+			</LocalePathProvider>
 		</NextIntlClientProvider>
 	);
 }

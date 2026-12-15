@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { verify } from 'hono/jwt';
+import { CONTENT_LOCALE_COOKIE, CONTENT_LOCALE_HEADER, REQUEST_PATH_HEADER, isLocalizablePath, splitLocalePath } from '@/i18n/config';
 import { env } from '@/server/env';
 
 interface TokenPayload {
@@ -74,7 +75,25 @@ export async function proxy(request: NextRequest) {
 		return NextResponse.redirect(new URL(destination, origin));
 	}
 
-	return NextResponse.next({ request });
+	// What the application learns about the address; the visitor's own copies of these are discarded
+	const headers = new Headers(request.headers);
+	headers.set(REQUEST_PATH_HEADER, `${pathname}${request.nextUrl.search}`);
+	headers.delete(CONTENT_LOCALE_HEADER);
+
+	// `/en/about` is the page `/about` in English. The page itself lives at one address only
+	const { locale, path } = splitLocalePath(pathname);
+	if (locale && isLocalizablePath(path)) {
+		headers.set(CONTENT_LOCALE_HEADER, locale);
+		const target = request.nextUrl.clone();
+		target.pathname = path;
+		const response = NextResponse.rewrite(target, { request: { headers } });
+		// Following links from here stays in this language
+		response.cookies.set(CONTENT_LOCALE_COOKIE, locale, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
+
+		return response;
+	}
+
+	return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

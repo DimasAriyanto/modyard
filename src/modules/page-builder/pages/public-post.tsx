@@ -3,12 +3,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
+import { getDefaultLocale, getLocalizer } from '@/features/setting/apis/get-localizer';
+import { getRequestPath } from '@/features/setting/apis/get-request-path';
 import { getSettings } from '@/features/setting/apis/setting.api';
 import dayjs from '@/libs/dayjs';
 import { getAppUrl, toJsonLdScript } from '@/libs/seo';
 import type { TPublicPost } from '@/modules/page-builder/contracts';
 import { getPublicPost } from '@/modules/page-builder/ui/apis/page.api';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
+import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
 import { formatDay, PostCards } from '@/modules/page-builder/ui/components/render/content';
 
@@ -21,7 +24,7 @@ export async function generateMetadata({ params }: TProps): Promise<Metadata> {
 	const post = await loadPost((await params).slug);
 	if (!post) return {};
 
-	const metadata = toMetadata(post, `/posts/${post.slug}`, post.cover_url);
+	const metadata = toMetadata(post, await getDefaultLocale(), post.cover_url);
 
 	return { ...metadata, openGraph: { ...metadata.openGraph, type: 'article', publishedTime: isoTime(post.published_at) } };
 }
@@ -32,7 +35,7 @@ const isoTime = (value: string | null) => (value ? dayjs.utc(value).toISOString(
 /** `Article` structured data, so search results can show the headline, picture and date */
 function articleJsonLd(post: TPublicPost, siteName: string) {
 	const appUrl = getAppUrl();
-	const url = `${appUrl}/posts/${post.slug}`;
+	const url = `${appUrl}${post.path}`;
 	const site = { '@type': 'Organization', name: siteName, url: appUrl };
 
 	return {
@@ -53,13 +56,13 @@ function articleJsonLd(post: TPublicPost, siteName: string) {
 }
 
 export default async function PublicPostPage({ params }: TProps) {
-	const { slug } = await params;
-	const post = await loadPost(slug);
+	const post = await loadPost((await params).slug);
 	if (!post) notFound();
 	// The version in the visitor's language lives elsewhere
-	if (post.slug !== slug) redirect(`/posts/${post.slug}`);
+	const requested = await getRequestPath();
+	if (requested && requested !== post.path) redirect(post.path);
 
-	const { data: settings } = await getSettings();
+	const [{ data: settings }, localize] = await Promise.all([getSettings(), getLocalizer()]);
 	const en = post.locale === 'en';
 
 	return (
@@ -69,7 +72,7 @@ export default async function PublicPostPage({ params }: TProps) {
 				<p className="text-muted-foreground text-sm">
 					{post.category && (
 						<>
-							<Link href={{ pathname: '/posts', query: { category: post.category.slug } }} className="hover:underline">
+							<Link href={localize(`/posts?category=${encodeURIComponent(post.category.slug)}`)} className="hover:underline">
 								{post.category.name}
 							</Link>
 							{' · '}
@@ -84,7 +87,7 @@ export default async function PublicPostPage({ params }: TProps) {
 				)}
 			</header>
 
-			<PageRenderer document={post.document} data={post.blocks} />
+			<PageRenderer document={localizeLinks(post.document, localize)} data={post.blocks} />
 
 			{post.related.length > 0 && (
 				<aside className="@container mx-auto w-full max-w-7xl border-t px-4 py-12">

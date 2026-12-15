@@ -233,4 +233,4 @@ export const DEFAULT_INFORMATION: TInformation = {
 };
 
 export const siteQuerySchema = z.object({ locale: z.enum(CONTENT_LOCALES).optional() });
-export type TSitemapPath = { path: string; updated_at: string };
+export type TSitemapPath = { path: string; updated_at: string; /** The same content in each language, this one included */ alternates: { locale: string; path: string }[] };

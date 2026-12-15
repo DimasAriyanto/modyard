@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
 import { getContentLocale } from '@/features/setting/apis/get-content-locale';
+import { getLocalizer, getPageAlternates } from '@/features/setting/apis/get-localizer';
 import { getPublicPosts } from '@/modules/page-builder/ui/apis/content.api';
 import { PostCards } from '@/modules/page-builder/ui/components/render/content';
 import { PublicShell } from '@/modules/page-builder/ui/components/site/public-shell';
@@ -10,26 +11,26 @@ import { PublicShell } from '@/modules/page-builder/ui/components/site/public-sh
 type TProps = { searchParams: Promise<{ category?: string; page?: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
-	return { title: (await getContentLocale()) === 'en' ? 'News' : 'Berita', alternates: { canonical: '/posts' } };
+	return { title: (await getContentLocale()) === 'en' ? 'News' : 'Berita', alternates: await getPageAlternates('/posts') };
 }
 
 export default async function PublicPostsPage({ searchParams }: TProps) {
-	const locale = await getContentLocale();
+	const [locale, localize] = await Promise.all([getContentLocale(), getLocalizer()]);
 	const { category, page } = await searchParams;
 	const current = Math.max(1, Number(page) || 1);
 	// A category has an address per language, which says the language until the visitor picks one
 	const listing = await getPublicPosts({ locale: category ? await getChosenLocale() : locale, category, page: current });
 	// The category in the visitor's language lives elsewhere
 	if (category && listing.category_slug && listing.category_slug !== category) {
-		redirect(`/posts?category=${encodeURIComponent(listing.category_slug)}${current > 1 ? `&page=${current}` : ''}`);
+		redirect(localize(`/posts?category=${encodeURIComponent(listing.category_slug)}${current > 1 ? `&page=${current}` : ''}`));
 	}
 	const en = locale === 'en';
-	const href = (target: number) => ({ pathname: '/posts', query: { ...(category && { category }), page: target } });
+	const href = (target: number) => localize(`/posts?${category ? `category=${encodeURIComponent(category)}&` : ''}page=${target}`);
 
 	return (
 		<PublicShell title={listing.category ?? (en ? 'News' : 'Berita')}>
 			{category && (
-				<Link href="/posts" className="mb-6 inline-block text-sm underline">
+				<Link href={localize('/posts')} className="mb-6 inline-block text-sm underline">
 					{en ? 'All news' : 'Semua berita'}
 				</Link>
 			)}

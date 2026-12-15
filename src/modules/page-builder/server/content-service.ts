@@ -16,6 +16,7 @@ import {
 import { toPublicCollection } from './blocks';
 import { categoryRepository, collectionRepository, mediaRepository } from './content-repository';
 import { pageRepository } from './repository';
+import { addressesOf, collectionPath } from './addresses';
 import { resolveSlug } from './service';
 
 // ---------- categories ----------
@@ -177,12 +178,12 @@ class CollectionService {
 		const exact = rows.find((row) => row.locale === locale);
 		const found = exact ?? rows.find((row) => row.locale === DEFAULT_CONTENT_LOCALE) ?? rows[0];
 		if (!found) return null;
-		if (exact || !locale) return toPublicCollection(found);
-
+		const versions = (await collectionRepository.findByGroups([found.translation_group])).filter((row) => row.status === 'published');
 		// The version in the visitor's language, which has an address of its own
-		const versions = await collectionRepository.findByGroups([found.translation_group]);
+		const shown = exact || !locale ? found : (versions.find((row) => row.locale === locale) ?? found);
+		const { at, alternates } = await addressesOf(versions, (row) => collectionPath(row));
 
-		return toPublicCollection(versions.find((row) => row.locale === locale && row.status === 'published') ?? found);
+		return { ...toPublicCollection(shown), path: at(shown).path, alternates };
 	}
 
 	/** Blank optional inputs are stored as nothing; absent ones are left alone */

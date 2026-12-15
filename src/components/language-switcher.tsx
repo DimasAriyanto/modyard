@@ -11,18 +11,29 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CONTENT_LOCALE_COOKIE, CONTENT_LOCALES, type TContentLocale } from '@/i18n/config';
+import { CONTENT_LOCALE_COOKIE, CONTENT_LOCALES, isLocalizablePath, localizePath, splitLocalePath, type TContentLocale } from '@/i18n/config';
+import { useDefaultLocale } from '@/providers/locale-path-provider';
 
 export function LanguageSwitcher() {
 	const locale = useLocale() as TContentLocale;
 	const t = useTranslations('language');
 	const router = useRouter();
+	const defaultLocale = useDefaultLocale();
 
 	const setLocale = useCallback((next: TContentLocale) => {
 		if (next === locale) return;
 		document.cookie = `${CONTENT_LOCALE_COOKIE}=${next}; path=/; max-age=31536000`;
+
+		// A page of the public site has an address per language. Asking for the same page in the other one
+		// lets it say where its version lives; the address then settles on that. The page is loaded afresh,
+		// because the router takes the same page under another address for one it already shows
+		const { path } = splitLocalePath(`${window.location.pathname}${window.location.search}`);
+		if (defaultLocale && isLocalizablePath(path)) {
+			window.location.assign(localizePath(path, next, defaultLocale));
+			return;
+		}
 		router.refresh();
-	}, [locale, router]);
+	}, [locale, router, defaultLocale]);
 
 	return (
 		<DropdownMenu>

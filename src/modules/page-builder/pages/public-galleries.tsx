@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getContentLocale } from '@/features/setting/apis/get-content-locale';
+import { getLocalizer, getPageAlternates } from '@/features/setting/apis/get-localizer';
 import { getPublicCollections } from '@/modules/page-builder/ui/apis/content.api';
 import { formatDay } from '@/modules/page-builder/ui/components/render/content';
 import { Picture } from '@/modules/page-builder/ui/components/render/parts';
 import { PublicShell } from '@/modules/page-builder/ui/components/site/public-shell';
 
 export async function generateMetadata(): Promise<Metadata> {
-	return { title: (await getContentLocale()) === 'en' ? 'Gallery' : 'Galeri', alternates: { canonical: '/galleries' } };
+	return { title: (await getContentLocale()) === 'en' ? 'Gallery' : 'Galeri', alternates: await getPageAlternates('/galleries') };
 }
 
 export default async function PublicGalleriesPage() {
-	const locale = await getContentLocale();
+	const [locale, localize] = await Promise.all([getContentLocale(), getLocalizer()]);
 	const collections = await getPublicCollections('albums', locale);
 	const en = locale === 'en';
 
@@ -29,7 +30,7 @@ export default async function PublicGalleriesPage() {
 					<div className="space-y-1 p-4">
 							<h2 className="font-semibold">
 								{/* The link covers the whole card */}
-								<Link href={`/galleries/${item.slug}`} className="after:absolute after:inset-0 group-hover:underline">
+								<Link href={localize(`/galleries/${item.slug}`)} className="after:absolute after:inset-0 group-hover:underline">
 									{item.title}
 								</Link>
 							</h2>

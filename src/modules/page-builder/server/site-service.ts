@@ -23,13 +23,11 @@ import {
 	type TTheme,
 	type TUpdateMenuGroupRequest,
 } from '../site-contracts';
+import { addressesOf, categoryPath, collectionPath, entryPath } from './addresses';
 import { menuRepository, seoRepository, siteSettingRepository, targetRepository } from './site-repository';
 
 // ---------- addresses ----------
 
-const pagePath = (page: { slug: string; is_home: boolean }) => (page.is_home ? '/' : `/${page.slug}`);
-const entryPath = (entry: { type: string; slug: string; is_home: boolean }) => (entry.type === 'post' ? `/posts/${entry.slug}` : pagePath(entry));
-const categoryPath = (slug: string) => `/posts?category=${encodeURIComponent(slug)}`;
 
 // ---------- menus ----------
 
@@ -351,20 +349,36 @@ export const siteService = {
 
 	/** The public addresses of this module, without those search engines were told to skip */
 	async sitemap(): Promise<TSitemapPath[]> {
-		const [entries, collections, seo] = await Promise.all([targetRepository.liveEntries(), targetRepository.publishedCollections(), seoRepository.findAll()]);
+		const [entries, collections, seo, config] = await Promise.all([
+			targetRepository.liveEntries(),
+			targetRepository.publishedCollections(),
+			seoRepository.findAll(),
+			settingService.getLanguageConfig(),
+		]);
 		const hidden = new Set(seo.filter((row) => row.target_id && !row.fields.indexable).map((row) => row.target_id));
+		const visible = entries.filter((entry) => !hidden.has(entry.id));
 
-		const paths = [
-			// The home page is listed by the core already
-			...entries.filter((entry) => !entry.is_home && !hidden.has(entry.id)).map((entry) => ({ path: entryPath(entry), updated_at: entry.updated_at })),
-			...collections.map((item) => ({ path: `/${item.kind === 'album' ? 'galleries' : 'downloads'}/${item.slug}`, updated_at: item.updated_at })),
-		];
+		/** Each version of a content with the addresses of its other languages */
+		const listed = <T extends { translation_group: string; locale: string; updated_at: string }>(items: T[], pathOf: (item: T) => string) =>
+			Promise.all(
+				items.map(async (item) => {
+					const versions = items.filter((other) => other.translation_group === item.translation_group);
+					const { at, shown, alternates } = await addressesOf(versions, pathOf, config);
 
-		// The list of posts, as fresh as its newest one
-		const posts = entries.filter((entry) => entry.type === 'post').map((entry) => entry.updated_at);
-		if (posts.length) paths.push({ path: '/posts', updated_at: posts.sort().at(-1)! });
+					return shown(item) ? [{ path: at(item).path, updated_at: item.updated_at, alternates }] : [];
+				}),
+			).then((rows) => rows.flat());
 
-		// Languages may share an address
+		const paths = [...(await listed(visible, entryPath)), ...(await listed(collections, collectionPath))];
+
+		// The list of posts of each language, as fresh as its newest one
+		const posts = visible.filter((entry) => entry.type === 'post');
+		const lists = [...new Set(posts.map((entry) => entry.locale))].map((locale) => ({
+			locale,
+			updated_at: posts.filter((entry) => entry.locale === locale).map((entry) => entry.updated_at).sort().at(-1)!,
+		}));
+		paths.push(...(await listed(lists.map((item) => ({ ...item, translation_group: 'posts' })), () => '/posts')));
+
 		return [...new Map(paths.map((item) => [item.path, item])).values()];
 	},
 };

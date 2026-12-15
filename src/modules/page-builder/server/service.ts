@@ -18,6 +18,7 @@ import {
 	type TUpdatePostRequest,
 } from '../contracts';
 import { resolveBlocks, toPostCard } from './blocks';
+import { addressesOf, entryPath, getDefaultLocale } from './addresses';
 import { categoryRepository } from './content-repository';
 import { pageRepository, type TEntryFilter } from './repository';
 import { resolveSeo } from './site-service';
@@ -261,9 +262,9 @@ class EntryService {
 		if (!found) return null;
 
 		const { id, title, slug, locale: language, is_home, seo_description, published_at, document } = found;
-		const [blocks, seo] = await Promise.all([resolveBlocks(document, language), resolveSeo(language, this.type, id)]);
+		const [blocks, seo, addresses] = await Promise.all([resolveBlocks(document, language), resolveSeo(language, this.type, id), this.addresses(found)]);
 
-		return { title, slug, locale: language, is_home, seo_description, published_at, document, blocks, seo };
+		return { title, slug, locale: language, is_home, seo_description, published_at, document, blocks, seo, ...addresses };
 	}
 
 	/** A post also carries what its own page shows around the content */
@@ -273,16 +274,26 @@ class EntryService {
 
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars -- left out of the public answer
 		const { id, translation_group: _group, category_id, category_name, category_slug, cover_url, ...post } = found;
+		const defaultLocale = await getDefaultLocale();
 		const related = await pageRepository.findPublishedPosts({ locale: post.locale, category_id: category_id ?? undefined, excludeId: id, limit: 3 });
 
 		return {
 			...post,
 			blocks: await resolveBlocks(post.document, post.locale),
 			seo: await resolveSeo(post.locale, 'post', id),
+			...(await this.addresses(found)),
 			cover_url,
 			category: category_name && category_slug ? { name: category_name, slug: category_slug } : null,
-			related: related.rows.map(toPostCard),
+			related: related.rows.map((row) => toPostCard(row, defaultLocale)),
 		};
+	}
+
+	/** Where the content lives in each of its languages, for the links between them and for search engines */
+	private async addresses(found: Awaited<ReturnType<typeof pageRepository.findPublished>>[number]) {
+		const versions = await pageRepository.findPublished(this.type, { group: found.translation_group });
+		const { at, alternates } = await addressesOf(versions, (version) => entryPath({ type: this.type, ...version }));
+
+		return { path: at(found).path, alternates };
 	}
 
 	/**
@@ -375,5 +386,7 @@ export async function listPublicPosts({ locale, category, page = 1, limit = 9 }:
 	const language = chosen?.locale ?? locale ?? DEFAULT_CONTENT_LOCALE;
 	const { rows, total } = await pageRepository.findPublishedPosts({ locale: language, category_id: chosen?.id, limit, offset: (page - 1) * limit });
 
-	return { posts: rows.map(toPostCard), total, pages: Math.ceil(total / limit), category: chosen?.name ?? null, category_slug: chosen?.slug ?? null };
+	const defaultLocale = await getDefaultLocale();
+
+	return { posts: rows.map((row) => toPostCard(row, defaultLocale)), total, pages: Math.ceil(total / limit), category: chosen?.name ?? null, category_slug: chosen?.slug ?? null };
 }
