@@ -35,8 +35,8 @@ outside it still imports from it.
 <name>/
 ├── module.json     name, version, dependsOn, schemas, routes, pages
 ├── permissions.ts  default export: permission list (optional)
-├── menu.ts         default export: sidebar entries (optional); `area: 'website'` puts one in the Website sidebar
-├── widgets.ts      default export: dashboard blocks (optional)
+├── menu.ts         default export: sidebar entries (optional); `area` is the app on the launcher the entry belongs to (`src/constants/apps.ts`)
+├── widgets.ts      default export: blocks of the app dashboard, each with the `area` (app) it appears in (optional)
 ├── header.tsx      default export: a small control for the admin header, such as the company switcher (optional)
 ├── home.tsx        default export: what the site shows at `/` (optional, one module only)
 ├── site.ts         default export: header, footer, colors and metadata of the public site (optional, one module only)

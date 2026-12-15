@@ -1,5 +1,5 @@
-import { DashboardWrapper } from '@/features/dashboard';
+import { AppLauncher } from '@/features/dashboard';
 
 export default function Page() {
-	return <DashboardWrapper />;
+	return <AppLauncher />;
 }

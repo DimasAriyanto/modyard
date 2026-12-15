@@ -55,10 +55,10 @@ function AreaHeader({ home, workspace }: { home: string; workspace: TWorkspace |
               <span>{workspace.back.label}</span>
             </SidebarMenuButton>
           ) : (
-            <SidebarMenuButton asChild tooltip="Back to Admin Portal">
+            <SidebarMenuButton asChild tooltip="All apps">
               <Link href="/gundala-admin/d">
                 <ArrowLeft />
-                <span>Admin Portal</span>
+                <span>All apps</span>
               </Link>
             </SidebarMenuButton>
           )}

@@ -43,7 +43,7 @@ function AreaHeader({ heading, home, title }: { heading: string; home: string; t
 				<BreadcrumbList>
 					<BreadcrumbItem className="hidden md:inline-flex">
 						<BreadcrumbLink asChild>
-							<Link href="/gundala-admin/d">Admin Portal</Link>
+							<Link href="/gundala-admin/d">Apps</Link>
 						</BreadcrumbLink>
 					</BreadcrumbItem>
 					<BreadcrumbSeparator className="hidden md:block" />
