@@ -130,15 +130,51 @@ export const companyService = {
 		return companyRepository.findUsers(id);
 	},
 
-	/** The companies a user may work in, the default one first */
-	async getAccessOf(userId: string) {
-		const [access, every] = await Promise.all([companyRepository.findAccessOf(userId), companyRepository.findEvery()]);
+	/**
+	 * The companies a user may work in, the default one first. An admin may work in every active company,
+	 * and so may everyone while there is only one: a project with a single company needs no setup.
+	 */
+	async getAccessOf(userId: string, { isAdmin = false }: { isAdmin?: boolean } = {}) {
+		const [rows, every] = await Promise.all([companyRepository.findAccessOf(userId), companyRepository.findEvery()]);
 		const byId = mapOf(every);
+		const active = every.filter((company) => company.is_active);
+		const chosenDefault = rows.find((row) => row.is_default)?.company_id;
 
-		return access
-			.flatMap((entry) => (byId.has(entry.company_id) ? [{ company: toCompany(byId.get(entry.company_id)!, byId), is_default: entry.is_default }] : []))
-			.filter(({ company }) => company.is_active)
+		const allowed = isAdmin || active.length === 1 ? active.map((company) => company.id) : rows.map((row) => row.company_id);
+
+		return allowed
+			.flatMap((id) => (byId.get(id)?.is_active ? [byId.get(id)!] : []))
+			.map((company) => ({ company: toCompany(company, byId), is_default: company.id === chosenDefault }))
 			.sort((a, b) => Number(b.is_default) - Number(a.is_default) || a.company.code.localeCompare(b.company.code));
+	},
+
+	/**
+	 * The companies a request works in: those it asks for (`x-company` header or `company` cookie, ids
+	 * separated by commas) that the user may use, else the user's default. The first one is the main company.
+	 */
+	async getActiveFor(userId: string, options: { isAdmin?: boolean; requested?: string | null }) {
+		const access = await this.getAccessOf(userId, options);
+		const asked = (options.requested ?? '').split(',').map((id) => id.trim());
+		const chosen = asked.flatMap((id) => access.filter((entry) => entry.company.id === id));
+
+		return (chosen.length ? chosen : access.slice(0, 1)).map((entry) => entry.company);
+	},
+
+	/** The access list with what the request has selected marked */
+	async getMine(userId: string, options: { isAdmin?: boolean; requested?: string | null }) {
+		const [access, active] = await Promise.all([this.getAccessOf(userId, options), this.getActiveFor(userId, options)]);
+		const selected = new Set(active.map((company) => company.id));
+
+		return access.map((entry) => ({ ...entry, active: selected.has(entry.company.id) }));
+	},
+
+	/** Refuses ids the user may not use; returns them in the order given, without repeats */
+	async assertAllowed(userId: string, ids: string[], options: { isAdmin?: boolean }) {
+		const access = new Set((await this.getAccessOf(userId, options)).map((entry) => entry.company.id));
+		const unique = [...new Set(ids)];
+		if (unique.some((id) => !access.has(id))) throw new ValidationError('You cannot work in one of these companies');
+
+		return unique;
 	},
 
 	// ---- rules ----

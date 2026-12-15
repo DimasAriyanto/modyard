@@ -76,4 +76,11 @@ export type TCompany = {
 	updated_at: string;
 };
 
+/** The companies the signed-in user works in right now; the first is the one new records go to */
+export const setActiveCompaniesSchema = z.object({ company_ids: z.array(z.string().uuid()).min(1).max(50) });
+export type TSetActiveCompaniesRequest = z.infer<typeof setActiveCompaniesSchema>;
+
+/** A company the user may work in */
+export type TCompanyAccess = { company: TCompany; is_default: boolean; active: boolean };
+
 export type TCompanyUser = { user_id: string; name: string | null; email: string; is_default: boolean };

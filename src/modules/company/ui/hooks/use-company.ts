@@ -4,8 +4,11 @@ import * as api from '@/modules/company/ui/apis/company.api';
 
 const keys = {
 	all: ['companies'] as const,
+	mine: ['companies', 'mine'] as const,
 	list: (params?: object) => ['companies', 'list', params] as const,
 };
+
+export const useMyCompanies = () => useQuery({ queryKey: keys.mine, queryFn: api.getMyCompanies });
 
 export const useCompanies = (params?: { page?: number; limit?: number; search?: string }) =>
 	useQuery({ queryKey: keys.list(params), queryFn: () => api.getCompanies(params) });

@@ -32,7 +32,7 @@ type TModuleConfig = {
 	pages?: { path: string; file: string }[];
 };
 
-type TModule = TModuleConfig & { version: number; upgrades: number[]; hasPermissions: boolean; hasMenu: boolean; hasWidgets: boolean; hasListeners: boolean; hasSeed: boolean; hasHome: boolean; hasSite: boolean; hasSitemap: boolean };
+type TModule = TModuleConfig & { version: number; upgrades: number[]; hasPermissions: boolean; hasMenu: boolean; hasWidgets: boolean; hasHeader: boolean; hasListeners: boolean; hasSeed: boolean; hasHome: boolean; hasSite: boolean; hasSitemap: boolean };
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'src');
@@ -114,6 +114,7 @@ function readModules(): TModule[] {
 				hasPermissions: fs.existsSync(path.join(dir, 'permissions.ts')),
 				hasMenu: fs.existsSync(path.join(dir, 'menu.ts')),
 				hasWidgets: fs.existsSync(path.join(dir, 'widgets.ts')),
+				hasHeader: fs.existsSync(path.join(dir, 'header.tsx')),
 				hasListeners: fs.existsSync(path.join(dir, 'server/listeners.ts')),
 				hasSeed: fs.existsSync(path.join(dir, 'server/seed.ts')),
 				hasHome: fs.existsSync(path.join(dir, 'home.tsx')),
@@ -207,6 +208,15 @@ function renderUpgrades(modules: TModule[]) {
 	return render(imports.join('\n'), `/** Dependencies first */\nexport const MODULE_UPGRADES: TModuleUpgrades[] = [${items}\n];`);
 }
 
+/** Small controls modules add to the admin header, such as a company switcher */
+function renderHeader(modules: TModule[]) {
+	const withHeader = modules.filter((m) => m.hasHeader);
+	const imports = ["import type { ComponentType } from 'react';", ...withHeader.map((m) => `import ${identifier(m.name, 'Header')} from '@/modules/${m.name}/header';`)];
+	const items = withHeader.map((m) => identifier(m.name, 'Header')).join(', ');
+
+	return render(imports.join('\n'), `export const MODULE_HEADER: ComponentType[] = [${items}];`);
+}
+
 function renderHome(modules: TModule[]) {
 	const [home, ...rest] = modules.filter((m) => m.hasHome);
 	if (rest.length) fail(`only one module can provide the home page: ${[home, ...rest].map((m) => m.name).join(', ')}`);
@@ -294,6 +304,7 @@ function sync() {
 		'permissions.ts': renderList(withPermissions, 'permissions', 'MODULE_PERMISSIONS'),
 		'menu.ts': renderList(withMenu, 'menu', 'MODULE_MENU', 'TModuleMenuItem'),
 		'widgets.ts': renderList(withWidgets, 'widgets', 'MODULE_WIDGETS', 'TModuleWidget'),
+		'header.ts': renderHeader(modules),
 		'seeds.ts': renderSeeds(modules),
 		'upgrades.ts': renderUpgrades(modules),
 		'home.ts': home,

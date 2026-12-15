@@ -33,7 +33,7 @@ Mengikuti pola Odoo: **cabang adalah perusahaan yang punya induk.** Satu mekanis
 | `companies` | `parent_id` (kosong untuk perusahaan, terisi untuk cabang), kode, nama, nama resmi, bentuk badan usaha, NPWP, status PKP, alamat, logo, mata uang, zona waktu, aktif |
 | `user_companies` | perusahaan yang boleh diakses tiap pengguna, dengan satu perusahaan bawaan |
 
-Status: tabel `companies` dan `user_companies`, layar perusahaan, aturan induk dan cabang, pewarisan mata uang, NPWP dan PKP, serta pengelolaan siapa boleh masuk perusahaan mana sudah ada di modul `company`. Belum ada: perusahaan pertama dari pengaturan, pemilih perusahaan di pojok atas, `company_id` di dokumen dan data master, filter bersama di repository, dan `company_id` di peran pengguna.
+Status: tabel `companies` dan `user_companies`, layar perusahaan, aturan induk dan cabang, pewarisan mata uang, NPWP dan PKP, serta pengelolaan siapa boleh masuk perusahaan mana sudah ada di modul `company`. Perusahaan pertama (`HQ`) dibuat dari Pengaturan oleh `db:upgrade`, dan pengguna memilih perusahaan di header (boleh beberapa sekaligus; yang pertama dipilih menjadi perusahaan utama). Pilihan disimpan di cookie `company` untuk web dan header `x-company` untuk aplikasi, selalu diperiksa terhadap akses pengguna. Admin boleh memakai semua perusahaan aktif, dan selama hanya ada satu perusahaan semua pengguna memakainya. Belum ada: `company_id` di dokumen dan data master, filter bersama di repository, dan `company_id` di peran pengguna.
 
 Perusahaan dan akses:
 

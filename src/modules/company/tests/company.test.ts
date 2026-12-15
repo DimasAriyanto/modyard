@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { sql } from 'drizzle-orm';
+import { db } from '@/server/databases/client';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
+import { companyService } from '../server/service';
+import firstCompany from '../upgrades/2';
 
 test('create, search, update and delete', async () => {
 	const created = await ok('POST', '/companies', { code: ' alpha ', name: ' Alpha ', address: '' });
@@ -49,7 +53,8 @@ test('users are given access per company, with one default each', async () => {
 	const [first, second] = [await ok('POST', '/companies', { code: 'ACC-1', name: 'Access 1' }), await ok('POST', '/companies', { code: 'ACC-2', name: 'Access 2' })];
 	const userId = user.id;
 
-	const mineOf = async () => (await call('GET', '/companies/mine', undefined, user)).data as { company: { code: string }; is_default: boolean }[];
+	const mineOf = async () =>
+		((await call('GET', '/companies/mine', undefined, user)).data as { company: { code: string }; is_default: boolean; active: boolean }[]).filter((entry) => entry.company.code.startsWith('ACC-'));
 	assert.deepEqual(await mineOf(), []);
 
 	await ok('PUT', `/companies/${first.id}/users`, { users: [{ user_id: userId, is_default: true }] });
@@ -68,4 +73,58 @@ test('permissions', async () => {
 	assert.equal((await call('GET', '/companies', undefined, viewer)).status, 200);
 	assert.equal((await call('POST', '/companies', { code: 'X', name: 'X' }, viewer)).status, 403);
 	assert.equal((await call('PUT', '/companies/00000000-0000-4000-8000-000000000000/users', { users: [] }, viewer)).status, 403);
+});
+
+test('what a request works in is limited to the companies the user may use', async () => {
+	const user = await createUser('company-switcher', ['menu.dashboard.view']);
+	const [one, two, other] = [
+		await ok('POST', '/companies', { code: 'SW-1', name: 'Switch 1' }),
+		await ok('POST', '/companies', { code: 'SW-2', name: 'Switch 2' }),
+		await ok('POST', '/companies', { code: 'SW-3', name: 'Switch 3' }),
+	];
+	await ok('PUT', `/companies/${one.id}/users`, { users: [{ user_id: user.id, is_default: true }] });
+	await ok('PUT', `/companies/${two.id}/users`, { users: [{ user_id: user.id }] });
+
+	const codes = async (requested: string | null) => (await companyService.getActiveFor(user.id, { requested })).map((company) => company.code);
+	assert.deepEqual(await codes(null), ['SW-1']); // the default
+	assert.deepEqual(await codes(`${two.id},${one.id}`), ['SW-2', 'SW-1']); // the first asked is the main one
+	assert.deepEqual(await codes(`${other.id},nonsense`), ['SW-1']); // not theirs, so the default
+	assert.deepEqual(await codes(`${other.id},${two.id}`), ['SW-2']);
+
+	// Choosing: allowed ones are accepted, the rest refused
+	const mine = async (body: unknown) => call('PUT', '/companies/active', body, user);
+	assert.equal((await mine({ company_ids: [two.id, one.id] })).status, 200);
+	assert.equal((await mine({ company_ids: [other.id] })).status, 400);
+	assert.equal((await mine({ company_ids: [] })).status, 400);
+
+	// An admin may work in any active company
+	const adminCodes = (await ok('GET', '/companies/mine')).map((entry: { company: { code: string } }) => entry.company.code);
+	assert.ok(['SW-1', 'SW-2', 'SW-3'].every((code) => adminCodes.includes(code)));
+});
+
+test('the first company is made from the settings, for everyone, once', async () => {
+	await call('GET', '/companies'); // make sure the database is ready
+	const Rollback = new Error('rollback');
+
+	await assert.rejects(
+		db.transaction(async (tx) => {
+			await tx.execute(sql`DELETE FROM companies`);
+			await tx.execute(sql`DELETE FROM app_settings WHERE key IN ('app_name', 'address', 'currency')`);
+			await tx.execute(sql`INSERT INTO app_settings (key, "group", value) VALUES ('app_name', 'general', '"Warung Maju"'), ('address', 'contact', '"Jl. Merdeka 1"'), ('currency', 'regional', '"idr"')`);
+
+			await firstCompany(tx);
+			await firstCompany(tx); // a second run adds nothing
+
+			const companies = await tx.execute<{ code: string; name: string; address: string; currency: string }>(sql`SELECT code, name, address, currency FROM companies`);
+			assert.deepEqual(companies.map((row) => ({ ...row })), [{ code: 'HQ', name: 'Warung Maju', address: 'Jl. Merdeka 1', currency: 'IDR' }]);
+
+			const [{ users, linked }] = await tx.execute<{ users: number; linked: number }>(sql`
+				SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM user_companies WHERE is_default) AS linked
+			`);
+			assert.equal(linked, users);
+
+			throw Rollback;
+		}),
+		Rollback,
+	);
 });

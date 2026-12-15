@@ -19,6 +19,20 @@ import { ErrorBoundaries } from '@/providers/error-provider';
 import { ErrorContent } from '@/components/error-content';
 import { ErrorScreen } from '@/components/error-screen';
 import { cn } from '@/libs/utils';
+import { MODULE_HEADER } from '@/modules/_generated/header';
+
+/** What installed modules add to the right of the header */
+function HeaderItems() {
+	if (MODULE_HEADER.length === 0) return null;
+
+	return (
+		<div className="ml-auto flex items-center gap-2">
+			{MODULE_HEADER.map((Item, index) => (
+				<Item key={index} />
+			))}
+		</div>
+	);
+}
 
 function AreaHeader({ heading, home, title }: { heading: string; home: string; title: string }) {
 	return (
@@ -44,6 +58,7 @@ function AreaHeader({ heading, home, title }: { heading: string; home: string; t
 					</BreadcrumbItem>
 				</BreadcrumbList>
 			</Breadcrumb>
+			<HeaderItems />
 		</header>
 	);
 }
@@ -73,6 +88,9 @@ export const AdminLayout = ({ children }: PropsWithChildren) => {
 								<header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
 									<div className="flex items-center gap-2 px-4">
 										<SidebarTrigger className="-ml-1" />
+									</div>
+									<div className="ml-auto pr-4">
+										<HeaderItems />
 									</div>
 								</header>
 							))}

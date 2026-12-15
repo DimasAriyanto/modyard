@@ -2,6 +2,7 @@
 
 import type { TModuleUpgrades } from '@/types/module';
 import contactUpgrade2 from '@/modules/contact/upgrades/2';
+import companyUpgrade2 from '@/modules/company/upgrades/2';
 
 /** Dependencies first */
 export const MODULE_UPGRADES: TModuleUpgrades[] = [
@@ -9,7 +10,7 @@ export const MODULE_UPGRADES: TModuleUpgrades[] = [
 	{ module: 'product', version: 1, upgrades: {} },
 	{ module: 'invoice', version: 1, upgrades: {} },
 	{ module: 'appointment', version: 1, upgrades: {} },
-	{ module: 'company', version: 1, upgrades: {} },
+	{ module: 'company', version: 2, upgrades: { 2: companyUpgrade2 } },
 	{ module: 'page-builder', version: 1, upgrades: {} },
 	{ module: 'payment', version: 1, upgrades: {} },
 	{ module: 'rental', version: 1, upgrades: {} },
