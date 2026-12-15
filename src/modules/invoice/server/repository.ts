@@ -1,11 +1,10 @@
-import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import { companyScope } from '../../company/server/public';
+import { companyScope, nextDocumentNumber } from '../../company/server/public';
 import { ContactsTable } from '../../contact/server/public';
 import { ProductsTable } from '../../product/server/public';
 import {
 	InvoiceItemsTable,
-	InvoiceSequencesTable,
 	InvoicesTable,
 	type TInsertInvoice,
 	type TInsertInvoiceItem,
@@ -89,7 +88,7 @@ export class InvoiceRepository {
 	}
 
 	/**
-	 * Turns a draft into an issued invoice and assigns the next number of its year.
+	 * Turns a draft into an issued invoice and assigns the next number of its company.
 	 * The row lock plus the sequence upsert, in one transaction, keep numbers unique and gapless
 	 * under concurrent requests. Returns `undefined` if the invoice is no longer a draft.
 	 */
@@ -98,22 +97,14 @@ export class InvoiceRepository {
 			const [draft] = await tx.select().from(InvoicesTable).where(isDraft(id)).for('update');
 			if (!draft) return undefined;
 
-			const year = Number(draft.issue_date.slice(0, 4));
-			const [sequence] = await tx
-				.insert(InvoiceSequencesTable)
-				.values({ year, last_number: 1 })
-				.onConflictDoUpdate({
-					target: InvoiceSequencesTable.year,
-					set: { last_number: sql`${InvoiceSequencesTable.last_number} + 1` },
-				})
-				.returning();
+			const number = await nextDocumentNumber(tx, { companyId: draft.company_id, type: 'invoice', date: draft.issue_date, fallback: 'INV-{YYYY}-{0000}' });
 
 			const [invoice] = await tx
 				.update(InvoicesTable)
 				.set({
 					...data,
 					status: 'issued',
-					number: `INV-${year}-${String(sequence.last_number).padStart(4, '0')}`,
+					number,
 					updated_at: now(),
 				})
 				.where(eq(InvoicesTable.id, id))

@@ -7,8 +7,17 @@ import type { TSelectCompany } from './schema';
 
 const DEFAULTS = { currency: 'IDR', timezone: 'Asia/Jakarta' };
 
+/** Blank formats mean "use the parent's"; none left means the column is empty */
+function cleanFormats(formats: Record<string, string> | null | undefined) {
+	if (formats === undefined) return undefined;
+	const kept = Object.entries(formats ?? {}).filter(([, format]) => format.trim());
+
+	return kept.length ? Object.fromEntries(kept.map(([type, format]) => [type, format.trim()])) : null;
+}
+
 const clean = (data: TCreateCompanyRequest | TUpdateCompanyRequest) => ({
 	...data,
+	number_formats: cleanFormats(data.number_formats),
 	parent_id: data.parent_id === undefined ? undefined : data.parent_id || null,
 	legal_name: data.legal_name === undefined ? undefined : blankToNull(data.legal_name),
 	legal_form: data.legal_form === undefined ? undefined : blankToNull(data.legal_form),
@@ -22,7 +31,7 @@ const clean = (data: TCreateCompanyRequest | TUpdateCompanyRequest) => ({
 });
 
 /** The company followed by its parent, its parent's parent and so on */
-function chainOf(company: TSelectCompany, byId: Map<string, TSelectCompany>) {
+export function chainOf(company: TSelectCompany, byId: Map<string, TSelectCompany>) {
 	const chain = [company];
 	for (let current = company; current.parent_id; ) {
 		const parent = byId.get(current.parent_id);

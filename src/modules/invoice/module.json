@@ -1,6 +1,6 @@
 {
 	"name": "invoice",
-	"version": 1,
+	"version": 2,
 	"description": "Invoices with line items, numbering and print",
 	"dependsOn": [
 		"company",

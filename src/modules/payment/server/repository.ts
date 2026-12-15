@@ -1,10 +1,10 @@
 import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lt, or, sql, sum } from 'drizzle-orm';
 import type { TTransaction } from '@/server/events';
 import { db } from '@/server/databases/client';
-import { companyScope } from '../../company/server/public';
+import { companyScope, nextDocumentNumber } from '../../company/server/public';
 import { InvoicesTable } from '../../invoice/server/public';
 import type { TPaymentMethod } from '../contracts';
-import { PaymentSequencesTable, PaymentsTable, type TInsertPayment, type TSelectPayment } from './schema';
+import { PaymentsTable, type TInsertPayment, type TSelectPayment } from './schema';
 
 type TFilter = { search?: string; method?: TPaymentMethod };
 
@@ -96,22 +96,10 @@ export class PaymentRepository {
 		return { paid: Number(row.paid ?? 0), last_paid_on: row.last_paid_on };
 	}
 
-	/** Inserts a payment under the next receipt number of its year */
+	/** Inserts a payment under the next receipt number of its company */
 	async insert(tx: TTransaction, data: Omit<TInsertPayment, 'number'>): Promise<TSelectPayment> {
-		const year = Number(data.paid_on.slice(0, 4));
-		const [sequence] = await tx
-			.insert(PaymentSequencesTable)
-			.values({ year, last_number: 1 })
-			.onConflictDoUpdate({
-				target: PaymentSequencesTable.year,
-				set: { last_number: sql`${PaymentSequencesTable.last_number} + 1` },
-			})
-			.returning();
-
-		const [payment] = await tx
-			.insert(PaymentsTable)
-			.values({ ...data, number: `RCP-${year}-${String(sequence.last_number).padStart(4, '0')}` })
-			.returning();
+		const number = await nextDocumentNumber(tx, { companyId: data.company_id, type: 'payment', date: data.paid_on, fallback: 'RCP-{YYYY}-{0000}' });
+		const [payment] = await tx.insert(PaymentsTable).values({ ...data, number }).returning();
 
 		return payment;
 	}

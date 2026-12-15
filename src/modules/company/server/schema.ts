@@ -24,6 +24,8 @@ export const CompaniesTable = pgTable(
 		logo_url: t.text('logo_url'),
 		currency: t.varchar('currency', { length: 3 }),
 		timezone: t.varchar('timezone', { length: 60 }),
+		// Number format per kind of document, like {KODE}/INV/{YY}{MM}/{000}. Empty uses the parent's, then the default
+		number_formats: t.jsonb('number_formats').$type<Record<string, string>>(),
 		is_active: t.boolean('is_active').notNull().default(true),
 		created_at: t.timestamp('created_at', { mode: 'string' }).notNull().defaultNow(),
 		created_by: t.varchar('created_by'),
@@ -54,6 +56,21 @@ export const UserCompaniesTable = pgTable(
 		t.uniqueIndex('user_companies_default_idx').on(table.user_id).where(sql`${table.is_default}`),
 		t.index('user_companies_company_id_idx').on(table.company_id),
 	],
+);
+
+/** Last number handed out per company, kind of document and period (year, month or `all`, by the format) */
+export const DocumentSequencesTable = pgTable(
+	'document_sequences',
+	{
+		company_id: t
+			.uuid('company_id')
+			.notNull()
+			.references(() => CompaniesTable.id, { onDelete: 'restrict' }),
+		doc_type: t.varchar('doc_type', { length: 30 }).notNull(),
+		period: t.varchar('period', { length: 10 }).notNull(),
+		last_number: t.integer('last_number').notNull(),
+	},
+	(table) => [t.primaryKey({ columns: [table.company_id, table.doc_type, table.period] })],
 );
 
 export type TInsertCompany = typeof CompaniesTable.$inferInsert;

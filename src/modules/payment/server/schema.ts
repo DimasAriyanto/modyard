@@ -2,6 +2,7 @@ import { relations } from 'drizzle-orm';
 import * as t from 'drizzle-orm/pg-core';
 import { pgTable } from 'drizzle-orm/pg-core';
 // Relative import: drizzle-kit does not resolve the `@/` alias
+import { CompaniesTable } from '../../company/server/schema';
 import { InvoicesTable } from '../../invoice/server/schema';
 import type { TPaymentMethod } from '../contracts';
 
@@ -9,7 +10,12 @@ export const PaymentsTable = pgTable(
 	'payments',
 	{
 		id: t.uuid('id').defaultRandom().primaryKey(),
-		number: t.varchar('number', { length: 30 }).notNull().unique(),
+		number: t.varchar('number', { length: 30 }).notNull(),
+		// The company of the invoice, kept here so receipt numbers can be counted and unique per company
+		company_id: t
+			.uuid('company_id')
+			.notNull()
+			.references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 		invoice_id: t
 			.uuid('invoice_id')
 			.notNull()
@@ -27,10 +33,10 @@ export const PaymentsTable = pgTable(
 		created_at: t.timestamp('created_at', { mode: 'string' }).notNull().defaultNow(),
 		created_by: t.varchar('created_by'),
 	},
-	(table) => [t.index('payments_invoice_id_idx').on(table.invoice_id)],
+	(table) => [t.index('payments_invoice_id_idx').on(table.invoice_id), t.unique('payments_company_number_unique').on(table.company_id, table.number)],
 );
 
-/** Last receipt number handed out per year */
+/** Replaced by `document_sequences`; kept until a later version drops it, so no data is lost in the move */
 export const PaymentSequencesTable = pgTable('payment_sequences', {
 	year: t.integer('year').primaryKey(),
 	last_number: t.integer('last_number').notNull(),

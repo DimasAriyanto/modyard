@@ -75,6 +75,7 @@ export class PaymentService {
 			}
 
 			const created = await paymentRepository.insert(tx, {
+				company_id: invoice.company_id,
 				invoice_id: invoice.id,
 				paid_on: data.paid_on,
 				amount: cents / 100,
