@@ -1,4 +1,5 @@
 import { and, count, eq, ilike, or } from 'drizzle-orm';
+import { recordAudit } from '@/server/audit';
 import { companyScope } from '@/modules/company/server/public';
 import { db } from '@/server/databases/client';
 import { ProductsTable, type TSelectProduct, type TInsertProduct } from './schema';
@@ -43,25 +44,35 @@ export class ProductRepository {
 	}
 
 	async create(data: TInsertProduct): Promise<TSelectProduct> {
-		const [product] = await db.insert(ProductsTable).values(data).returning();
+		return db.transaction(async (tx) => {
+			const [product] = await tx.insert(ProductsTable).values(data).returning();
+			await recordAudit(tx, { entity: 'product', entityId: product.id, action: 'create', companyId: product.company_id, after: product });
 
-		return product;
+			return product;
+		});
 	}
 
 	async update(id: string, data: Partial<TInsertProduct>): Promise<TSelectProduct | undefined> {
-		const [product] = await db
-			.update(ProductsTable)
-			.set({ ...data, updated_at: new Date().toISOString() })
-			.where(eq(ProductsTable.id, id))
-			.returning();
+		return db.transaction(async (tx) => {
+			const [before] = await tx.select().from(ProductsTable).where(eq(ProductsTable.id, id)).for('update');
+			const [product] = await tx
+				.update(ProductsTable)
+				.set({ ...data, updated_at: new Date().toISOString() })
+				.where(eq(ProductsTable.id, id))
+				.returning();
+			if (before && product) await recordAudit(tx, { entity: 'product', entityId: id, action: 'update', companyId: product.company_id, before, after: product });
 
-		return product;
+			return product;
+		});
 	}
 
 	async delete(id: string): Promise<boolean> {
-		const result = await db.delete(ProductsTable).where(eq(ProductsTable.id, id)).returning({ id: ProductsTable.id });
+		return db.transaction(async (tx) => {
+			const [product] = await tx.delete(ProductsTable).where(eq(ProductsTable.id, id)).returning();
+			if (product) await recordAudit(tx, { entity: 'product', entityId: id, action: 'delete', companyId: product.company_id, before: product });
 
-		return result.length > 0;
+			return !!product;
+		});
 	}
 
 	async count(search?: string): Promise<number> {

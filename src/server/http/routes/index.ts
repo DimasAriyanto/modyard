@@ -7,6 +7,7 @@ import { notificationRoutes } from './notification.routes';
 import { uploadRoutes } from './upload.routes';
 import { settingsRoutes } from './settings.routes';
 import { currencyRoutes } from './currency.routes';
+import { auditRoutes } from './audit.routes';
 import { moduleRoutes } from '@/modules/_generated/routes';
 
 // Mount routes (chained so the type accumulates for Hono RPC client inference)
@@ -19,7 +20,8 @@ export const apiRoutes = new Hono()
 	.route('/uploads', uploadRoutes)
 	.route('/settings', settingsRoutes)
 	.route('/currency', currencyRoutes)
+	.route('/audit-logs', auditRoutes)
 	// Installed modules (src/modules)
 	.route('/', moduleRoutes);
 
-export { authRoutes, usersRoutes, rolesRoutes, permissionsRoutes, notificationRoutes, uploadRoutes, settingsRoutes, currencyRoutes };
+export { authRoutes, usersRoutes, rolesRoutes, permissionsRoutes, notificationRoutes, uploadRoutes, settingsRoutes, currencyRoutes, auditRoutes };

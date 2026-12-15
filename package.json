@@ -12,6 +12,7 @@
     "db:generate": "npx drizzle-kit generate",
     "db:migrate": "npx tsx src/server/databases/migrate.ts",
     "db:upgrade": "npx tsx src/server/scripts/upgrade.ts",
+    "db:audit-prune": "npx tsx src/server/scripts/audit-prune.ts",
     "module:new": "npx tsx scripts/modules.ts new",
     "module:sync": "npx tsx scripts/modules.ts sync",
     "module:list": "npx tsx scripts/modules.ts list",

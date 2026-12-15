@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lt, or, sql, sum } from 'drizzle-orm';
+import { recordAudit } from '@/server/audit';
 import type { TTransaction } from '@/server/events';
 import { db } from '@/server/databases/client';
 import { companyScope, nextDocumentNumber } from '../../company/server/public';
@@ -100,6 +101,7 @@ export class PaymentRepository {
 	async insert(tx: TTransaction, data: Omit<TInsertPayment, 'number'>): Promise<TSelectPayment> {
 		const number = await nextDocumentNumber(tx, { companyId: data.company_id, type: 'payment', date: data.paid_on, fallback: 'RCP-{YYYY}-{0000}' });
 		const [payment] = await tx.insert(PaymentsTable).values({ ...data, number }).returning();
+		await recordAudit(tx, { entity: 'payment', entityId: payment.id, action: 'create', companyId: payment.company_id, after: payment, fields: ['number', 'invoice_id', 'paid_on', 'amount', 'method', 'reference'] });
 
 		return payment;
 	}
@@ -111,6 +113,7 @@ export class PaymentRepository {
 			.set({ ...data, voided_at: new Date().toISOString() })
 			.where(and(eq(PaymentsTable.id, id), isActive))
 			.returning();
+		if (payment) await recordAudit(tx, { entity: 'payment', entityId: id, action: 'void', companyId: payment.company_id, after: payment, fields: ['number', 'amount', 'void_reason'] });
 
 		return payment;
 	}

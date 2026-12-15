@@ -62,6 +62,7 @@ Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next
   kind of business with `preset:apply`. Never edit `src/modules/_generated`; run `npm run module:sync`.
 - Every change that moves existing data is a module version bump with `upgrades/<n>.ts`, run by `npm run db:upgrade`.
   Never drop a column in the same version that moves its data.
+- A service that creates, changes or deletes a record worth tracing calls `recordAudit` (`src/server/audit.ts`) inside the same transaction as the change. Never log passwords or tokens; `recordAudit` already leaves them out.
 - Permissions are defined in the module's `permissions.ts` and `menu.ts`, then inserted with `npm run db:sync-permissions`.
 
 ## Workflow

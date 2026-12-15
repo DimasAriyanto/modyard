@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import {
   ChartLine,
   Globe,
+  History,
   Languages,
   LayoutDashboard,
   Palette,
@@ -58,6 +59,12 @@ const coreMenuGroups: MenuGroup[] = [
         url: "/gundala-admin/d/role",
         icon: Shield,
         permission: "menu.role.view",
+      },
+      {
+        title: "Audit log",
+        url: "/gundala-admin/d/audit",
+        icon: History,
+        permission: "menu.audit.view",
       },
     ],
   },
