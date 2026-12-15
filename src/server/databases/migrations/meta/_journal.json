@@ -162,6 +162,13 @@
       "when": 1796982953532,
       "tag": "0022_module_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797305393386,
+      "tag": "0023_contacts",
+      "breakpoints": true
     }
   ]
 }

@@ -21,7 +21,7 @@ const payment = (invoice_id: string, amount: number) => ({ invoice_id, amount, p
 const invoiceNow = (id: string) => ok('GET', `/invoices/${id}`);
 
 before(async () => {
-	customer = await ok('POST', '/customers', { name: 'Pelanggan' });
+	customer = await ok('POST', '/contacts', { name: 'Pelanggan' });
 });
 
 test('installments settle an invoice', async () => {

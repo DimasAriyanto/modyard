@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, getTableColumns, gt, ilike, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import { CustomersTable } from '../../customer/server/public';
+import { ContactsTable } from '../../contact/server/public';
 import { InvoicesTable } from '../../invoice/server/public';
 import type { TAppointmentStatus } from '../contracts';
 import {
@@ -29,7 +29,7 @@ function buildFilter({ search, status, resourceId, date }: TAppointmentFilter) {
 		status ? eq(AppointmentsTable.status, status) : undefined,
 		resourceId ? eq(AppointmentsTable.resource_id, resourceId) : undefined,
 		date ? eq(AppointmentsTable.date, date) : undefined,
-		keyword ? or(ilike(CustomersTable.name, keyword), ilike(AppointmentsTable.service_name, keyword)) : undefined,
+		keyword ? or(ilike(ContactsTable.name, keyword), ilike(AppointmentsTable.service_name, keyword)) : undefined,
 	);
 }
 
@@ -38,14 +38,14 @@ const selection = () =>
 		.select({
 			...getTableColumns(AppointmentsTable),
 			resource_name: AppointmentResourcesTable.name,
-			customer_name: CustomersTable.name,
-			customer_phone: CustomersTable.phone,
+			customer_name: ContactsTable.name,
+			customer_phone: ContactsTable.phone,
 			invoice_number: InvoicesTable.number,
 			invoice_status: InvoicesTable.status,
 		})
 		.from(AppointmentsTable)
 		.innerJoin(AppointmentResourcesTable, eq(AppointmentResourcesTable.id, AppointmentsTable.resource_id))
-		.innerJoin(CustomersTable, eq(CustomersTable.id, AppointmentsTable.customer_id))
+		.innerJoin(ContactsTable, eq(ContactsTable.id, AppointmentsTable.customer_id))
 		.leftJoin(InvoicesTable, eq(InvoicesTable.id, AppointmentsTable.invoice_id));
 
 export class AppointmentRepository {
@@ -61,7 +61,7 @@ export class AppointmentRepository {
 		const [result] = await db
 			.select({ total: count() })
 			.from(AppointmentsTable)
-			.innerJoin(CustomersTable, eq(CustomersTable.id, AppointmentsTable.customer_id))
+			.innerJoin(ContactsTable, eq(ContactsTable.id, AppointmentsTable.customer_id))
 			.where(buildFilter(filter));
 
 		return result.total;

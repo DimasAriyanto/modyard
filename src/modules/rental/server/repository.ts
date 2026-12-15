@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import { CustomersTable } from '../../customer/server/public';
+import { ContactsTable } from '../../contact/server/public';
 import { InvoicesTable } from '../../invoice/server/public';
 import type { TRentalStatus } from '../contracts';
 import { RentalsTable, RentalUnitsTable, type TInsertRental, type TInsertUnit, type TSelectRental, type TSelectUnit } from './schema';
@@ -21,7 +21,7 @@ function buildFilter({ search, status, unitId }: TRentalFilter) {
 	return and(
 		status ? eq(RentalsTable.status, status) : undefined,
 		unitId ? eq(RentalsTable.unit_id, unitId) : undefined,
-		keyword ? or(ilike(CustomersTable.name, keyword), ilike(RentalUnitsTable.name, keyword)) : undefined,
+		keyword ? or(ilike(ContactsTable.name, keyword), ilike(RentalUnitsTable.name, keyword)) : undefined,
 	);
 }
 
@@ -30,14 +30,14 @@ const selection = () =>
 		.select({
 			...getTableColumns(RentalsTable),
 			unit_name: RentalUnitsTable.name,
-			customer_name: CustomersTable.name,
-			customer_phone: CustomersTable.phone,
+			customer_name: ContactsTable.name,
+			customer_phone: ContactsTable.phone,
 			invoice_number: InvoicesTable.number,
 			invoice_status: InvoicesTable.status,
 		})
 		.from(RentalsTable)
 		.innerJoin(RentalUnitsTable, eq(RentalUnitsTable.id, RentalsTable.unit_id))
-		.innerJoin(CustomersTable, eq(CustomersTable.id, RentalsTable.customer_id))
+		.innerJoin(ContactsTable, eq(ContactsTable.id, RentalsTable.customer_id))
 		.leftJoin(InvoicesTable, eq(InvoicesTable.id, RentalsTable.invoice_id));
 
 export class RentalRepository {
@@ -54,7 +54,7 @@ export class RentalRepository {
 			.select({ total: count() })
 			.from(RentalsTable)
 			.innerJoin(RentalUnitsTable, eq(RentalUnitsTable.id, RentalsTable.unit_id))
-			.innerJoin(CustomersTable, eq(CustomersTable.id, RentalsTable.customer_id))
+			.innerJoin(ContactsTable, eq(ContactsTable.id, RentalsTable.customer_id))
 			.where(buildFilter(filter));
 
 		return result.total;
@@ -68,7 +68,7 @@ export class RentalRepository {
 
 	/** Rentals in any of the statuses, the earliest return date first */
 	async findByStatus(statuses: TRentalStatus[]) {
-		return selection().where(inArray(RentalsTable.status, statuses)).orderBy(asc(RentalsTable.end_date), asc(CustomersTable.name));
+		return selection().where(inArray(RentalsTable.status, statuses)).orderBy(asc(RentalsTable.end_date), asc(ContactsTable.name));
 	}
 
 	/** Rentals holding stock that start before `before`, optionally for one unit and without one rental */

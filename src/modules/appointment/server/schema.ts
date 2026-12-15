@@ -2,7 +2,7 @@ import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 // Relative imports: drizzle-kit does not resolve the `@/` alias
 import type { TBusinessHour } from '../../../contracts/setting';
-import { CustomersTable } from '../../customer/server/schema';
+import { ContactsTable } from '../../contact/server/schema';
 import { InvoicesTable } from '../../invoice/server/schema';
 import { ProductsTable } from '../../product/server/schema';
 
@@ -33,7 +33,7 @@ export const AppointmentsTable = pgTable(
 		customer_id: t
 			.uuid('customer_id')
 			.notNull()
-			.references(() => CustomersTable.id, { onDelete: 'restrict' }),
+			.references(() => ContactsTable.id, { onDelete: 'restrict' }),
 		// Reference only — name and price below are what was agreed
 		product_id: t.uuid('product_id').references(() => ProductsTable.id, { onDelete: 'set null' }),
 		service_name: t.varchar('service_name', { length: 255 }).notNull(),

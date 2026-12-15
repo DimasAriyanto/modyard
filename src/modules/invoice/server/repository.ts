@@ -1,6 +1,6 @@
 import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import { CustomersTable } from '../../customer/server/public';
+import { ContactsTable } from '../../contact/server/public';
 import { ProductsTable } from '../../product/server/public';
 import {
 	InvoiceItemsTable,
@@ -178,10 +178,10 @@ export class InvoiceRepository {
 
 	async findCustomerOptions() {
 		return db
-			.select({ id: CustomersTable.id, name: CustomersTable.name, company: CustomersTable.company, email: CustomersTable.email })
-			.from(CustomersTable)
-			.where(eq(CustomersTable.is_active, true))
-			.orderBy(asc(CustomersTable.name))
+			.select({ id: ContactsTable.id, name: ContactsTable.name, company: ContactsTable.company, email: ContactsTable.email })
+			.from(ContactsTable)
+			.where(and(eq(ContactsTable.is_active, true), eq(ContactsTable.is_customer, true)))
+			.orderBy(asc(ContactsTable.name))
 			.limit(LOOKUP_LIMIT);
 	}
 

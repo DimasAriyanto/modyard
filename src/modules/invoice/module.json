@@ -2,7 +2,7 @@
 	"name": "invoice",
 	"version": 1,
 	"description": "Invoices with line items, numbering and print",
-	"dependsOn": ["customer", "product"],
+	"dependsOn": ["contact", "product"],
 	"schemas": ["server/schema"],
 	"routes": [{ "path": "/invoices", "file": "server/routes", "export": "invoicesRoutes" }],
 	"pages": [{ "path": "(admin)/gundala-admin/d/invoice", "file": "pages/list" }]

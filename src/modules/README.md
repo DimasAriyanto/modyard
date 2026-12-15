@@ -61,7 +61,7 @@ and run `npm run module:sync`:
 import { sql } from 'drizzle-orm';
 import type { TModuleUpgrade } from '@/types/module';
 
-const upgrade: TModuleUpgrade = (tx) => tx.execute(sql`UPDATE customers SET company = name WHERE company IS NULL`);
+const upgrade: TModuleUpgrade = (tx) => tx.execute(sql`UPDATE contacts SET company = name WHERE company IS NULL`);
 
 export default upgrade;
 ```

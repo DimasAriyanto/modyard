@@ -1,7 +1,7 @@
 import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 // Relative imports: drizzle-kit does not resolve the `@/` alias
-import { CustomersTable } from '../../customer/server/schema';
+import { ContactsTable } from '../../contact/server/schema';
 import { InvoicesTable } from '../../invoice/server/schema';
 
 export const rentalStatusEnum = pgEnum('rental_status', ['pending', 'confirmed', 'active', 'returned', 'cancelled']);
@@ -34,7 +34,7 @@ export const RentalsTable = pgTable(
 		customer_id: t
 			.uuid('customer_id')
 			.notNull()
-			.references(() => CustomersTable.id, { onDelete: 'restrict' }),
+			.references(() => ContactsTable.id, { onDelete: 'restrict' }),
 		quantity: t.integer('quantity').notNull(),
 		start_date: t.date('start_date', { mode: 'string' }).notNull(),
 		// The agreed return date; that day itself is not charged
