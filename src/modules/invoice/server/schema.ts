@@ -15,7 +15,7 @@ export const InvoicesTable = pgTable(
 	{
 		id: t.uuid('id').defaultRandom().primaryKey(),
 		// Assigned when the invoice is issued, so deleted drafts leave no gaps
-		number: t.varchar('number', { length: 30 }).unique(),
+		number: t.varchar('number', { length: 30 }),
 		status: invoiceStatusEnum('status').notNull().default('draft'),
 		// The company the invoice belongs to; what it uses (customer, products) is that company's or shared
 		company_id: t
@@ -46,7 +46,10 @@ export const InvoicesTable = pgTable(
 		updated_at: t.timestamp('updated_at', { mode: 'string' }).notNull().defaultNow(),
 		updated_by: t.varchar('updated_by'),
 	},
-	(table) => [t.index('invoices_customer_id_idx').on(table.customer_id), t.index('invoices_company_id_idx').on(table.company_id)],
+	(table) => [t.index('invoices_customer_id_idx').on(table.customer_id), t.index('invoices_company_id_idx').on(table.company_id),
+		// Numbers are counted per company, so two companies may use the same number
+		t.unique('invoices_company_number_unique').on(table.company_id, table.number),
+	],
 );
 
 export const InvoiceItemsTable = pgTable(
@@ -70,7 +73,7 @@ export const InvoiceItemsTable = pgTable(
 	(table) => [t.index('invoice_items_invoice_id_idx').on(table.invoice_id)],
 );
 
-/** Last invoice number handed out per year */
+/** Replaced by `document_sequences`; kept until a later version drops it, so no data is lost in the move */
 export const InvoiceSequencesTable = pgTable('invoice_sequences', {
 	year: t.integer('year').primaryKey(),
 	last_number: t.integer('last_number').notNull(),

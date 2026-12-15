@@ -1,6 +1,6 @@
 {
 	"name": "payment",
-	"version": 1,
+	"version": 2,
 	"description": "Payments against invoices, with installments and receipts",
 	"dependsOn": ["company", "invoice"],
 	"schemas": ["server/schema"],

@@ -2,15 +2,17 @@
 
 import type { TModuleUpgrades } from '@/types/module';
 import contactUpgrade2 from '@/modules/contact/upgrades/2';
+import invoiceUpgrade2 from '@/modules/invoice/upgrades/2';
+import paymentUpgrade2 from '@/modules/payment/upgrades/2';
 
 /** Dependencies first */
 export const MODULE_UPGRADES: TModuleUpgrades[] = [
 	{ module: 'company', version: 1, upgrades: {} },
 	{ module: 'contact', version: 2, upgrades: { 2: contactUpgrade2 } },
 	{ module: 'product', version: 1, upgrades: {} },
-	{ module: 'invoice', version: 1, upgrades: {} },
+	{ module: 'invoice', version: 2, upgrades: { 2: invoiceUpgrade2 } },
 	{ module: 'appointment', version: 1, upgrades: {} },
 	{ module: 'page-builder', version: 1, upgrades: {} },
-	{ module: 'payment', version: 1, upgrades: {} },
+	{ module: 'payment', version: 2, upgrades: { 2: paymentUpgrade2 } },
 	{ module: 'rental', version: 1, upgrades: {} },
 ];

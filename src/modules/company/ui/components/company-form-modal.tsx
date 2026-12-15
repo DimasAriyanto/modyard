@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { createCompanySchema, LEGAL_FORM_LABELS, LEGAL_FORMS, type TCompany } from '@/modules/company/contracts';
+import { NUMBERED_DOCUMENTS } from '@/modules/company/numbering';
 import { useCompanies, useSaveCompany } from '@/modules/company/ui/hooks/use-company';
 
 const NONE = 'none';
@@ -38,6 +39,7 @@ export function CompanyFormModal({ record, onClose }: { record: TCompany | null;
 		timezone: record?.timezone ?? '',
 		is_active: record?.is_active ?? true,
 	});
+	const [formats, setFormats] = useState<Record<string, string>>(() => record?.number_formats ?? {});
 	const [error, setError] = useState('');
 	const save = useSaveCompany();
 	// A company cannot be its own parent; the server also refuses its branches
@@ -57,6 +59,7 @@ export function CompanyFormModal({ record, onClose }: { record: TCompany | null;
 			parent_id: values.parent_id === NONE ? null : values.parent_id,
 			legal_form: values.legal_form === NONE ? null : values.legal_form,
 			is_taxable: fromTaxable(values.is_taxable),
+			number_formats: formats,
 		});
 		if (!parsed.success) return setError(parsed.error.issues[0].message);
 
@@ -171,6 +174,29 @@ export function CompanyFormModal({ record, onClose }: { record: TCompany | null;
 						<div className="grid gap-2">
 							<Label htmlFor="email">Email</Label>
 							<Input id="email" type="email" value={values.email} onChange={(e) => setField('email', e.target.value)} disabled={busy} />
+						</div>
+					</div>
+					<div className="grid gap-2">
+						<Label>Document numbers</Label>
+						<p className="text-muted-foreground text-xs">
+							Use {'{KODE}'} for the company code, {'{YYYY}'} {'{YY}'} {'{MM}'} for the date, and one counter such as {'{0000}'}. The counter starts again each month or year, as the format says.
+						</p>
+						<div className="grid gap-3 sm:grid-cols-2">
+							{NUMBERED_DOCUMENTS.map((doc) => (
+								<div key={doc.type} className="grid gap-1.5">
+									<Label htmlFor={`number_${doc.type}`} className="text-muted-foreground text-xs font-normal">
+										{doc.label}
+									</Label>
+									<Input
+										id={`number_${doc.type}`}
+										value={formats[doc.type] ?? ''}
+										onChange={(e) => { setFormats((prev) => ({ ...prev, [doc.type]: e.target.value })); setError(''); }}
+										disabled={busy}
+										maxLength={40}
+										placeholder={parent?.number_formats?.[doc.type] ?? doc.defaultFormat}
+									/>
+								</div>
+							))}
 						</div>
 					</div>
 					<div className="flex items-center justify-between">

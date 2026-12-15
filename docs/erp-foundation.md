@@ -80,6 +80,8 @@ Sekarang `invoice` dan `payment` masing-masing punya tabel urutan per tahun.
 - Nomor diberikan saat dokumen terbit, dalam transaksi yang sama, seperti sekarang.
 - Nomor terakhir di tabel lama dipindahkan, supaya urutan tidak mengulang.
 
+Status: sudah dikerjakan. Tabel `document_sequences` (perusahaan, jenis dokumen, periode, nomor terakhir) menggantikan `invoice_sequences` dan `payment_sequences`, yang tetap ada sampai versi berikutnya menghapusnya. Format disimpan per perusahaan di `companies.number_formats` (kosong memakai format induk, lalu bawaan: `INV-{YYYY}-{0000}` dan `RCP-{YYYY}-{0000}`), dengan token `{KODE}`, `{YYYY}`, `{YY}`, `{MM}`, dan satu penghitung seperti `{0000}`. Penghitung mulai lagi tiap bulan bila format memuat `{MM}`, tiap tahun bila memuat tahun, dan tidak pernah bila tidak ada keduanya. Nomor unik per perusahaan (`UNIQUE(company_id, number)`), jadi dua perusahaan dengan format tanpa `{KODE}` bisa memakai nomor yang sama; sertakan `{KODE}` bila nomor tampil berdampingan. Pembayaran sekarang punya `company_id` sendiri. Versi modul `invoice` dan `payment` naik ke 2; `upgrades/2.ts` melanjutkan urutan dari nomor tertinggi tiap perusahaan, jadi jalankan `db:migrate` lalu `db:upgrade`.
+
 ## Tahap 3: jejak perubahan
 
 - Tabel `audit_logs`: perusahaan, entitas, id, aksi, perubahan (JSON), pelaku, waktu.
