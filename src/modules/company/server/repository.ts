@@ -1,4 +1,5 @@
 import { asc, count, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
+import { recordAudit } from '@/server/audit';
 import { db } from '@/server/databases/client';
 import { RolesTable, RoleUserTable, UsersTable } from '../../../server/databases/schemas/users.schema';
 import { CompaniesTable, UserCompaniesTable, type TInsertCompany } from './schema';
@@ -54,26 +55,34 @@ export const companyRepository = {
 	},
 
 	async create(data: TInsertCompany) {
-		const [row] = await db.insert(CompaniesTable).values(data).returning();
+		return db.transaction(async (tx) => {
+			const [row] = await tx.insert(CompaniesTable).values(data).returning();
+			await recordAudit(tx, { entity: 'company', entityId: row.id, action: 'create', companyId: row.id, after: row });
 
-		return row;
+			return row;
+		});
 	},
 
 	async update(id: string, data: Partial<TInsertCompany>) {
-		const [row] = await db
-			.update(CompaniesTable)
-			.set({ ...data, updated_at: new Date().toISOString() })
-			.where(eq(CompaniesTable.id, id))
-			.returning();
+		return db.transaction(async (tx) => {
+			const [before] = await tx.select().from(CompaniesTable).where(eq(CompaniesTable.id, id)).for('update');
+			const [row] = await tx
+				.update(CompaniesTable)
+				.set({ ...data, updated_at: new Date().toISOString() })
+				.where(eq(CompaniesTable.id, id))
+				.returning();
+			if (before && row) await recordAudit(tx, { entity: 'company', entityId: id, action: 'update', companyId: id, before, after: row });
 
-		return row;
+			return row;
+		});
 	},
 
 	async delete(id: string) {
 		await db.transaction(async (tx) => {
 			// Role links have no foreign key to companies, so they go with the company
 			await tx.delete(RoleUserTable).where(eq(RoleUserTable.company_id, id));
-			await tx.delete(CompaniesTable).where(eq(CompaniesTable.id, id));
+			const [row] = await tx.delete(CompaniesTable).where(eq(CompaniesTable.id, id)).returning();
+			if (row) await recordAudit(tx, { entity: 'company', entityId: id, action: 'delete', companyId: id, before: row });
 		});
 	},
 
@@ -114,6 +123,19 @@ export const companyRepository = {
 	/** Replaces the users of a company; a user's default moves to this company when the entry says so */
 	setUsers(companyId: string, users: { user_id: string; is_default?: boolean; role_ids?: string[] }[]) {
 		return db.transaction(async (tx) => {
+			// Who had access, and with which roles, as the log shows it: a list of users, sorted so it compares
+			const accessOf = async () => {
+				const [rows, links] = await Promise.all([
+					tx.select({ user_id: UserCompaniesTable.user_id, is_default: UserCompaniesTable.is_default }).from(UserCompaniesTable).where(eq(UserCompaniesTable.company_id, companyId)),
+					tx.select({ user_id: RoleUserTable.user_id, role_id: RoleUserTable.role_id }).from(RoleUserTable).where(eq(RoleUserTable.company_id, companyId)),
+				]);
+
+				return rows
+					.map((row) => ({ ...row, role_ids: links.filter((link) => link.user_id === row.user_id).map((link) => link.role_id).sort() }))
+					.sort((a, b) => a.user_id.localeCompare(b.user_id));
+			};
+			const before = await accessOf();
+
 			await tx.delete(UserCompaniesTable).where(eq(UserCompaniesTable.company_id, companyId));
 			await tx.delete(RoleUserTable).where(eq(RoleUserTable.company_id, companyId));
 
@@ -124,6 +146,8 @@ export const companyRepository = {
 				await tx.insert(UserCompaniesTable).values({ user_id, company_id: companyId, is_default });
 				if (role_ids.length) await tx.insert(RoleUserTable).values(role_ids.map((role_id) => ({ user_id, role_id, company_id: companyId })));
 			}
+
+			await recordAudit(tx, { entity: 'company', entityId: companyId, action: 'access', companyId, before: { users: before }, after: { users: await accessOf() } });
 		});
 	},
 };

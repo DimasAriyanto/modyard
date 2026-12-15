@@ -1,4 +1,5 @@
 import { and, count, eq, ilike, or } from 'drizzle-orm';
+import { recordAudit } from '@/server/audit';
 import { companyScope } from '@/modules/company/server/public';
 import { db } from '@/server/databases/client';
 import type { TContactRole } from '../contracts';
@@ -45,25 +46,35 @@ export class ContactRepository {
 	}
 
 	async create(data: TInsertContact): Promise<TSelectContact> {
-		const [contact] = await db.insert(ContactsTable).values(data).returning();
+		return db.transaction(async (tx) => {
+			const [contact] = await tx.insert(ContactsTable).values(data).returning();
+			await recordAudit(tx, { entity: 'contact', entityId: contact.id, action: 'create', companyId: contact.company_id, after: contact });
 
-		return contact;
+			return contact;
+		});
 	}
 
 	async update(id: string, data: Partial<TInsertContact>): Promise<TSelectContact | undefined> {
-		const [contact] = await db
-			.update(ContactsTable)
-			.set({ ...data, updated_at: new Date().toISOString() })
-			.where(eq(ContactsTable.id, id))
-			.returning();
+		return db.transaction(async (tx) => {
+			const [before] = await tx.select().from(ContactsTable).where(eq(ContactsTable.id, id)).for('update');
+			const [contact] = await tx
+				.update(ContactsTable)
+				.set({ ...data, updated_at: new Date().toISOString() })
+				.where(eq(ContactsTable.id, id))
+				.returning();
+			if (before && contact) await recordAudit(tx, { entity: 'contact', entityId: id, action: 'update', companyId: contact.company_id, before, after: contact });
 
-		return contact;
+			return contact;
+		});
 	}
 
 	async delete(id: string): Promise<boolean> {
-		const result = await db.delete(ContactsTable).where(eq(ContactsTable.id, id)).returning({ id: ContactsTable.id });
+		return db.transaction(async (tx) => {
+			const [contact] = await tx.delete(ContactsTable).where(eq(ContactsTable.id, id)).returning();
+			if (contact) await recordAudit(tx, { entity: 'contact', entityId: id, action: 'delete', companyId: contact.company_id, before: contact });
 
-		return result.length > 0;
+			return !!contact;
+		});
 	}
 
 	async count(search?: string, role?: TContactRole): Promise<number> {
