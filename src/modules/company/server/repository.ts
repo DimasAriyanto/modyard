@@ -1,6 +1,6 @@
 import { asc, count, eq, ilike, inArray, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import { UsersTable } from '../../../server/databases/schemas/users.schema';
+import { RolesTable, RoleUserTable, UsersTable } from '../../../server/databases/schemas/users.schema';
 import { CompaniesTable, UserCompaniesTable, type TInsertCompany } from './schema';
 
 function buildFilter(search?: string) {
@@ -63,18 +63,34 @@ export const companyRepository = {
 	},
 
 	async delete(id: string) {
-		await db.delete(CompaniesTable).where(eq(CompaniesTable.id, id));
+		await db.transaction(async (tx) => {
+			// Role links have no foreign key to companies, so they go with the company
+			await tx.delete(RoleUserTable).where(eq(RoleUserTable.company_id, id));
+			await tx.delete(CompaniesTable).where(eq(CompaniesTable.id, id));
+		});
 	},
 
 	// ---- who may work in a company ----
 
-	findUsers(companyId: string) {
-		return db
-			.select({ user_id: UsersTable.id, name: UsersTable.name, email: UsersTable.email, is_default: UserCompaniesTable.is_default })
-			.from(UserCompaniesTable)
-			.innerJoin(UsersTable, eq(UsersTable.id, UserCompaniesTable.user_id))
-			.where(eq(UserCompaniesTable.company_id, companyId))
-			.orderBy(asc(UsersTable.email));
+	async findUsers(companyId: string) {
+		const [users, links] = await Promise.all([
+			db
+				.select({ user_id: UsersTable.id, name: UsersTable.name, email: UsersTable.email, is_default: UserCompaniesTable.is_default })
+				.from(UserCompaniesTable)
+				.innerJoin(UsersTable, eq(UsersTable.id, UserCompaniesTable.user_id))
+				.where(eq(UserCompaniesTable.company_id, companyId))
+				.orderBy(asc(UsersTable.email)),
+			db.select({ user_id: RoleUserTable.user_id, role_id: RoleUserTable.role_id }).from(RoleUserTable).where(eq(RoleUserTable.company_id, companyId)),
+		]);
+
+		return users.map((user) => ({ ...user, role_ids: links.filter((link) => link.user_id === user.user_id).map((link) => link.role_id) }));
+	},
+
+	async findExistingRoleIds(ids: string[]) {
+		if (!ids.length) return [];
+		const rows = await db.select({ id: RolesTable.id }).from(RolesTable).where(inArray(RolesTable.id, ids));
+
+		return rows.map((row) => row.id);
 	},
 
 	findAccessOf(userId: string) {
@@ -89,15 +105,17 @@ export const companyRepository = {
 	},
 
 	/** Replaces the users of a company; a user's default moves to this company when the entry says so */
-	setUsers(companyId: string, users: { user_id: string; is_default?: boolean }[]) {
+	setUsers(companyId: string, users: { user_id: string; is_default?: boolean; role_ids?: string[] }[]) {
 		return db.transaction(async (tx) => {
 			await tx.delete(UserCompaniesTable).where(eq(UserCompaniesTable.company_id, companyId));
+			await tx.delete(RoleUserTable).where(eq(RoleUserTable.company_id, companyId));
 
-			for (const { user_id, is_default = false } of users) {
+			for (const { user_id, is_default = false, role_ids = [] } of users) {
 				if (is_default) {
 					await tx.update(UserCompaniesTable).set({ is_default: false }).where(eq(UserCompaniesTable.user_id, user_id));
 				}
 				await tx.insert(UserCompaniesTable).values({ user_id, company_id: companyId, is_default });
+				if (role_ids.length) await tx.insert(RoleUserTable).values(role_ids.map((role_id) => ({ user_id, role_id, company_id: companyId })));
 			}
 		});
 	},

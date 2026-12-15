@@ -1,12 +1,12 @@
 import type { Context } from 'hono';
 import { getCookie } from 'hono/cookie';
+import { COMPANY_COOKIE, COMPANY_HEADER } from '@/server/request-company';
 import { companyService } from './service';
 
-export const ACTIVE_COMPANY_COOKIE = 'company';
-export const ACTIVE_COMPANY_HEADER = 'x-company';
+export const ACTIVE_COMPANY_COOKIE = COMPANY_COOKIE;
 
 /** What the request asks for: the header (apps) wins over the cookie (web). Not checked yet. */
-export const requestedCompanies = (c: Context) => c.req.header(ACTIVE_COMPANY_HEADER) ?? getCookie(c, ACTIVE_COMPANY_COOKIE) ?? null;
+export const requestedCompanies = (c: Context) => c.req.header(COMPANY_HEADER) ?? getCookie(c, COMPANY_COOKIE) ?? null;
 
 /**
  * The companies this request works in, main company first, always ones the signed-in user may use.

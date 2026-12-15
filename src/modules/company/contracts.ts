@@ -47,7 +47,7 @@ export type TUpdateCompanyRequest = z.infer<typeof updateCompanySchema>;
 
 /** Who may work in a company; the whole list is replaced */
 export const setCompanyUsersSchema = z.object({
-	users: z.array(z.object({ user_id: z.string().uuid(), is_default: z.boolean().optional() })).max(500),
+	users: z.array(z.object({ user_id: z.string().uuid(), is_default: z.boolean().optional(), role_ids: z.array(z.string().uuid()).max(50).optional() })).max(500),
 });
 export type TSetCompanyUsersRequest = z.infer<typeof setCompanyUsersSchema>;
 
@@ -83,4 +83,5 @@ export type TSetActiveCompaniesRequest = z.infer<typeof setActiveCompaniesSchema
 /** A company the user may work in */
 export type TCompanyAccess = { company: TCompany; is_default: boolean; active: boolean };
 
-export type TCompanyUser = { user_id: string; name: string | null; email: string; is_default: boolean };
+/** A user who works in a company, with the roles they have there (on top of the roles they have everywhere) */
+export type TCompanyUser = { user_id: string; name: string | null; email: string; is_default: boolean; role_ids: string[] };

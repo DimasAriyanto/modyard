@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { TCreateCompanyRequest, TUpdateCompanyRequest } from '@/modules/company/contracts';
+import type { TCreateCompanyRequest, TSetCompanyUsersRequest, TUpdateCompanyRequest } from '@/modules/company/contracts';
 import * as api from '@/modules/company/ui/apis/company.api';
 
 const keys = {
@@ -9,6 +9,10 @@ const keys = {
 };
 
 export const useMyCompanies = () => useQuery({ queryKey: keys.mine, queryFn: api.getMyCompanies });
+
+export const useCompanyUsers = (id: string) => useQuery({ queryKey: ['companies', 'users', id], queryFn: () => api.getCompanyUsers(id) });
+
+export const useSaveCompanyUsers = (id: string) => useChange((data: TSetCompanyUsersRequest) => api.setCompanyUsers(id, data));
 
 export const useCompanies = (params?: { page?: number; limit?: number; search?: string }) =>
 	useQuery({ queryKey: keys.list(params), queryFn: () => api.getCompanies(params) });

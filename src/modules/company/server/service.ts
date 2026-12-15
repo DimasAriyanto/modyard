@@ -121,8 +121,11 @@ export const companyService = {
 
 		const ids = [...new Set(users.map((user) => user.user_id))];
 		const known = new Set(await companyRepository.findExistingUserIds(ids));
-		const missing = ids.filter((userId) => !known.has(userId));
-		if (missing.length) throw new ValidationError('Some users do not exist');
+		if (ids.some((userId) => !known.has(userId))) throw new ValidationError('Some users do not exist');
+
+		const roleIds = [...new Set(users.flatMap((user) => user.role_ids ?? []))];
+		const knownRoles = new Set(await companyRepository.findExistingRoleIds(roleIds));
+		if (roleIds.some((roleId) => !knownRoles.has(roleId))) throw new ValidationError('Some roles do not exist');
 
 		// The same user twice keeps the later entry
 		await companyRepository.setUsers(id, [...new Map(users.map((user) => [user.user_id, user])).values()]);

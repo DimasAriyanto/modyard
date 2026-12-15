@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
+import { RolesTable } from '@/server/databases/schemas';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
 import { companyService } from '../server/service';
 import firstCompany from '../upgrades/2';
@@ -127,4 +128,35 @@ test('the first company is made from the settings, for everyone, once', async ()
 		}),
 		Rollback,
 	);
+});
+
+test('a role given for one company counts only while working in that company', async () => {
+	// A role that may view contacts, and a user whose own role cannot
+	await createUser('contact-viewers', ['menu.contact.view']);
+	const [viewers] = await db.select().from(RolesTable).where(eq(RolesTable.name, 'contact-viewers'));
+	const user = await createUser('per-company', ['menu.dashboard.view']);
+	const [north, south] = [await ok('POST', '/companies', { code: 'RL-N', name: 'North' }), await ok('POST', '/companies', { code: 'RL-S', name: 'South' })];
+
+	await ok('PUT', `/companies/${north.id}/users`, { users: [{ user_id: user.id, role_ids: [viewers.id] }] });
+	await ok('PUT', `/companies/${south.id}/users`, { users: [{ user_id: user.id }] });
+
+	const listContacts = async (company: string) => (await call('GET', '/contacts', undefined, user, { 'x-company': company })).status;
+	assert.equal(await listContacts(north.id), 200);
+	assert.equal(await listContacts(south.id), 403);
+
+	// What the screens show follows the company too
+	const permissions = async (company: string) => ((await call('GET', '/auths/profile', undefined, user, { 'x-company': company })).data.permissions as string[]).filter((key) => key.startsWith('menu.contact'));
+	assert.deepEqual(await permissions(north.id), ['menu.contact.view']);
+	assert.deepEqual(await permissions(south.id), []);
+
+	// The members list says who has which role; unknown roles are refused
+	assert.deepEqual((await ok('GET', `/companies/${north.id}/users`)).map((member: { role_ids: string[] }) => member.role_ids), [[viewers.id]]);
+	await fails('PUT', `/companies/${south.id}/users`, { users: [{ user_id: user.id, role_ids: ['00000000-0000-4000-8000-000000000000'] }] }, 400, /roles do not exist/i);
+
+	// Taking the roles away, or deleting the company, takes the access with it
+	await ok('PUT', `/companies/${north.id}/users`, { users: [{ user_id: user.id }] });
+	assert.equal(await listContacts(north.id), 403);
+	await ok('PUT', `/companies/${north.id}/users`, { users: [{ user_id: user.id, role_ids: [viewers.id] }] });
+	await ok('DELETE', `/companies/${north.id}`);
+	assert.equal((await db.execute(sql`SELECT 1 FROM user_role_links WHERE company_id = ${north.id}`)).length, 0);
 });

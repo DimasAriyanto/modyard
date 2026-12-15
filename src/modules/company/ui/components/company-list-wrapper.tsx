@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { parseAsInteger, useQueryState } from 'nuqs';
 import { type LegacyColumnDef as ColumnDef } from '@tanstack/react-table/legacy';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataTable } from '@/components/data-table';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
@@ -25,11 +25,13 @@ import { toastMutationError } from '@/libs/toast';
 import type { TCompany } from '@/modules/company/contracts';
 import { useDeleteCompany, useCompanies } from '@/modules/company/ui/hooks/use-company';
 import { CompanyFormModal } from './company-form-modal';
+import { CompanyUsersDialog } from './company-users-dialog';
 
 export function CompanyListWrapper() {
 	// `undefined` is closed, `null` creates one
 	const [editing, setEditing] = useState<TCompany | null | undefined>(undefined);
 	const [deleteTarget, setDeleteTarget] = useState<TCompany | null>(null);
+	const [usersOf, setUsersOf] = useState<TCompany | null>(null);
 	const [keywords] = useQueryState('keywords');
 	const [page] = useQueryState('page', parseAsInteger.withDefault(1));
 	const [limit] = useQueryState('limit', parseAsInteger.withDefault(10));
@@ -97,6 +99,9 @@ export function CompanyListWrapper() {
 			cell: ({ row }) =>
 				canManage && (
 					<div className="flex items-center gap-1">
+						<Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setUsersOf(row.original)} title="Users" aria-label={`Users of ${row.original.name}`}>
+							<Users className="size-4" />
+						</Button>
 						<Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setEditing(row.original)} title="Edit" aria-label={`Edit ${row.original.name}`}>
 							<Pencil className="size-4" />
 						</Button>
@@ -133,6 +138,7 @@ export function CompanyListWrapper() {
 			/>
 
 			{editing !== undefined && <CompanyFormModal record={editing} onClose={() => setEditing(undefined)} />}
+			{usersOf && <CompanyUsersDialog company={usersOf} onClose={() => setUsersOf(null)} />}
 
 			<AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
 				<AlertDialogContent>

@@ -2,6 +2,7 @@ import { createMiddleware } from 'hono/factory';
 import { AuthError } from '@/server/errors';
 import { permissionRepository } from '@/server/repositories';
 import type { TMenuPermissionKey } from '@/constants/permissions';
+import { currentCompanyId } from '@/server/request-company';
 
 export const checkPermission = (key: TMenuPermissionKey) =>
 	createMiddleware(async (c, next) => {
@@ -12,7 +13,7 @@ export const checkPermission = (key: TMenuPermissionKey) =>
 			return;
 		}
 
-		const allowed = await permissionRepository.userHasPermission(payload.auid, key);
+		const allowed = await permissionRepository.userHasPermission(payload.auid, key, await currentCompanyId(payload.auid, false));
 		if (!allowed) {
 			throw AuthError.forbidden();
 		}
