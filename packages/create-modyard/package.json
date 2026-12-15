@@ -1,6 +1,6 @@
 {
   "name": "create-modyard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Create a new project from Modyard: a yard of installable modules for Next.js, Hono and Postgres",
   "author": "DimasAriyanto",
   "homepage": "https://github.com/DimasAriyanto/nextjs-hono-postgres-template#readme",

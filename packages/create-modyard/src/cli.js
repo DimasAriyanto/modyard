@@ -166,6 +166,8 @@ export async function main(argv) {
 	const example = fs.readFileSync(path.join(targetDir, '.env.example'), 'utf8');
 	fs.writeFileSync(path.join(targetDir, '.env'), makeEnv(example, title));
 	fs.writeFileSync(path.join(targetDir, 'README.md'), makeReadme(title, preset));
+	// Where `npx modyard add` gets more modules from later (a folder is only meaningful on this machine, so it is not recorded)
+	if (spec.kind === 'github') fs.writeFileSync(path.join(targetDir, '.modyard.json'), `${JSON.stringify({ template: `${spec.owner}/${spec.repo}#${spec.ref}` }, null, 2)}\n`);
 
 	const useGit = !values['no-git'] && run('git', ['--version'], targetDir, { quiet: true });
 	if (useGit) run('git', ['init', '-q'], targetDir, { quiet: true });

@@ -25,7 +25,17 @@ Each module is a self-contained folder (table, API, screens, permissions, menu, 
 Core features (users, roles and permissions, settings, audit log) are always there. Presets in `presets/` install the modules
 a kind of business needs, for example `npm run preset:apply rental`.
 
-## Getting started
+## Start a new project
+
+```bash
+npx create-modyard my-app --preset rental     # or scheduled-service; without --preset every module stays
+cd my-app
+npx modyard add page-builder                  # add modules later
+```
+
+See [`packages/create-modyard`](packages/create-modyard/README.md) and [`packages/modyard`](packages/modyard/README.md).
+
+## Develop the template itself
 
 ```bash
 cp .env.example .env          # then fill in the database and the secrets
