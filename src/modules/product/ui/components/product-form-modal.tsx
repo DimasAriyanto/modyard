@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useCreateProduct, useUpdateProduct } from '@/modules/product/ui/hooks/use-product';
 import { useProductCategories } from '@/modules/product/ui/hooks/use-product-category';
 import { getAppCurrency } from '@/libs/dayjs';
+import { CompanyScopeSwitch } from '@/modules/company/ui/public';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { createProductSchema, PRODUCT_TYPES, type TProduct, type TProductType } from '@/modules/product/contracts';
 
@@ -36,6 +37,7 @@ const toFormValues = (product: TProduct | null) => ({
 	unit: product?.unit ?? '',
 	category_id: product?.category_id ?? UNCATEGORIZED,
 	is_active: product?.is_active ?? true,
+	company_id: product?.company_id ?? null,
 });
 
 export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalProps) {
@@ -157,6 +159,7 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 							<Label htmlFor="is_active">Active</Label>
 							<Switch id="is_active" checked={values.is_active} onCheckedChange={(checked) => setField('is_active', checked)} disabled={isLoading} />
 						</div>
+						<CompanyScopeSwitch value={values.company_id} onChange={(id) => setField('company_id', id)} disabled={isLoading} />
 						{error && <p className="text-sm text-destructive">{error}</p>}
 					</div>
 					<DialogFooter>

@@ -8,6 +8,7 @@ import { generateVerificationToken, generateTokenExpiration, isTokenExpired, has
 import type { TInsertUser, TSelectUser } from '@/server/databases/schemas/users.schema';
 import { MENU_PERMISSIONS } from '@/constants/permissions';
 import { env } from '@/server/env';
+import { currentCompanyId } from '@/server/request-company';
 
 const ACCESS_TOKEN_TTL_SECONDS = Number(process.env.ACCESS_TOKEN_TTL) || 60 * 15; // default: 15 minutes
 const REFRESH_TOKEN_TTL_SECONDS = Number(process.env.REFRESH_TOKEN_TTL) || 60 * 60 * 24 * 30; // default: 30 days
@@ -17,7 +18,7 @@ const REFRESH_REUSE_GRACE_SECONDS = 10;
 const googleClient = env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? new OAuth2Client(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) : null;
 
 async function resolvePermissions(userId: string, isAdmin: boolean): Promise<string[]> {
-	return isAdmin ? MENU_PERMISSIONS.map((p) => p.key) : permissionRepository.findKeysForUser(userId);
+	return isAdmin ? MENU_PERMISSIONS.map((p) => p.key) : permissionRepository.findKeysForUser(userId, await currentCompanyId(userId, false));
 }
 
 export class AuthService {

@@ -2,7 +2,7 @@
 	"name": "rental",
 	"version": 1,
 	"description": "Rentals by date range, with unit stock, availability and returns",
-	"dependsOn": ["contact", "invoice"],
+	"dependsOn": ["company", "contact", "invoice"],
 	"schemas": ["server/schema"],
 	"routes": [{ "path": "/rentals", "file": "server/routes", "export": "rentalsRoutes" }],
 	"pages": [{ "path": "(admin)/gundala-admin/d/rental", "file": "pages/list" }]

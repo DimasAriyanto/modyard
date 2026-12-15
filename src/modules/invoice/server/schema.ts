@@ -2,6 +2,7 @@ import { relations } from 'drizzle-orm';
 import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 // Relative imports: drizzle-kit does not resolve the `@/` alias
+import { CompaniesTable } from '../../company/server/schema';
 import { ContactsTable } from '../../contact/server/schema';
 import { ProductsTable } from '../../product/server/schema';
 
@@ -16,6 +17,11 @@ export const InvoicesTable = pgTable(
 		// Assigned when the invoice is issued, so deleted drafts leave no gaps
 		number: t.varchar('number', { length: 30 }).unique(),
 		status: invoiceStatusEnum('status').notNull().default('draft'),
+		// The company the invoice belongs to; what it uses (customer, products) is that company's or shared
+		company_id: t
+			.uuid('company_id')
+			.notNull()
+			.references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 		customer_id: t
 			.uuid('customer_id')
 			.notNull()
@@ -40,7 +46,7 @@ export const InvoicesTable = pgTable(
 		updated_at: t.timestamp('updated_at', { mode: 'string' }).notNull().defaultNow(),
 		updated_by: t.varchar('updated_by'),
 	},
-	(table) => [t.index('invoices_customer_id_idx').on(table.customer_id)],
+	(table) => [t.index('invoices_customer_id_idx').on(table.customer_id), t.index('invoices_company_id_idx').on(table.company_id)],
 );
 
 export const InvoiceItemsTable = pgTable(

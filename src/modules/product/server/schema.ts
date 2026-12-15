@@ -1,6 +1,7 @@
 import { relations } from 'drizzle-orm';
 import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
+import { CompaniesTable } from '../../company/server/schema';
 
 export const ProductCategoriesTable = pgTable('product_categories', {
 	id: t.uuid('id').defaultRandom().primaryKey(),
@@ -16,7 +17,9 @@ export type TInsertProductCategory = typeof ProductCategoriesTable.$inferInsert;
 
 export const productTypeEnum = pgEnum('product_type', ['product', 'service']);
 
-export const ProductsTable = pgTable('products', {
+export const ProductsTable = pgTable(
+	'products',
+	{
 	id: t.uuid('id').defaultRandom().primaryKey(),
 	type: productTypeEnum('type').notNull().default('product'),
 	sku: t.varchar('sku', { length: 50 }).unique(),
@@ -25,6 +28,8 @@ export const ProductsTable = pgTable('products', {
 	// numeric, never float — this is money
 	price: t.numeric('price', { precision: 15, scale: 2, mode: 'number' }).notNull().default(0),
 	unit: t.varchar('unit', { length: 30 }),
+	// Empty: shared by every company. Filled: belongs to that company
+	company_id: t.uuid('company_id').references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 	category_id: t.uuid('category_id').references(() => ProductCategoriesTable.id, { onDelete: 'set null' }),
 	// Deactivate instead of delete once a product appears on transactions
 	is_active: t.boolean('is_active').notNull().default(true),
@@ -32,7 +37,9 @@ export const ProductsTable = pgTable('products', {
 	created_by: t.varchar('created_by'),
 	updated_at: t.timestamp('updated_at', { mode: 'string' }).notNull().defaultNow(),
 	updated_by: t.varchar('updated_by'),
-});
+	},
+	(table) => [t.index('products_company_id_idx').on(table.company_id)],
+);
 
 export const ProductsTableRelations = relations(ProductsTable, ({ one }) => {
 	return {

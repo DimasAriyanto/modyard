@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { contextStorage } from 'hono/context-storage';
 import { csrf } from 'hono/csrf';
 import { bodyLimit } from 'hono/body-limit';
 import { handle } from 'hono/vercel';
@@ -17,6 +18,8 @@ const enforceCsrf = csrf({ origin: env.NEXT_PUBLIC_APP_URL });
 
 const app = new Hono()
 	.basePath('/api')
+	// Lets code deep in a request, such as the permission check, read which company it works in
+	.use(contextStorage())
 	.use(
 		cors({
 			origin: env.NEXT_PUBLIC_APP_URL,

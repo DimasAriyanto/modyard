@@ -169,6 +169,34 @@
       "when": 1797305393386,
       "tag": "0023_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797306010750,
+      "tag": "0024_companies",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797307003554,
+      "tag": "0025_role_company",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797307565609,
+      "tag": "0026_company_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797308213986,
+      "tag": "0027_company_scope_rest",
+      "breakpoints": true
     }
   ]
 }

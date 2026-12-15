@@ -2,6 +2,7 @@
 
 import { Hono } from 'hono';
 import { appointmentsRoutes } from '@/modules/appointment/server/routes';
+import { companiesRoutes } from '@/modules/company/server/routes';
 import { contactsRoutes } from '@/modules/contact/server/routes';
 import { invoicesRoutes } from '@/modules/invoice/server/routes';
 import { pagesRoutes } from '@/modules/page-builder/server/routes';
@@ -17,10 +18,12 @@ import { paymentsRoutes } from '@/modules/payment/server/routes';
 import { productsRoutes } from '@/modules/product/server/routes';
 import { productCategoriesRoutes } from '@/modules/product/server/category.routes';
 import { rentalsRoutes } from '@/modules/rental/server/routes';
+import '@/modules/company/server/listeners';
 import '@/modules/payment/server/listeners';
 
 export const moduleRoutes = new Hono()
 	.route('/appointments', appointmentsRoutes)
+	.route('/companies', companiesRoutes)
 	.route('/contacts', contactsRoutes)
 	.route('/invoices', invoicesRoutes)
 	.route('/pages', pagesRoutes)

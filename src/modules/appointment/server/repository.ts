@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, getTableColumns, gt, ilike, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
+import { companyScope } from '../../company/server/public';
 import { ContactsTable } from '../../contact/server/public';
 import { InvoicesTable } from '../../invoice/server/public';
 import type { TAppointmentStatus } from '../contracts';
@@ -22,10 +23,15 @@ const BLOCKING: TAppointmentStatus[] = ['pending', 'confirmed', 'completed'];
 
 const now = () => new Date().toISOString();
 
-function buildFilter({ search, status, resourceId, date }: TAppointmentFilter) {
+// Appointments of the company being worked in; resources are its own or shared (no company)
+const appointmentScope = () => companyScope(AppointmentsTable.company_id);
+const resourceScope = () => companyScope(AppointmentResourcesTable.company_id, { shared: true });
+
+async function buildFilter({ search, status, resourceId, date }: TAppointmentFilter) {
 	const keyword = search ? `%${search}%` : undefined;
 
 	return and(
+		await appointmentScope(),
 		status ? eq(AppointmentsTable.status, status) : undefined,
 		resourceId ? eq(AppointmentsTable.resource_id, resourceId) : undefined,
 		date ? eq(AppointmentsTable.date, date) : undefined,
@@ -51,7 +57,7 @@ const selection = () =>
 export class AppointmentRepository {
 	async findAll({ page, limit, ...filter }: TAppointmentFilter & { page: number; limit: number }) {
 		return selection()
-			.where(buildFilter(filter))
+			.where(await buildFilter(filter))
 			.orderBy(desc(AppointmentsTable.date), desc(AppointmentsTable.start_time), desc(AppointmentsTable.created_at))
 			.limit(limit)
 			.offset((page - 1) * limit);
@@ -62,13 +68,13 @@ export class AppointmentRepository {
 			.select({ total: count() })
 			.from(AppointmentsTable)
 			.innerJoin(ContactsTable, eq(ContactsTable.id, AppointmentsTable.customer_id))
-			.where(buildFilter(filter));
+			.where(await buildFilter(filter));
 
 		return result.total;
 	}
 
 	async findById(id: string) {
-		const [appointment] = await selection().where(eq(AppointmentsTable.id, id)).limit(1);
+		const [appointment] = await selection().where(and(eq(AppointmentsTable.id, id), await appointmentScope())).limit(1);
 
 		return appointment;
 	}
@@ -76,7 +82,7 @@ export class AppointmentRepository {
 	/** Appointments occupying a day, earliest first */
 	async findByDate(date: string) {
 		return selection()
-			.where(and(eq(AppointmentsTable.date, date), inArray(AppointmentsTable.status, BLOCKING)))
+			.where(and(eq(AppointmentsTable.date, date), inArray(AppointmentsTable.status, BLOCKING), await appointmentScope()))
 			.orderBy(asc(AppointmentsTable.start_time), asc(AppointmentResourcesTable.name));
 	}
 
@@ -146,11 +152,11 @@ export class AppointmentRepository {
 	// Resources
 
 	async findResources() {
-		return db.select().from(AppointmentResourcesTable).orderBy(asc(AppointmentResourcesTable.name));
+		return db.select().from(AppointmentResourcesTable).where(await resourceScope()).orderBy(asc(AppointmentResourcesTable.name));
 	}
 
 	async findResourceById(id: string) {
-		const [resource] = await db.select().from(AppointmentResourcesTable).where(eq(AppointmentResourcesTable.id, id)).limit(1);
+		const [resource] = await db.select().from(AppointmentResourcesTable).where(and(eq(AppointmentResourcesTable.id, id), await resourceScope())).limit(1);
 
 		return resource;
 	}

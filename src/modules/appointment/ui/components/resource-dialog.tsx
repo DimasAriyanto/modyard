@@ -1,5 +1,6 @@
 'use client';
 
+import { CompanyScopeSwitch } from '@/modules/company/ui/public';
 import { useState } from 'react';
 import { Edit, Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -108,6 +109,7 @@ function ResourceForm({ resource, onClose }: { resource: TResource | null; onClo
 	const [description, setDescription] = useState(resource?.description ?? '');
 	const [hours, setHours] = useState(() => (resource ? fullWeek(resource.hours) : defaultHours()));
 	const [isActive, setIsActive] = useState(resource?.is_active ?? true);
+	const [companyId, setCompanyId] = useState<string | null>(resource?.company_id ?? null);
 	const [error, setError] = useState('');
 	const saveMutation = useSaveResource({ onSuccess: onClose });
 	const isLoading = saveMutation.isPending;
@@ -115,7 +117,7 @@ function ResourceForm({ resource, onClose }: { resource: TResource | null; onClo
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 
-		const parsed = resourceRequestSchema.safeParse({ name, description, hours, is_active: isActive });
+		const parsed = resourceRequestSchema.safeParse({ name, description, hours, is_active: isActive, company_id: companyId });
 		if (!parsed.success) {
 			setError(parsed.error.issues[0].message);
 			return;
@@ -148,6 +150,7 @@ function ResourceForm({ resource, onClose }: { resource: TResource | null; onClo
 				<Switch checked={isActive} onCheckedChange={setIsActive} disabled={isLoading} />
 				Active
 			</label>
+			<CompanyScopeSwitch value={companyId} onChange={setCompanyId} disabled={isLoading} />
 			{error && <p className="text-sm text-destructive">{error}</p>}
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

@@ -2,6 +2,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/server/errors';
 import { settingService } from '@/server/services';
 import { todayIn } from '@/libs/dayjs';
 import { blankToNull } from '@/libs/string';
+import { companyForNewRecord, findCompany, isUsableBy } from '../../company/server/public';
 import { findCustomer } from '../../contact/server/public';
 import { computeTotals, MAX_AMOUNT } from '../../invoice/contracts';
 import { createInvoice, deleteInvoice, getCustomerOptions } from '../../invoice/server/public';
@@ -124,17 +125,18 @@ export class RentalService {
 		const today = todayIn(settings.timezone);
 
 		if (data.start_date < today) throw invalid('start_date', 'Rentals cannot start in the past');
-		await this.requireBookableCustomer(data.customer_id);
+		const companyId = await companyForNewRecord();
+		await this.requireBookableCustomer(data.customer_id, companyId);
 
 		const rental = await rentalRepository.withUnitLock(data.unit_id, async (tx, unit) => {
-			if (!unit) throw new NotFoundError('Unit');
+			if (!unit || !isUsableBy(companyId, unit.company_id)) throw new NotFoundError('Unit');
 			if (!unit.is_active) throw new ConflictError('Unit is inactive');
 
 			const holding = await rentalRepository.findHolding({ unitId: unit.id, before: data.end_date }, tx);
 			const free = freeStock(unit.quantity, holding, data.start_date, data.end_date, today);
 			if (data.quantity > free) throw shortOfStock(unit.name, free);
 
-			return rentalRepository.insert(tx, { ...this.values(data), currency: settings.currency, created_by: data.created_by });
+			return rentalRepository.insert(tx, { ...this.values(data), company_id: companyId, currency: settings.currency, created_by: data.created_by });
 		});
 
 		return this.getRentalById(rental.id);
@@ -163,11 +165,11 @@ export class RentalService {
 			if (data.start_date !== existing.start_date && data.start_date < today) {
 				throw invalid('start_date', 'Rentals cannot start in the past');
 			}
-			if (data.customer_id !== existing.customer_id) await this.requireBookableCustomer(data.customer_id);
+			if (data.customer_id !== existing.customer_id) await this.requireBookableCustomer(data.customer_id, existing.company_id);
 		}
 
 		await rentalRepository.withUnitLock(data.unit_id, async (tx, unit) => {
-			if (!unit) throw new NotFoundError('Unit');
+			if (!unit || !isUsableBy(existing.company_id, unit.company_id)) throw new NotFoundError('Unit');
 			if (!unit.is_active && unit.id !== existing.unit_id) throw new ConflictError('Unit is inactive');
 
 			// Only a change to what is held needs room, so old rentals stay editable
@@ -255,6 +257,7 @@ export class RentalService {
 		const amount = rental.quantity > 1 ? `${rental.quantity} × ` : '';
 
 		const invoice = await createInvoice({
+			company_id: rental.company_id,
 			customer_id: rental.customer_id,
 			issue_date: todayIn(settings.timezone),
 			discount: 0,
@@ -289,12 +292,15 @@ export class RentalService {
 
 	async createUnit(data: TUnitRequest & { created_by?: string }) {
 		await this.requireFreeName(data.name);
+		await this.requireCompany(data.company_id);
 
 		return rentalRepository.createUnit({ ...data, description: blankToNull(data.description) });
 	}
 
 	async updateUnit(id: string, data: TUnitRequest & { updated_by?: string }) {
+		await this.requireUnit(id);
 		await this.requireFreeName(data.name, id);
+		await this.requireCompany(data.company_id);
 		const today = await this.today();
 
 		return rentalRepository.withUnitLock(id, async (tx, unit) => {
@@ -343,10 +349,14 @@ export class RentalService {
 		};
 	}
 
-	private async requireBookableCustomer(id: string) {
+	private async requireCompany(id: string | null | undefined) {
+		if (id && !(await findCompany(id))) throw new NotFoundError('Company');
+	}
+
+	private async requireBookableCustomer(id: string, companyId: string) {
 		const customer = await findCustomer(id);
 
-		if (!customer) throw new NotFoundError('Customer');
+		if (!customer || !isUsableBy(companyId, customer.company_id)) throw new NotFoundError('Customer');
 		if (!customer.is_active) throw new ConflictError('Customer is inactive');
 	}
 

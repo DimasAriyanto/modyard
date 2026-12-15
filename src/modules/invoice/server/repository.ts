@@ -1,5 +1,6 @@
 import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
+import { companyScope } from '../../company/server/public';
 import { ContactsTable } from '../../contact/server/public';
 import { ProductsTable } from '../../product/server/public';
 import {
@@ -35,7 +36,7 @@ const now = () => new Date().toISOString();
 export class InvoiceRepository {
 	async findAll({ page, limit, ...filter }: TFilter & { page: number; limit: number }) {
 		return db.query.InvoicesTable.findMany({
-			where: buildFilter(filter),
+			where: and(buildFilter(filter), await companyScope(InvoicesTable.company_id)),
 			orderBy: (invoices, { desc }) => [desc(invoices.created_at)],
 			limit,
 			offset: (page - 1) * limit,
@@ -43,14 +44,14 @@ export class InvoiceRepository {
 	}
 
 	async count(filter: TFilter): Promise<number> {
-		const [result] = await db.select({ total: count() }).from(InvoicesTable).where(buildFilter(filter));
+		const [result] = await db.select({ total: count() }).from(InvoicesTable).where(and(buildFilter(filter), await companyScope(InvoicesTable.company_id)));
 
 		return result.total;
 	}
 
 	async findById(id: string) {
 		return db.query.InvoicesTable.findFirst({
-			where: eq(InvoicesTable.id, id),
+			where: and(eq(InvoicesTable.id, id), await companyScope(InvoicesTable.company_id)),
 			with: { items: { orderBy: (items, { asc }) => [asc(items.position)] } },
 		});
 	}
@@ -170,7 +171,7 @@ export class InvoiceRepository {
 				due_date: InvoicesTable.due_date,
 			})
 			.from(InvoicesTable)
-			.where(eq(InvoicesTable.status, 'issued'))
+			.where(and(eq(InvoicesTable.status, 'issued'), await companyScope(InvoicesTable.company_id)))
 			.orderBy(asc(InvoicesTable.due_date), asc(InvoicesTable.number));
 	}
 
@@ -180,7 +181,7 @@ export class InvoiceRepository {
 		return db
 			.select({ id: ContactsTable.id, name: ContactsTable.name, company: ContactsTable.company, email: ContactsTable.email })
 			.from(ContactsTable)
-			.where(and(eq(ContactsTable.is_active, true), eq(ContactsTable.is_customer, true)))
+			.where(and(eq(ContactsTable.is_active, true), eq(ContactsTable.is_customer, true), await companyScope(ContactsTable.company_id, { shared: true })))
 			.orderBy(asc(ContactsTable.name))
 			.limit(LOOKUP_LIMIT);
 	}
@@ -196,7 +197,7 @@ export class InvoiceRepository {
 				price: ProductsTable.price,
 			})
 			.from(ProductsTable)
-			.where(eq(ProductsTable.is_active, true))
+			.where(and(eq(ProductsTable.is_active, true), await companyScope(ProductsTable.company_id, { shared: true })))
 			.orderBy(asc(ProductsTable.name))
 			.limit(LOOKUP_LIMIT);
 	}

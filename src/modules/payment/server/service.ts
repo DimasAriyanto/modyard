@@ -5,6 +5,7 @@ import { settingService } from '@/server/services';
 import dayjs, { todayIn } from '@/libs/dayjs';
 import { blankToNull } from '@/libs/string';
 import { currencyDecimals } from '../../invoice/contracts';
+import { inScope } from '../../company/server/public';
 import { lockInvoice, setInvoiceStatus } from '../../invoice/server/public';
 import type { TPaymentMethod, TPaymentRequest } from '../contracts';
 import { paymentRepository } from './repository';
@@ -109,7 +110,8 @@ export class PaymentService {
 	private async lockInvoice(tx: TTransaction, id: string) {
 		const invoice = await lockInvoice(tx, id);
 
-		if (!invoice) {
+		// An invoice of another company does not exist as far as this request is concerned
+		if (!invoice || !(await inScope(invoice.company_id))) {
 			throw new NotFoundError('Invoice');
 		}
 

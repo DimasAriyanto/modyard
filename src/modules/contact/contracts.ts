@@ -22,6 +22,8 @@ const contactFields = {
 	is_customer: z.boolean().optional(),
 	is_supplier: z.boolean().optional(),
 	is_active: z.boolean().optional(),
+	// Empty means the contact is shared by every company
+	company_id: z.string().uuid('Invalid company ID').nullable().optional(),
 };
 
 /**
@@ -53,6 +55,7 @@ export const contactSchema = z.object({
 	is_customer: z.boolean(),
 	is_supplier: z.boolean(),
 	is_active: z.boolean(),
+	company_id: z.string().nullable(),
 	created_at: z.string(),
 	updated_at: z.string(),
 	created_by: z.string().nullable().optional(),

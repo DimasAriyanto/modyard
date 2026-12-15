@@ -2,6 +2,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/server/errors';
 import { settingService } from '@/server/services';
 import { todayIn } from '@/libs/dayjs';
 import { blankToNull } from '@/libs/string';
+import { companyForNewRecord, findCompany, isUsableBy } from '../../company/server/public';
 import { findCustomer } from '../../contact/server/public';
 import { createInvoice, deleteInvoice, getCustomerOptions, getProductOptions } from '../../invoice/server/public';
 import { findProduct } from '../../product/server/public';
@@ -154,6 +155,7 @@ export class AppointmentService {
 		}
 
 		const invoice = await createInvoice({
+			company_id: appointment.company_id,
 			customer_id: appointment.customer_id,
 			issue_date: todayIn(settings.timezone),
 			discount: 0,
@@ -195,6 +197,7 @@ export class AppointmentService {
 
 	async createResource(data: TResourceRequest & { created_by?: string }) {
 		await this.requireFreeName(data.name);
+		await this.requireCompany(data.company_id);
 
 		return appointmentRepository.createResource({ ...data, description: blankToNull(data.description) });
 	}
@@ -202,6 +205,7 @@ export class AppointmentService {
 	async updateResource(id: string, data: TResourceRequest & { updated_by?: string }) {
 		await this.requireResource(id);
 		await this.requireFreeName(data.name, id);
+		await this.requireCompany(data.company_id);
 
 		return appointmentRepository.updateResource(id, { ...data, description: blankToNull(data.description) });
 	}
@@ -237,11 +241,14 @@ export class AppointmentService {
 			throw invalid('duration_minutes', 'An appointment must end on the day it starts');
 		}
 
+		const companyId = current?.company_id ?? (await companyForNewRecord());
+
 		const customer = await findCustomer(data.customer_id);
-		if (!customer) throw new NotFoundError('Customer');
+		if (!customer || !isUsableBy(companyId, customer.company_id)) throw new NotFoundError('Customer');
 		if (!customer.is_active && customer.id !== current?.customer_id) throw new ConflictError('Customer is inactive');
 
-		if (data.product_id && !(await findProduct(data.product_id))) {
+		const product = data.product_id ? await findProduct(data.product_id) : undefined;
+		if (data.product_id && (!product || !isUsableBy(companyId, product.company_id))) {
 			throw new NotFoundError('Product');
 		}
 
@@ -261,6 +268,7 @@ export class AppointmentService {
 		}
 
 		return {
+			company_id: companyId,
 			customer_id: data.customer_id,
 			resource_id: data.resource_id,
 			product_id: data.product_id ?? null,
@@ -271,6 +279,10 @@ export class AppointmentService {
 			end_time,
 			notes: blankToNull(data.notes),
 		};
+	}
+
+	private async requireCompany(id: string | null | undefined) {
+		if (id && !(await findCompany(id))) throw new NotFoundError('Company');
 	}
 
 	private async requireResource(id: string) {

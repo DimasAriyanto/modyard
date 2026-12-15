@@ -83,7 +83,8 @@ export class UserRepository {
 			},
 		});
 
-		return user;
+		// Roles limited to one company are not the user's roles as a whole: they decide what the user may do there
+		return user && { ...user, roles: user.roles.filter((link) => link.company_id === null) };
 	}
 
 	/**
@@ -128,7 +129,7 @@ export class UserRepository {
 	 * Remove role from user
 	 */
 	async removeRole(userId: string, roleId: string): Promise<void> {
-		await db.delete(RoleUserTable).where(and(eq(RoleUserTable.user_id, userId), eq(RoleUserTable.role_id, roleId)));
+		await db.delete(RoleUserTable).where(and(eq(RoleUserTable.user_id, userId), eq(RoleUserTable.role_id, roleId), isNull(RoleUserTable.company_id)));
 	}
 
 	/**
@@ -138,7 +139,7 @@ export class UserRepository {
 		const roles = await db
 			.select()
 			.from(RoleUserTable)
-			.where(eq(RoleUserTable.user_id, userId));
+			.where(and(eq(RoleUserTable.user_id, userId), isNull(RoleUserTable.company_id)));
 
 		return roles;
 	}

@@ -1,6 +1,7 @@
 import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 // Relative imports: drizzle-kit does not resolve the `@/` alias
+import { CompaniesTable } from '../../company/server/schema';
 import { ContactsTable } from '../../contact/server/schema';
 import { InvoicesTable } from '../../invoice/server/schema';
 
@@ -16,6 +17,8 @@ export const RentalUnitsTable = pgTable('rental_units', {
 	daily_rate: money('daily_rate'),
 	quantity: t.integer('quantity').notNull().default(1),
 	is_active: t.boolean('is_active').notNull().default(true),
+	// Empty means every company can rent it out
+	company_id: t.uuid('company_id').references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 	created_at: t.timestamp('created_at', { mode: 'string' }).notNull().defaultNow(),
 	created_by: t.varchar('created_by'),
 	updated_at: t.timestamp('updated_at', { mode: 'string' }).notNull().defaultNow(),
@@ -26,6 +29,10 @@ export const RentalsTable = pgTable(
 	'rentals',
 	{
 		id: t.uuid('id').defaultRandom().primaryKey(),
+		company_id: t
+			.uuid('company_id')
+			.notNull()
+			.references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 		status: rentalStatusEnum('status').notNull().default('pending'),
 		unit_id: t
 			.uuid('unit_id')
@@ -55,6 +62,7 @@ export const RentalsTable = pgTable(
 		t.index('rentals_unit_status_idx').on(table.unit_id, table.status),
 		t.index('rentals_status_end_idx').on(table.status, table.end_date),
 		t.index('rentals_customer_id_idx').on(table.customer_id),
+		t.index('rentals_company_id_idx').on(table.company_id),
 	],
 );
 

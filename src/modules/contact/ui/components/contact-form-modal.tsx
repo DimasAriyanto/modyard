@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCreateContact, useUpdateContact } from '@/modules/contact/ui/hooks/use-contact';
+import { CompanyScopeSwitch } from '@/modules/company/ui/public';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { createContactSchema, type TContact } from '@/modules/contact/contracts';
 
@@ -31,6 +32,7 @@ const toFormValues = (contact: TContact | null) => ({
 	is_customer: contact?.is_customer ?? true,
 	is_supplier: contact?.is_supplier ?? false,
 	is_active: contact?.is_active ?? true,
+	company_id: contact?.company_id ?? null,
 });
 
 export function ContactFormModal({ isOpen, onClose, contact }: ContactFormModalProps) {
@@ -124,6 +126,7 @@ export function ContactFormModal({ isOpen, onClose, contact }: ContactFormModalP
 							<Label htmlFor="is_active">Active</Label>
 							<Switch id="is_active" checked={values.is_active} onCheckedChange={(checked) => setField('is_active', checked)} disabled={isLoading} />
 						</div>
+						<CompanyScopeSwitch value={values.company_id} onChange={(id) => setField('company_id', id)} disabled={isLoading} />
 						{error && <p className="text-sm text-destructive">{error}</p>}
 					</div>
 					<DialogFooter>

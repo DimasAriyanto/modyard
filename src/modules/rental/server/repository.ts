@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
+import { companyScope } from '../../company/server/public';
 import { ContactsTable } from '../../contact/server/public';
 import { InvoicesTable } from '../../invoice/server/public';
 import type { TRentalStatus } from '../contracts';
@@ -15,10 +16,15 @@ const HOLDING: TRentalStatus[] = ['pending', 'confirmed', 'active'];
 
 const now = () => new Date().toISOString();
 
-function buildFilter({ search, status, unitId }: TRentalFilter) {
+// Rentals of the company being worked in; units are its own or shared (no company)
+const rentalScope = () => companyScope(RentalsTable.company_id);
+const unitScope = () => companyScope(RentalUnitsTable.company_id, { shared: true });
+
+async function buildFilter({ search, status, unitId }: TRentalFilter) {
 	const keyword = search ? `%${search}%` : undefined;
 
 	return and(
+		await rentalScope(),
 		status ? eq(RentalsTable.status, status) : undefined,
 		unitId ? eq(RentalsTable.unit_id, unitId) : undefined,
 		keyword ? or(ilike(ContactsTable.name, keyword), ilike(RentalUnitsTable.name, keyword)) : undefined,
@@ -43,7 +49,7 @@ const selection = () =>
 export class RentalRepository {
 	async findAll({ page, limit, ...filter }: TRentalFilter & { page: number; limit: number }) {
 		return selection()
-			.where(buildFilter(filter))
+			.where(await buildFilter(filter))
 			.orderBy(desc(RentalsTable.start_date), desc(RentalsTable.created_at))
 			.limit(limit)
 			.offset((page - 1) * limit);
@@ -55,20 +61,20 @@ export class RentalRepository {
 			.from(RentalsTable)
 			.innerJoin(RentalUnitsTable, eq(RentalUnitsTable.id, RentalsTable.unit_id))
 			.innerJoin(ContactsTable, eq(ContactsTable.id, RentalsTable.customer_id))
-			.where(buildFilter(filter));
+			.where(await buildFilter(filter));
 
 		return result.total;
 	}
 
 	async findById(id: string) {
-		const [rental] = await selection().where(eq(RentalsTable.id, id)).limit(1);
+		const [rental] = await selection().where(and(eq(RentalsTable.id, id), await rentalScope())).limit(1);
 
 		return rental;
 	}
 
 	/** Rentals in any of the statuses, the earliest return date first */
 	async findByStatus(statuses: TRentalStatus[]) {
-		return selection().where(inArray(RentalsTable.status, statuses)).orderBy(asc(RentalsTable.end_date), asc(ContactsTable.name));
+		return selection().where(and(inArray(RentalsTable.status, statuses), await rentalScope())).orderBy(asc(RentalsTable.end_date), asc(ContactsTable.name));
 	}
 
 	/** Rentals holding stock that start before `before`, optionally for one unit and without one rental */
@@ -135,11 +141,11 @@ export class RentalRepository {
 	// Units
 
 	async findUnits() {
-		return db.select().from(RentalUnitsTable).orderBy(asc(RentalUnitsTable.name));
+		return db.select().from(RentalUnitsTable).where(await unitScope()).orderBy(asc(RentalUnitsTable.name));
 	}
 
 	async findUnitById(id: string) {
-		const [unit] = await db.select().from(RentalUnitsTable).where(eq(RentalUnitsTable.id, id)).limit(1);
+		const [unit] = await db.select().from(RentalUnitsTable).where(and(eq(RentalUnitsTable.id, id), await unitScope())).limit(1);
 
 		return unit;
 	}

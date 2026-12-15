@@ -82,6 +82,7 @@ export const invoiceSchema = z.object({
 	id: z.string(),
 	number: z.string().nullable(),
 	status: z.enum(INVOICE_STATUSES),
+	company_id: z.string(),
 	customer_id: z.string(),
 	customer_name: z.string(),
 	customer_email: z.string().nullable(),

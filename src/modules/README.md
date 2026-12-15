@@ -36,6 +36,7 @@ outside it still imports from it.
 ├── permissions.ts  default export: permission list (optional)
 ├── menu.ts         default export: sidebar entries (optional); `area: 'website'` puts one in the Website sidebar
 ├── widgets.ts      default export: dashboard blocks (optional)
+├── header.tsx      default export: a small control for the admin header, such as the company switcher (optional)
 ├── home.tsx        default export: what the site shows at `/` (optional, one module only)
 ├── site.ts         default export: header, footer, colors and metadata of the public site (optional, one module only)
 ├── sitemap.ts      default export: the module's addresses for /sitemap.xml (optional)

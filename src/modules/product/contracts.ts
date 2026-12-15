@@ -50,6 +50,8 @@ const productFields = {
 	unit: z.string().trim().max(30).nullable().optional(),
 	category_id: z.string().uuid('Invalid category ID').nullable().optional(),
 	is_active: z.boolean().optional(),
+	// Empty means the product is shared by every company
+	company_id: z.string().uuid('Invalid company ID').nullable().optional(),
 };
 
 /**
@@ -81,6 +83,7 @@ export const productSchema = z.object({
 	category_id: z.string().nullable(),
 	category: productCategorySchema.nullable().optional(),
 	is_active: z.boolean(),
+	company_id: z.string().nullable(),
 	created_at: z.string(),
 	updated_at: z.string(),
 	created_by: z.string().nullable().optional(),

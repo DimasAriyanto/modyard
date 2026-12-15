@@ -78,7 +78,7 @@ export function __Pascal__ListWrapper() {
 						<Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setEditing(row.original)} title="Edit" aria-label={`Edit ${row.original.name}`}>
 							<Pencil className="size-4" />
 						</Button>
-						<Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-red-500 hover:text-red-700" onClick={() => setDeleteTarget(row.original)} title="Delete" aria-label={`Delete ${row.original.name}`}>
+						<Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:text-destructive/80" onClick={() => setDeleteTarget(row.original)} title="Delete" aria-label={`Delete ${row.original.name}`}>
 							<Trash2 className="size-4" />
 						</Button>
 					</div>
@@ -120,7 +120,7 @@ export function __Pascal__ListWrapper() {
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={remove.isPending}>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={confirmDelete} disabled={remove.isPending} className="bg-red-600 hover:bg-red-700">
+						<AlertDialogAction onClick={confirmDelete} disabled={remove.isPending} className="bg-destructive hover:bg-destructive/90">
 							{remove.isPending ? 'Deleting...' : 'Delete'}
 						</AlertDialogAction>
 					</AlertDialogFooter>

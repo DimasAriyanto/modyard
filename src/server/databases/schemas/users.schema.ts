@@ -46,8 +46,11 @@ export const RoleUserTable = pgTable(
 			.uuid('role_id')
 			.notNull()
 			.references(() => RolesTable.id, { onDelete: 'cascade' }),
+		// Empty: the role applies in every company. Filled: only in that company (see the company module).
+		// No foreign key, because the company module may not be installed.
+		company_id: t.uuid('company_id'),
 	},
-	(f) => [t.primaryKey({ columns: [f.user_id, f.role_id] })],
+	(f) => [t.unique('user_role_links_user_role_company_unique').on(f.user_id, f.role_id, f.company_id).nullsNotDistinct(), t.index('user_role_links_company_id_idx').on(f.company_id)],
 );
 
 export const PermissionsTable = pgTable('permissions', {

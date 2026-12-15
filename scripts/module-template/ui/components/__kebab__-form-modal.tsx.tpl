@@ -64,7 +64,7 @@ export function __Pascal__FormModal({ record, onClose }: { record: T__Pascal__ |
 						<Label htmlFor="is_active">Active</Label>
 						<Switch id="is_active" checked={values.is_active} onCheckedChange={(checked) => setField('is_active', checked)} disabled={save.isPending} />
 					</div>
-					{error && <p className="text-sm text-red-500">{error}</p>}
+					{error && <p className="text-sm text-destructive">{error}</p>}
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
 							Cancel

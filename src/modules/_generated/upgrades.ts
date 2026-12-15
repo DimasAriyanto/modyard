@@ -5,6 +5,7 @@ import contactUpgrade2 from '@/modules/contact/upgrades/2';
 
 /** Dependencies first */
 export const MODULE_UPGRADES: TModuleUpgrades[] = [
+	{ module: 'company', version: 1, upgrades: {} },
 	{ module: 'contact', version: 2, upgrades: { 2: contactUpgrade2 } },
 	{ module: 'product', version: 1, upgrades: {} },
 	{ module: 'invoice', version: 1, upgrades: {} },

@@ -28,12 +28,12 @@ async function admin(): Promise<TUser> {
 	return { id: adminId, role: 'admin' };
 }
 
-export async function call(method: string, path: string, body?: unknown, user?: TUser) {
+export async function call(method: string, path: string, body?: unknown, user?: TUser, headers?: Record<string, string>) {
 	const { id, role } = user ?? (await admin());
 	const token = await sign({ auid: id, aurl: role, exp: Math.floor(Date.now() / 1000) + 600 }, env.APP_KEY, 'HS256');
 	const res = await app.request(`http://localhost/api/v1${path}`, {
 		method,
-		headers: { 'x-device': 'external', authorization: `Bearer ${token}`, 'content-type': 'application/json', origin: env.NEXT_PUBLIC_APP_URL },
+		headers: { 'x-device': 'external', authorization: `Bearer ${token}`, 'content-type': 'application/json', origin: env.NEXT_PUBLIC_APP_URL, ...headers },
 		body: body ? JSON.stringify(body) : undefined,
 	});
 	const json: any = await res.json();
