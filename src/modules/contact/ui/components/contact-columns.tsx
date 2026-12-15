@@ -1,5 +1,6 @@
 'use client';
 
+import { AuditTrail } from '@/features/audit';
 import { type LegacyColumnDef as ColumnDef } from '@tanstack/react-table/legacy';
 import { Edit, Trash2 } from 'lucide-react';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
@@ -73,6 +74,7 @@ export const createContactColumns = ({ onEdit, onDelete, canManage, page, limit 
 			header: 'Actions',
 			cell: ({ row }) => (
 				<div className="flex items-center space-x-1">
+					<AuditTrail entity="contact" entityId={row.original.id} label={row.original.name} />
 					<Button variant="ghost" size="sm" onClick={() => onEdit(row.original)} className="h-8 w-8 p-0" title="Edit contact">
 						<Edit className="w-4 h-4" />
 					</Button>

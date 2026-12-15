@@ -1,5 +1,6 @@
 'use client';
 
+import { AuditTrail } from '@/features/audit';
 import { type LegacyColumnDef as ColumnDef } from '@tanstack/react-table/legacy';
 import { Ban, Receipt as ReceiptIcon } from 'lucide-react';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
@@ -82,6 +83,7 @@ export const createPaymentColumns = ({ onReceipt, onVoid, canManage, page, limit
 		header: 'Actions',
 		cell: ({ row }) => (
 			<div className="flex items-center space-x-1">
+				<AuditTrail entity="payment" entityId={row.original.id} label={row.original.number} />
 				<Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => onReceipt(row.original)} title="Receipt" aria-label="Receipt">
 					<ReceiptIcon className="w-4 h-4" />
 				</Button>

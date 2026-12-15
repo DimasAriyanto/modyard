@@ -1,5 +1,6 @@
 'use client';
 
+import { AuditTrail } from '@/features/audit';
 import { type LegacyColumnDef as ColumnDef } from '@tanstack/react-table/legacy';
 import { Ban, CircleCheck, Edit, Eye, Send, Trash2, Undo2, Wallet, type LucideIcon } from 'lucide-react';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
@@ -99,6 +100,7 @@ export const createInvoiceColumns = ({ onAction, canManage, can, page, limit }: 
 		header: 'Actions',
 		cell: ({ row }) => (
 			<div className="flex items-center space-x-1">
+				<AuditTrail entity="invoice" entityId={row.original.id} label={row.original.number ?? 'Draft invoice'} />
 				{rowActions(row.original, { canManage, can }).map((action) => {
 					const { label, icon: ActionIcon, destructive } = ROW_ACTIONS[action];
 					return (

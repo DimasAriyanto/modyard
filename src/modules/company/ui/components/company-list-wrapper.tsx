@@ -1,5 +1,6 @@
 'use client';
 
+import { AuditTrail } from '@/features/audit';
 import { useState } from 'react';
 import { parseAsInteger, useQueryState } from 'nuqs';
 import { type LegacyColumnDef as ColumnDef } from '@tanstack/react-table/legacy';
@@ -99,6 +100,7 @@ export function CompanyListWrapper() {
 			cell: ({ row }) =>
 				canManage && (
 					<div className="flex items-center gap-1">
+					<AuditTrail entity="company" entityId={row.original.id} label={row.original.name} />
 						<Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setUsersOf(row.original)} title="Users" aria-label={`Users of ${row.original.name}`}>
 							<Users className="size-4" />
 						</Button>

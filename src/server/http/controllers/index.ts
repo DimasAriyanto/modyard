@@ -7,3 +7,4 @@ export * from './upload.controller';
 export * from './notification.controller';
 export * from './settings.controller';
 export * from './currency.controller';
+export * from './audit.controller';
