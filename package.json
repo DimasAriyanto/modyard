@@ -1,5 +1,5 @@
 {
-  "name": "nexjs-hono-postgres-template",
+  "name": "nextjs-hono-postgres-template",
   "version": "0.1.0",
   "private": true,
   "scripts": {

@@ -25,11 +25,11 @@ cloned from this template. Follow them for new code, and when you touch old code
 | Permissions, demo data | `npm run db:sync-permissions`, `npm run db:seed:demo` |
 
 Setup: copy `.env.example` to `.env`, run `npm run secret:generate` for the secrets, and point `DB_PROVIDER` at a local
-Postgres. The demo seed creates an admin user for local work (`admin@gmail.com`).
+Postgres. `npm run db:seed` creates the first admin user (`admin@gmail.com`).
 
 Step-by-step recipes (new module, schema change, cross-module references, tests) and known pitfalls are in
 [`docs/recipes.md`](docs/recipes.md): read it before adding a module or changing a table. `src/modules/tax` is the model
-module to copy. Direction and status of the ERP work are in [`docs/erp-foundation.md`](docs/erp-foundation.md).
+module to copy. How companies, numbering, audit, taxes and units work is in [`docs/architecture.md`](docs/architecture.md).
 
 ## Stack and layout
 
