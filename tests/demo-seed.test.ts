@@ -22,7 +22,7 @@ test('running it again changes nothing', async () => {
 
 test('every installed module answers with its demo data', async () => {
 	// Listing paths follow the module names, with these exceptions
-	const paths: Record<string, string> = { 'page-builder': '/pages' };
+	const paths: Record<string, string> = { 'page-builder': '/pages', company: '/companies' };
 	for (const { module } of MODULE_SEEDS) {
 		const rows = await ok('GET', `${paths[module] ?? `/${module}s`}?limit=50`);
 		assert.ok(rows.length > 0, `${module} has no rows`);

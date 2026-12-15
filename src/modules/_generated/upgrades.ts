@@ -9,6 +9,7 @@ export const MODULE_UPGRADES: TModuleUpgrades[] = [
 	{ module: 'product', version: 1, upgrades: {} },
 	{ module: 'invoice', version: 1, upgrades: {} },
 	{ module: 'appointment', version: 1, upgrades: {} },
+	{ module: 'company', version: 1, upgrades: {} },
 	{ module: 'page-builder', version: 1, upgrades: {} },
 	{ module: 'payment', version: 1, upgrades: {} },
 	{ module: 'rental', version: 1, upgrades: {} },

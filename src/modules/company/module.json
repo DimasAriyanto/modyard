@@ -1,0 +1,9 @@
+{
+	"name": "company",
+	"version": 1,
+	"description": "Companies and their details",
+	"dependsOn": [],
+	"schemas": ["server/schema"],
+	"routes": [{ "path": "/companies", "file": "server/routes", "export": "companiesRoutes" }],
+	"pages": [{ "path": "(admin)/gundala-admin/d/company", "file": "pages/list" }]
+}

@@ -169,6 +169,13 @@
       "when": 1797305393386,
       "tag": "0023_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797306010750,
+      "tag": "0024_companies",
+      "breakpoints": true
     }
   ]
 }

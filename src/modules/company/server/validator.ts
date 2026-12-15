@@ -1,0 +1,8 @@
+import { idParamSchema } from '@/contracts/common';
+import { validateJson, validateParam } from '@/server/http/validators/helper';
+import { createCompanySchema, setCompanyUsersSchema, updateCompanySchema } from '../contracts';
+
+export const createCompanyRequest = validateJson(createCompanySchema);
+export const updateCompanyRequest = validateJson(updateCompanySchema);
+export const setCompanyUsersRequest = validateJson(setCompanyUsersSchema);
+export const companyIdParam = validateParam(idParamSchema);
