@@ -11,6 +11,7 @@ import {
 	type TSelectInvoice,
 } from './schema';
 import type { TInvoiceStatus } from '../contracts';
+import { recordAudit } from '@/server/audit';
 import type { TTransaction } from '@/server/events';
 import { invoiceStatusChanged } from './events';
 
@@ -27,6 +28,13 @@ function buildFilter({ search, status }: TFilter) {
 		keyword ? or(ilike(InvoicesTable.number, keyword), ilike(InvoicesTable.customer_name, keyword)) : undefined,
 	);
 }
+
+/** What the log keeps of a whole invoice when it is created or deleted */
+const AUDITED = ['number', 'status', 'customer_id', 'customer_name', 'issue_date', 'due_date', 'currency', 'discount', 'tax_rate', 'total', 'items'] as const;
+
+/** The lines as the log shows them: what is sold, not the ids and positions */
+const linesOf = (items: { name: string; quantity: number; unit_price?: number }[]) =>
+	items.map(({ name, quantity, unit_price }) => ({ name, quantity, unit_price }));
 
 const isDraft = (id: string) => and(eq(InvoicesTable.id, id), eq(InvoicesTable.status, 'draft'));
 
@@ -59,6 +67,7 @@ export class InvoiceRepository {
 		return db.transaction(async (tx) => {
 			const [invoice] = await tx.insert(InvoicesTable).values(data).returning();
 			await tx.insert(InvoiceItemsTable).values(items.map((item) => ({ ...item, invoice_id: invoice.id })));
+			await recordAudit(tx, { entity: 'invoice', entityId: invoice.id, action: 'create', companyId: invoice.company_id, after: { ...invoice, items: linesOf(items) }, fields: AUDITED });
 
 			return invoice;
 		});
@@ -67,24 +76,40 @@ export class InvoiceRepository {
 	/** Replaces a draft and its items. Returns `undefined` if the invoice is no longer a draft */
 	async updateDraft(id: string, data: Partial<TInsertInvoice>, items: TNewItem[]) {
 		return db.transaction(async (tx) => {
+			const [before] = await tx.select().from(InvoicesTable).where(isDraft(id)).for('update');
+			if (!before) return undefined;
+			const beforeItems = await tx.select().from(InvoiceItemsTable).where(eq(InvoiceItemsTable.invoice_id, id)).orderBy(asc(InvoiceItemsTable.position));
+
 			const [invoice] = await tx
 				.update(InvoicesTable)
 				.set({ ...data, updated_at: now() })
 				.where(isDraft(id))
 				.returning();
-			if (!invoice) return undefined;
 
 			await tx.delete(InvoiceItemsTable).where(eq(InvoiceItemsTable.invoice_id, id));
 			await tx.insert(InvoiceItemsTable).values(items.map((item) => ({ ...item, invoice_id: id })));
+			await recordAudit(tx, {
+				entity: 'invoice',
+				entityId: id,
+				action: 'update',
+				companyId: invoice.company_id,
+				before: { ...before, items: linesOf(beforeItems) },
+				after: { ...invoice, items: linesOf(items) },
+			});
 
 			return invoice;
 		});
 	}
 
 	async deleteDraft(id: string): Promise<boolean> {
-		const result = await db.delete(InvoicesTable).where(isDraft(id)).returning({ id: InvoicesTable.id });
+		return db.transaction(async (tx) => {
+			const [invoice] = await tx.delete(InvoicesTable).where(isDraft(id)).returning();
+			if (!invoice) return false;
 
-		return result.length > 0;
+			await recordAudit(tx, { entity: 'invoice', entityId: id, action: 'delete', companyId: invoice.company_id, before: invoice, fields: AUDITED });
+
+			return true;
+		});
 	}
 
 	/**
@@ -109,6 +134,7 @@ export class InvoiceRepository {
 				})
 				.where(eq(InvoicesTable.id, id))
 				.returning();
+			await recordAudit(tx, { entity: 'invoice', entityId: id, action: invoice.status, companyId: invoice.company_id, before: draft, after: invoice });
 			await invoiceStatusChanged.emit(tx, { invoice, from: draft.status });
 
 			return invoice;
@@ -145,6 +171,9 @@ export class InvoiceRepository {
 			.set({ ...data, updated_at: now() })
 			.where(eq(InvoicesTable.id, id))
 			.returning();
+		if (current) {
+			await recordAudit(tx, { entity: 'invoice', entityId: id, action: invoice.status !== current.status ? invoice.status : 'update', companyId: invoice.company_id, before: current, after: invoice });
+		}
 		if (current && invoice.status !== current.status) await invoiceStatusChanged.emit(tx, { invoice, from: current.status });
 
 		return invoice;
