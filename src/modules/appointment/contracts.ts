@@ -70,6 +70,8 @@ export const resourceRequestSchema = z.object({
 		.max(7)
 		.refine((rows) => new Set(rows.map((row) => row.day)).size === rows.length, 'Each day can only be listed once'),
 	is_active: z.boolean(),
+	// Empty means every company can book it
+	company_id: z.string().uuid('Invalid company ID').nullable().optional(),
 });
 
 export type TResourceRequest = z.infer<typeof resourceRequestSchema>;
@@ -84,10 +86,12 @@ export type TResource = {
 	description: string | null;
 	hours: TBusinessHour[];
 	is_active: boolean;
+	company_id: string | null;
 };
 
 export type TAppointment = {
 	id: string;
+	company_id: string;
 	status: TAppointmentStatus;
 	resource_id: string;
 	resource_name: string;

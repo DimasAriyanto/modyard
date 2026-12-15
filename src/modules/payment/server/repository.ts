@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lt, or, sql, sum } from 'drizzle-orm';
 import type { TTransaction } from '@/server/events';
 import { db } from '@/server/databases/client';
+import { companyScope } from '../../company/server/public';
 import { InvoicesTable } from '../../invoice/server/public';
 import type { TPaymentMethod } from '../contracts';
 import { PaymentSequencesTable, PaymentsTable, type TInsertPayment, type TSelectPayment } from './schema';
@@ -9,10 +10,14 @@ type TFilter = { search?: string; method?: TPaymentMethod };
 
 const LOOKUP_LIMIT = 500;
 
-function buildFilter({ search, method }: TFilter) {
+// A payment belongs to the company of its invoice
+const scope = () => companyScope(InvoicesTable.company_id);
+
+async function buildFilter({ search, method }: TFilter) {
 	const keyword = search ? `%${search}%` : undefined;
 
 	return and(
+		await scope(),
 		method ? eq(PaymentsTable.method, method) : undefined,
 		keyword
 			? or(
@@ -42,7 +47,7 @@ export class PaymentRepository {
 			.select(withInvoice)
 			.from(PaymentsTable)
 			.innerJoin(InvoicesTable, eq(PaymentsTable.invoice_id, InvoicesTable.id))
-			.where(buildFilter(filter))
+			.where(await buildFilter(filter))
 			.orderBy(desc(PaymentsTable.created_at))
 			.limit(limit)
 			.offset((page - 1) * limit);
@@ -53,7 +58,7 @@ export class PaymentRepository {
 			.select({ total: count() })
 			.from(PaymentsTable)
 			.innerJoin(InvoicesTable, eq(PaymentsTable.invoice_id, InvoicesTable.id))
-			.where(buildFilter(filter));
+			.where(await buildFilter(filter));
 
 		return result.total;
 	}
@@ -63,7 +68,7 @@ export class PaymentRepository {
 			.select(withInvoice)
 			.from(PaymentsTable)
 			.innerJoin(InvoicesTable, eq(PaymentsTable.invoice_id, InvoicesTable.id))
-			.where(eq(PaymentsTable.id, id));
+			.where(and(eq(PaymentsTable.id, id), await scope()));
 
 		return payment;
 	}
@@ -128,7 +133,7 @@ export class PaymentRepository {
 			.select({ count: count(), amount: sum(PaymentsTable.amount) })
 			.from(PaymentsTable)
 			.innerJoin(InvoicesTable, eq(PaymentsTable.invoice_id, InvoicesTable.id))
-			.where(and(isActive, eq(InvoicesTable.currency, currency), gte(PaymentsTable.paid_on, from), lt(PaymentsTable.paid_on, before)));
+			.where(and(isActive, eq(InvoicesTable.currency, currency), gte(PaymentsTable.paid_on, from), lt(PaymentsTable.paid_on, before), await scope()));
 
 		return { count: row.count, amount: Number(row.amount ?? 0) };
 	}
@@ -144,7 +149,7 @@ export class PaymentRepository {
 				total: InvoicesTable.total,
 			})
 			.from(InvoicesTable)
-			.where(and(eq(InvoicesTable.status, 'issued'), sql`${InvoicesTable.total} > 0`))
+			.where(and(eq(InvoicesTable.status, 'issued'), sql`${InvoicesTable.total} > 0`, await scope()))
 			.orderBy(asc(InvoicesTable.issue_date), asc(InvoicesTable.number))
 			.limit(LOOKUP_LIMIT);
 

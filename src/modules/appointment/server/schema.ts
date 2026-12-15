@@ -1,6 +1,7 @@
 import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 // Relative imports: drizzle-kit does not resolve the `@/` alias
+import { CompaniesTable } from '../../company/server/schema';
 import type { TBusinessHour } from '../../../contracts/setting';
 import { ContactsTable } from '../../contact/server/schema';
 import { InvoicesTable } from '../../invoice/server/schema';
@@ -15,6 +16,8 @@ export const AppointmentResourcesTable = pgTable('appointment_resources', {
 	description: t.text('description'),
 	hours: t.jsonb('hours').$type<TBusinessHour[]>().notNull(),
 	is_active: t.boolean('is_active').notNull().default(true),
+	// Empty means every company can book it
+	company_id: t.uuid('company_id').references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 	created_at: t.timestamp('created_at', { mode: 'string' }).notNull().defaultNow(),
 	created_by: t.varchar('created_by'),
 	updated_at: t.timestamp('updated_at', { mode: 'string' }).notNull().defaultNow(),
@@ -25,6 +28,10 @@ export const AppointmentsTable = pgTable(
 	'appointments',
 	{
 		id: t.uuid('id').defaultRandom().primaryKey(),
+		company_id: t
+			.uuid('company_id')
+			.notNull()
+			.references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 		status: appointmentStatusEnum('status').notNull().default('pending'),
 		resource_id: t
 			.uuid('resource_id')
@@ -55,6 +62,7 @@ export const AppointmentsTable = pgTable(
 		t.index('appointments_resource_date_idx').on(table.resource_id, table.date),
 		t.index('appointments_date_idx').on(table.date),
 		t.index('appointments_customer_id_idx').on(table.customer_id),
+		t.index('appointments_company_id_idx').on(table.company_id),
 	],
 );
 

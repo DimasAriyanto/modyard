@@ -190,6 +190,13 @@
       "when": 1797307565609,
       "tag": "0026_company_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797308213986,
+      "tag": "0027_company_scope_rest",
+      "breakpoints": true
     }
   ]
 }

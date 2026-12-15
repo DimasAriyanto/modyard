@@ -45,3 +45,10 @@ export async function defaultCompanyId(): Promise<string> {
 export function isUsableBy(documentCompanyId: string, ownerOf: string | null | undefined) {
 	return !ownerOf || ownerOf === documentCompanyId;
 }
+
+/** Whether a record of this company may be used by the request: it is one of the companies it works in */
+export async function inScope(companyId: string): Promise<boolean> {
+	const ids = await currentCompanyIds();
+
+	return ids === null || ids.includes(companyId);
+}

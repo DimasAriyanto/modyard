@@ -4,7 +4,7 @@ import { companyService } from './service';
 
 export { CompaniesTable, UserCompaniesTable, type TSelectCompany } from './schema';
 export { getActiveCompanies } from './active';
-export { companyForNewRecord, companyScope, defaultCompanyId, isUsableBy } from './scope';
+export { companyForNewRecord, companyScope, inScope, defaultCompanyId, isUsableBy } from './scope';
 
 export const findCompany = (id: string) => companyRepository.findById(id);
 

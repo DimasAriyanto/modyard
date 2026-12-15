@@ -70,6 +70,8 @@ export const unitRequestSchema = z.object({
 	daily_rate: rate,
 	quantity: count('Stock'),
 	is_active: z.boolean(),
+	// Empty means every company can rent it out
+	company_id: z.string().uuid('Invalid company ID').nullable().optional(),
 });
 
 export type TUnitRequest = z.infer<typeof unitRequestSchema>;
@@ -85,10 +87,12 @@ export type TUnit = {
 	daily_rate: number;
 	quantity: number;
 	is_active: boolean;
+	company_id: string | null;
 };
 
 export type TRental = {
 	id: string;
+	company_id: string;
 	status: TRentalStatus;
 	unit_id: string;
 	unit_name: string;
