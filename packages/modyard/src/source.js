@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 /** Where modules come from when `--template` is not given and the project does not say: `owner/repo[#ref]` on GitHub */
-export const DEFAULT_TEMPLATE = 'DimasAriyanto/nextjs-hono-postgres-template';
+export const DEFAULT_TEMPLATE = 'DimasAriyanto/modyard';
 
 const isWindows = process.platform === 'win32';
 
@@ -14,7 +14,7 @@ export function parseTemplate(spec) {
 	const match = /^([\w.-]+)\/([\w.-]+)(?:#(.+))?$/.exec(spec);
 	if (!match) throw new Error(`"${spec}" is not a folder or an owner/repo[#ref] on GitHub`);
 
-	return { kind: 'github', owner: match[1], repo: match[2], ref: match[3] ?? 'master' };
+	return { kind: 'github', owner: match[1], repo: match[2], ref: match[3] ?? 'main' };
 }
 
 /** A folder to read modules from. A GitHub source is downloaded as a tarball and unpacked with the system `tar` */

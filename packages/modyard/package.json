@@ -1,16 +1,16 @@
 {
   "name": "modyard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Modyard: a yard of installable modules for Next.js, Hono and Postgres. Add modules to a project that was started with create-modyard",
   "author": "DimasAriyanto",
-  "homepage": "https://github.com/DimasAriyanto/nextjs-hono-postgres-template#readme",
+  "homepage": "https://github.com/DimasAriyanto/modyard#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/DimasAriyanto/nextjs-hono-postgres-template.git",
+    "url": "git+https://github.com/DimasAriyanto/modyard.git",
     "directory": "packages/modyard"
   },
   "bugs": {
-    "url": "https://github.com/DimasAriyanto/nextjs-hono-postgres-template/issues"
+    "url": "https://github.com/DimasAriyanto/modyard/issues"
   },
   "type": "module",
   "bin": {
