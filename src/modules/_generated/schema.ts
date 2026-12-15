@@ -8,3 +8,5 @@ export * from '../page-builder/server/schema';
 export * from '../payment/server/schema';
 export * from '../product/server/schema';
 export * from '../rental/server/schema';
+export * from '../tax/server/schema';
+export * from '../uom/server/schema';

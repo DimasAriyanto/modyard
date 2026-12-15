@@ -34,6 +34,11 @@ export const invoicesController = {
 		return response.ok(c, await invoiceService.getCustomerOptions());
 	},
 
+	/** GET /invoices/lookup/taxes */
+	async taxOptions(c: Context) {
+		return response.ok(c, await invoiceService.getTaxOptions());
+	},
+
 	/** GET /invoices/lookup/products */
 	async productOptions(c: Context) {
 		return response.ok(c, await invoiceService.getProductOptions());

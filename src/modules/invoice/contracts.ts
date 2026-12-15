@@ -45,7 +45,9 @@ export const invoiceRequestSchema = z
 		issue_date: dateString,
 		due_date: z.union([z.literal(''), dateString]).nullable().optional(),
 		discount: amount('Discount'),
-		tax_rate: z.number().min(0, 'Tax cannot be negative').max(100, 'Tax cannot exceed 100%'),
+		// A tax from the tax list wins over `tax_rate`, which only serves an invoice that already carries a rate of its own
+		tax_id: z.string().uuid('Invalid tax ID').nullable().optional(),
+		tax_rate: z.number().min(0, 'Tax cannot be negative').max(100, 'Tax cannot exceed 100%').optional(),
 		notes: z.string().trim().max(2000).nullable().optional(),
 		items: z.array(invoiceItemInputSchema).min(1, 'Add at least one item').max(100, 'Too many items'),
 	})
@@ -94,6 +96,7 @@ export const invoiceSchema = z.object({
 	subtotal: z.number(),
 	discount: z.number(),
 	tax_rate: z.number(),
+	tax_id: z.string().nullable(),
 	tax_amount: z.number(),
 	total: z.number(),
 	notes: z.string().nullable(),
@@ -122,6 +125,8 @@ export type TInvoiceSummary = {
 };
 
 export type TInvoiceCustomerOption = { id: string; name: string; company: string | null; email: string | null };
+
+export type TInvoiceTaxOption = { id: string; name: string; rate: number; is_default: boolean };
 
 export type TInvoiceProductOption = {
 	id: string;

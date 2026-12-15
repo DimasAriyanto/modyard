@@ -1,0 +1,9 @@
+{
+	"name": "uom",
+	"version": 1,
+	"description": "Units of measure for products, with conversions such as 1 dozen = 12 pieces",
+	"dependsOn": [],
+	"schemas": ["server/schema"],
+	"routes": [{ "path": "/uoms", "file": "server/routes", "export": "uomsRoutes" }],
+	"pages": [{ "path": "(admin)/gundala-admin/d/uom", "file": "pages/list" }]
+}

@@ -5,6 +5,7 @@ import { blankToNull } from '@/libs/string';
 import { companyForNewRecord, isUsableBy } from '../../company/server/public';
 import { findCustomer } from '../../contact/server/public';
 import { findProduct } from '../../product/server/public';
+import { findTax, getTaxOptions } from '../../tax/server/public';
 import { computeTotals, MAX_AMOUNT } from '../calc';
 import type { TInvoiceAction, TInvoiceRequest, TInvoiceStatus } from '../contracts';
 import { invoiceRepository } from './repository';
@@ -85,6 +86,10 @@ export class InvoiceService {
 		return invoiceRepository.findProductOptions();
 	}
 
+	getTaxOptions() {
+		return getTaxOptions();
+	}
+
 	/** The invoice belongs to `company_id`, or to the company the request works in */
 	async createInvoice(data: TInvoiceRequest & { created_by?: string; company_id?: string }) {
 		const settings = await settingService.getSettings();
@@ -102,7 +107,7 @@ export class InvoiceService {
 			throw new ConflictError(NOT_DRAFT);
 		}
 
-		const { header, items } = await this.buildDraft(data, existing.currency, existing.company_id, existing.customer_id);
+		const { header, items } = await this.buildDraft(data, existing.currency, existing.company_id, existing.customer_id, existing.tax_id);
 
 		if (!(await invoiceRepository.updateDraft(id, { ...header, updated_by: data.updated_by }, items))) {
 			throw new ConflictError(NOT_DRAFT);
@@ -172,7 +177,7 @@ export class InvoiceService {
 	}
 
 	/** Validates references and computes every amount; client-sent totals are never trusted */
-	private async buildDraft(data: TInvoiceRequest, currency: string, companyId: string, currentCustomerId?: string) {
+	private async buildDraft(data: TInvoiceRequest, currency: string, companyId: string, currentCustomerId?: string, currentTaxId?: string | null) {
 		const customer = await this.requireCustomer(data.customer_id, companyId);
 		if (!customer.is_active && customer.id !== currentCustomerId) {
 			throw new ConflictError('Customer is inactive');
@@ -185,13 +190,15 @@ export class InvoiceService {
 			throw new NotFoundError('Product');
 		}
 
+		const { taxId, taxRate } = await this.resolveTax(data, companyId, currentTaxId);
+
 		// Round to the column scales first, so stored lines and computed totals agree
 		const inputs = data.items.map((item) => ({
 			...item,
 			quantity: Math.round(item.quantity * 1000) / 1000,
 			unit_price: Math.round(item.unit_price * 100) / 100,
 		}));
-		const totals = computeTotals({ items: inputs, discount: data.discount, tax_rate: data.tax_rate, currency });
+		const totals = computeTotals({ items: inputs, discount: data.discount, tax_rate: taxRate, currency });
 
 		if (totals.discountExceedsSubtotal) {
 			throw new ValidationError('Discount cannot exceed the subtotal', { discount: ['Discount cannot exceed the subtotal'] });
@@ -209,7 +216,8 @@ export class InvoiceService {
 				currency,
 				subtotal: totals.subtotal,
 				discount: totals.discount,
-				tax_rate: data.tax_rate,
+				tax_rate: taxRate,
+				tax_id: taxId,
 				tax_amount: totals.tax_amount,
 				total: totals.total,
 				notes: blankToNull(data.notes),
@@ -225,6 +233,20 @@ export class InvoiceService {
 				position: index,
 			})),
 		};
+	}
+
+	/**
+	 * The rate to charge: the chosen tax's, which must be active and the company's own or shared, or else the
+	 * rate sent with the request (no tax means 0). The tax stays selectable on a draft that already uses it.
+	 */
+	private async resolveTax(data: TInvoiceRequest, companyId: string, currentTaxId?: string | null) {
+		if (!data.tax_id) return { taxId: null, taxRate: data.tax_rate ?? 0 };
+
+		const tax = await findTax(data.tax_id);
+		if (!tax || !isUsableBy(companyId, tax.company_id)) throw new NotFoundError('Tax');
+		if (!tax.is_active && tax.id !== currentTaxId) throw new ConflictError('Tax is inactive');
+
+		return { taxId: tax.id, taxRate: tax.rate };
 	}
 
 	private async requireCustomer(id: string, companyId: string) {

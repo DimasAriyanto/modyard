@@ -10,6 +10,7 @@ const requireManage = checkPermission('menu.product.manage');
 export const productsRoutes = new Hono()
 	.use(auth)
 	.get('/', requireView, productsController.index)
+	.get('/lookup/units', requireManage, productsController.unitOptions)
 	.get('/:id', requireView, productIdParam, productsController.show)
 	.post('/', requireManage, createProductRequest, productsController.create)
 	.put('/:id', requireManage, productIdParam, updateProductRequest, productsController.update)

@@ -9,6 +9,7 @@ export const invoiceKeys = {
 	summary: () => [...invoiceKeys.all, 'summary'] as const,
 	customerOptions: () => [...invoiceKeys.all, 'customer-options'] as const,
 	productOptions: () => [...invoiceKeys.all, 'product-options'] as const,
+	taxOptions: () => [...invoiceKeys.all, 'tax-options'] as const,
 };
 
 export function useInvoices(params?: invoiceApi.TInvoiceListParams) {
@@ -36,6 +37,10 @@ export function useCustomerOptions() {
 
 export function useProductOptions() {
 	return useQuery({ queryKey: invoiceKeys.productOptions(), queryFn: invoiceApi.getProductOptions, gcTime: 0 });
+}
+
+export function useTaxOptions() {
+	return useQuery({ queryKey: invoiceKeys.taxOptions(), queryFn: invoiceApi.getTaxOptions, gcTime: 0 });
 }
 
 function useInvoiceMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<unknown>, onSuccess?: () => void) {

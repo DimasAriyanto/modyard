@@ -24,3 +24,21 @@ test('permissions', async () => {
 	assert.equal((await call('GET', '/products', undefined, viewer)).status, 200);
 	assert.equal((await call('POST', '/products', { type: 'service', name: 'X', price: 1 }, viewer)).status, 403);
 });
+
+test('a product takes its unit from the units table', async () => {
+	const unit = await ok('POST', '/uoms', { name: 'Carton' });
+	const product = await ok('POST', '/products', { type: 'product', name: 'Boxed', price: 1, unit: 'ignored', unit_id: unit.id });
+	assert.deepEqual([product.unit, product.unit_id], ['Carton', unit.id]);
+	assert.ok((await ok('GET', '/products/lookup/units')).some((option: { id: string }) => option.id === unit.id));
+
+	// Typed text alone still works, and no longer points to a unit
+	const typed = await ok('PUT', `/products/${product.id}`, { unit: 'crate' });
+	assert.deepEqual([typed.unit, typed.unit_id], ['crate', null]);
+
+	await fails('POST', '/products', { type: 'product', name: 'Lost', price: 1, unit_id: '00000000-0000-4000-8000-000000000000' }, 404, /Unit/);
+
+	// Removing a unit keeps the name on its products
+	const again = await ok('PUT', `/products/${product.id}`, { unit_id: unit.id });
+	await ok('DELETE', `/uoms/${unit.id}`);
+	assert.deepEqual([(await ok('GET', `/products/${again.id}`)).unit, (await ok('GET', `/products/${again.id}`)).unit_id], ['Carton', null]);
+});

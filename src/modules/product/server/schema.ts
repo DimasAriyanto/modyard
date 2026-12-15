@@ -2,6 +2,7 @@ import { relations } from 'drizzle-orm';
 import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 import { CompaniesTable } from '../../company/server/schema';
+import { UomsTable } from '../../uom/server/schema';
 
 export const ProductCategoriesTable = pgTable('product_categories', {
 	id: t.uuid('id').defaultRandom().primaryKey(),
@@ -27,7 +28,9 @@ export const ProductsTable = pgTable(
 	description: t.text('description'),
 	// numeric, never float — this is money
 	price: t.numeric('price', { precision: 15, scale: 2, mode: 'number' }).notNull().default(0),
+	// The name of the unit at the time it was chosen; `unit_id` points to the unit table
 	unit: t.varchar('unit', { length: 30 }),
+	unit_id: t.uuid('unit_id').references(() => UomsTable.id, { onDelete: 'set null' }),
 	// Empty: shared by every company. Filled: belongs to that company
 	company_id: t.uuid('company_id').references(() => CompaniesTable.id, { onDelete: 'restrict' }),
 	category_id: t.uuid('category_id').references(() => ProductCategoriesTable.id, { onDelete: 'set null' }),

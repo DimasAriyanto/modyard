@@ -4,6 +4,7 @@ import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 // Relative imports: drizzle-kit does not resolve the `@/` alias
 import { CompaniesTable } from '../../company/server/schema';
 import { ContactsTable } from '../../contact/server/schema';
+import { TaxesTable } from '../../tax/server/schema';
 import { ProductsTable } from '../../product/server/schema';
 
 export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'issued', 'paid', 'void']);
@@ -36,7 +37,9 @@ export const InvoicesTable = pgTable(
 		currency: t.varchar('currency', { length: 3 }).notNull(),
 		subtotal: money('subtotal'),
 		discount: money('discount'),
+		// The rate as it was when the invoice was made; `tax_id` only says which tax it came from
 		tax_rate: t.numeric('tax_rate', { precision: 5, scale: 2, mode: 'number' }).notNull().default(0),
+		tax_id: t.uuid('tax_id').references(() => TaxesTable.id, { onDelete: 'set null' }),
 		tax_amount: money('tax_amount'),
 		total: money('total'),
 		notes: t.text('notes'),

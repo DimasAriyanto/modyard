@@ -3,7 +3,9 @@
 import type { TModuleSeed } from '@/types/module';
 import companySeed from '@/modules/company/server/seed';
 import contactSeed from '@/modules/contact/server/seed';
+import uomSeed from '@/modules/uom/server/seed';
 import productSeed from '@/modules/product/server/seed';
+import taxSeed from '@/modules/tax/server/seed';
 import invoiceSeed from '@/modules/invoice/server/seed';
 import appointmentSeed from '@/modules/appointment/server/seed';
 import pageBuilderSeed from '@/modules/page-builder/server/seed';
@@ -14,7 +16,9 @@ import rentalSeed from '@/modules/rental/server/seed';
 export const MODULE_SEEDS: { module: string; run: TModuleSeed }[] = [
 	{ module: 'company', run: companySeed },
 	{ module: 'contact', run: contactSeed },
+	{ module: 'uom', run: uomSeed },
 	{ module: 'product', run: productSeed },
+	{ module: 'tax', run: taxSeed },
 	{ module: 'invoice', run: invoiceSeed },
 	{ module: 'appointment', run: appointmentSeed },
 	{ module: 'page-builder', run: pageBuilderSeed },
