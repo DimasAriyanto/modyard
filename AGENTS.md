@@ -22,6 +22,7 @@ cloned from this template. Follow them for new code, and when you touch old code
 | All tests, or matching files | `npm test`, `npm test -- <word>` (starts a throwaway Postgres; needs the Postgres server programs installed) |
 | New module, regenerate wiring | `npm run module:new <name>`, `npm run module:sync` |
 | Schema | `npm run db:generate`, `npm run db:migrate`, `npm run db:upgrade` |
+| One baseline migration (new project only, before its database exists; never on a deployed one) | `npm run db:baseline -- --yes` |
 | Permissions, demo data | `npm run db:sync-permissions`, `npm run db:seed:demo` |
 
 Setup: copy `.env.example` to `.env`, run `npm run secret:generate` for the secrets, and point `DB_PROVIDER` at a local

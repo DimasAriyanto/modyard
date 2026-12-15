@@ -17,6 +17,7 @@ Options
                        (default: ${DEFAULT_TEMPLATE})
   --no-install         Do not run npm install (the preset is then applied later: see the next steps)
   --no-git             Do not run git init
+  --keep-migrations    Keep the migration history of the template instead of making one baseline for this project
   -y, --yes            Do not ask questions; use the options and the defaults
   -h, --help           Show this help
 `;
@@ -108,6 +109,7 @@ export async function main(argv) {
 			template: { type: 'string' },
 			'no-install': { type: 'boolean' },
 			'no-git': { type: 'boolean' },
+			'keep-migrations': { type: 'boolean' },
 			yes: { type: 'boolean', short: 'y' },
 			help: { type: 'boolean', short: 'h' },
 		},
@@ -172,6 +174,7 @@ export async function main(argv) {
 	if (values['no-install']) {
 		steps.push('npm install');
 		if (preset) steps.push(`npm run preset:apply -- ${preset} --only`);
+		if (!values['keep-migrations']) steps.push('npm run db:baseline -- --yes');
 	} else {
 		console.log('\nInstalling dependencies ...');
 		if (!run('npm', ['install'], targetDir)) throw new Error('npm install failed. Fix the problem above, then run it again inside the project');
@@ -182,6 +185,12 @@ export async function main(argv) {
 			// The command's own next steps talk about dropping tables of a database that does not exist yet: show only what it did
 			for (const line of applied.stdout.split('\n')) if (/^\d+ module\(s\) wired|^Removed:/.test(line)) console.log(`  ${line}`);
 		}
+	}
+
+	if (!values['no-install'] && !values['keep-migrations']) {
+		console.log('\nCreating the first migration ...');
+		const baseline = spawnSync('npm', ['run', 'db:baseline', '--', '--yes'], { cwd: targetDir, encoding: 'utf8', shell: isWindows });
+		if (baseline.status !== 0) throw new Error(`Creating the first migration failed. Run \`npm run db:baseline -- --yes\` inside the project\n${baseline.stdout}${baseline.stderr}`);
 	}
 
 	if (useGit) {
