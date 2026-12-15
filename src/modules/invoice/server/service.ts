@@ -2,6 +2,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/server/errors';
 import { settingService } from '@/server/services';
 import dayjs, { todayIn } from '@/libs/dayjs';
 import { blankToNull } from '@/libs/string';
+import { companyForNewRecord, isUsableBy } from '../../company/server/public';
 import { findCustomer } from '../../contact/server/public';
 import { findProduct } from '../../product/server/public';
 import { computeTotals, MAX_AMOUNT } from '../calc';
@@ -84,11 +85,13 @@ export class InvoiceService {
 		return invoiceRepository.findProductOptions();
 	}
 
-	async createInvoice(data: TInvoiceRequest & { created_by?: string }) {
+	/** The invoice belongs to `company_id`, or to the company the request works in */
+	async createInvoice(data: TInvoiceRequest & { created_by?: string; company_id?: string }) {
 		const settings = await settingService.getSettings();
-		const { header, items } = await this.buildDraft(data, settings.currency);
+		const companyId = data.company_id ?? (await companyForNewRecord());
+		const { header, items } = await this.buildDraft(data, settings.currency, companyId);
 
-		const invoice = await invoiceRepository.create({ ...header, created_by: data.created_by }, items);
+		const invoice = await invoiceRepository.create({ ...header, company_id: companyId, created_by: data.created_by }, items);
 
 		return this.getInvoiceById(invoice.id);
 	}
@@ -99,7 +102,7 @@ export class InvoiceService {
 			throw new ConflictError(NOT_DRAFT);
 		}
 
-		const { header, items } = await this.buildDraft(data, existing.currency, existing.customer_id);
+		const { header, items } = await this.buildDraft(data, existing.currency, existing.company_id, existing.customer_id);
 
 		if (!(await invoiceRepository.updateDraft(id, { ...header, updated_by: data.updated_by }, items))) {
 			throw new ConflictError(NOT_DRAFT);
@@ -121,7 +124,7 @@ export class InvoiceService {
 
 		if (action === 'issue') {
 			// Take the customer details as they are at the moment of issuing
-			const customer = await this.requireCustomer(existing.customer_id);
+			const customer = await this.requireCustomer(existing.customer_id, existing.company_id);
 			const issued = await invoiceRepository.issue(id, { ...this.customerSnapshot(customer), updated_by: userId });
 			if (!issued) {
 				throw new ConflictError('Only draft invoices can be issued');
@@ -169,15 +172,16 @@ export class InvoiceService {
 	}
 
 	/** Validates references and computes every amount; client-sent totals are never trusted */
-	private async buildDraft(data: TInvoiceRequest, currency: string, currentCustomerId?: string) {
-		const customer = await this.requireCustomer(data.customer_id);
+	private async buildDraft(data: TInvoiceRequest, currency: string, companyId: string, currentCustomerId?: string) {
+		const customer = await this.requireCustomer(data.customer_id, companyId);
 		if (!customer.is_active && customer.id !== currentCustomerId) {
 			throw new ConflictError('Customer is inactive');
 		}
 
 		const productIds = [...new Set(data.items.flatMap((item) => (item.product_id ? [item.product_id] : [])))];
 		const products = await Promise.all(productIds.map((id) => findProduct(id)));
-		if (products.some((product) => !product)) {
+		// A product of another company is as good as missing
+		if (products.some((product) => !product || !isUsableBy(companyId, product.company_id))) {
 			throw new NotFoundError('Product');
 		}
 
@@ -223,10 +227,10 @@ export class InvoiceService {
 		};
 	}
 
-	private async requireCustomer(id: string) {
+	private async requireCustomer(id: string, companyId: string) {
 		const customer = await findCustomer(id);
 
-		if (!customer) {
+		if (!customer || !isUsableBy(companyId, customer.company_id)) {
 			throw new NotFoundError('Customer');
 		}
 

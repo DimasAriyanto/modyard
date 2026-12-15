@@ -2,8 +2,25 @@
 	"name": "invoice",
 	"version": 1,
 	"description": "Invoices with line items, numbering and print",
-	"dependsOn": ["contact", "product"],
-	"schemas": ["server/schema"],
-	"routes": [{ "path": "/invoices", "file": "server/routes", "export": "invoicesRoutes" }],
-	"pages": [{ "path": "(admin)/gundala-admin/d/invoice", "file": "pages/list" }]
+	"dependsOn": [
+		"company",
+		"contact",
+		"product"
+	],
+	"schemas": [
+		"server/schema"
+	],
+	"routes": [
+		{
+			"path": "/invoices",
+			"file": "server/routes",
+			"export": "invoicesRoutes"
+		}
+	],
+	"pages": [
+		{
+			"path": "(admin)/gundala-admin/d/invoice",
+			"file": "pages/list"
+		}
+	]
 }

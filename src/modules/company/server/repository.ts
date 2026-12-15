@@ -1,4 +1,4 @@
-import { asc, count, eq, ilike, inArray, or } from 'drizzle-orm';
+import { asc, count, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import { RolesTable, RoleUserTable, UsersTable } from '../../../server/databases/schemas/users.schema';
 import { CompaniesTable, UserCompaniesTable, type TInsertCompany } from './schema';
@@ -38,6 +38,13 @@ export const companyRepository = {
 		const [row] = await db.select().from(CompaniesTable).where(eq(CompaniesTable.id, id)).limit(1);
 
 		return row;
+	},
+
+	/** The oldest company that has no parent */
+	async findDefaultId() {
+		const [row] = await db.select({ id: CompaniesTable.id }).from(CompaniesTable).where(isNull(CompaniesTable.parent_id)).orderBy(asc(CompaniesTable.created_at)).limit(1);
+
+		return row?.id;
 	},
 
 	async findByCode(code: string) {

@@ -1,5 +1,6 @@
 import { NotFoundError, ConflictError, InternalError } from '@/server/errors';
 import { contactRepository } from './repository';
+import { findCompany } from '@/modules/company/server/public';
 import { blankToNull } from '@/libs/string';
 import { isForeignKeyViolation } from '@/server/utils/db-errors';
 import type { TContactRole, TCreateContactRequest, TUpdateContactRequest } from '../contracts';
@@ -29,6 +30,7 @@ export class ContactService {
 	async createContact(data: TCreateContactRequest & { created_by?: string }) {
 		const email = blankToNull(data.email)?.toLowerCase() ?? null;
 		await this.assertEmailAvailable(email);
+		await this.assertCompanyExists(data.company_id);
 
 		return contactRepository.create({
 			name: data.name.trim(),
@@ -40,6 +42,7 @@ export class ContactService {
 			is_customer: data.is_customer,
 			is_supplier: data.is_supplier,
 			is_active: data.is_active,
+			company_id: data.company_id,
 			created_by: data.created_by,
 		});
 	}
@@ -50,6 +53,7 @@ export class ContactService {
 		const rawEmail = blankToNull(data.email);
 		const email = rawEmail ? rawEmail.toLowerCase() : rawEmail;
 		await this.assertEmailAvailable(email, id);
+		await this.assertCompanyExists(data.company_id);
 
 		const contact = await contactRepository.update(id, {
 			name: data.name?.trim(),
@@ -61,6 +65,7 @@ export class ContactService {
 			is_customer: data.is_customer,
 			is_supplier: data.is_supplier,
 			is_active: data.is_active,
+			company_id: data.company_id,
 			updated_by: data.updated_by,
 		});
 
@@ -83,6 +88,14 @@ export class ContactService {
 
 		if (!deleted) {
 			throw new InternalError('Failed to delete contact');
+		}
+	}
+
+	private async assertCompanyExists(companyId: string | null | undefined) {
+		if (!companyId) return;
+
+		if (!(await findCompany(companyId))) {
+			throw new NotFoundError('Company');
 		}
 	}
 

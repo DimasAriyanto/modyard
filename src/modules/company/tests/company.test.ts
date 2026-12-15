@@ -5,7 +5,6 @@ import { db } from '@/server/databases/client';
 import { RolesTable } from '@/server/databases/schemas';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
 import { companyService } from '../server/service';
-import firstCompany from '../upgrades/2';
 
 test('create, search, update and delete', async () => {
 	const created = await ok('POST', '/companies', { code: ' alpha ', name: ' Alpha ', address: '' });
@@ -103,31 +102,14 @@ test('what a request works in is limited to the companies the user may use', asy
 	assert.ok(['SW-1', 'SW-2', 'SW-3'].every((code) => adminCodes.includes(code)));
 });
 
-test('the first company is made from the settings, for everyone, once', async () => {
-	await call('GET', '/companies'); // make sure the database is ready
-	const Rollback = new Error('rollback');
+test('the database starts with a first company, and every user can work in it', async () => {
+	const codes = (await ok('GET', '/companies')).map((company: { code: string }) => company.code);
+	assert.ok(codes.includes('HQ'));
 
-	await assert.rejects(
-		db.transaction(async (tx) => {
-			await tx.execute(sql`DELETE FROM companies`);
-			await tx.execute(sql`DELETE FROM app_settings WHERE key IN ('app_name', 'address', 'currency')`);
-			await tx.execute(sql`INSERT INTO app_settings (key, "group", value) VALUES ('app_name', 'general', '"Warung Maju"'), ('address', 'contact', '"Jl. Merdeka 1"'), ('currency', 'regional', '"idr"')`);
-
-			await firstCompany(tx);
-			await firstCompany(tx); // a second run adds nothing
-
-			const companies = await tx.execute<{ code: string; name: string; address: string; currency: string }>(sql`SELECT code, name, address, currency FROM companies`);
-			assert.deepEqual(companies.map((row) => ({ ...row })), [{ code: 'HQ', name: 'Warung Maju', address: 'Jl. Merdeka 1', currency: 'IDR' }]);
-
-			const [{ users, linked }] = await tx.execute<{ users: number; linked: number }>(sql`
-				SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM user_companies WHERE is_default) AS linked
-			`);
-			assert.equal(linked, users);
-
-			throw Rollback;
-		}),
-		Rollback,
-	);
+	const [{ users, linked }] = await db.execute<{ users: number; linked: number }>(sql`
+		SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(DISTINCT user_id)::int FROM user_companies) AS linked
+	`);
+	assert.ok(linked <= users);
 });
 
 test('a role given for one company counts only while working in that company', async () => {

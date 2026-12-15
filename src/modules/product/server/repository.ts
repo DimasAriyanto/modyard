@@ -1,12 +1,16 @@
-import { count, eq, ilike, or } from 'drizzle-orm';
+import { and, count, eq, ilike, or } from 'drizzle-orm';
+import { companyScope } from '@/modules/company/server/public';
 import { db } from '@/server/databases/client';
 import { ProductsTable, type TSelectProduct, type TInsertProduct } from './schema';
 
-function buildFilter(search?: string) {
-	if (!search) return undefined;
+// Products of the company being worked in, plus the shared ones (no company)
+const scope = async () => companyScope(ProductsTable.company_id, { shared: true });
 
-	const keyword = `%${search}%`;
-	return or(ilike(ProductsTable.name, keyword), ilike(ProductsTable.sku, keyword));
+async function buildFilter(search?: string) {
+	const keyword = search ? `%${search}%` : undefined;
+	const match = keyword ? or(ilike(ProductsTable.name, keyword), ilike(ProductsTable.sku, keyword)) : undefined;
+
+	return and(await scope(), match);
 }
 
 export class ProductRepository {
@@ -17,7 +21,7 @@ export class ProductRepository {
 		const { page = 1, limit = 10, search } = options || {};
 
 		return db.query.ProductsTable.findMany({
-			where: buildFilter(search),
+			where: await buildFilter(search),
 			with: { category: true },
 			orderBy: (products, { desc }) => [desc(products.created_at)],
 			limit,
@@ -27,7 +31,7 @@ export class ProductRepository {
 
 	async findById(id: string) {
 		return db.query.ProductsTable.findFirst({
-			where: eq(ProductsTable.id, id),
+			where: and(eq(ProductsTable.id, id), await scope()),
 			with: { category: true },
 		});
 	}
@@ -61,7 +65,7 @@ export class ProductRepository {
 	}
 
 	async count(search?: string): Promise<number> {
-		const [result] = await db.select({ total: count() }).from(ProductsTable).where(buildFilter(search));
+		const [result] = await db.select({ total: count() }).from(ProductsTable).where(await buildFilter(search));
 
 		return result.total;
 	}

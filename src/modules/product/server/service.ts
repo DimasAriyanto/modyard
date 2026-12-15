@@ -1,6 +1,7 @@
 import { NotFoundError, ConflictError, InternalError } from '@/server/errors';
 import { productRepository } from './repository';
 import { productCategoryRepository } from './category.repository';
+import { findCompany } from '@/modules/company/server/public';
 import { blankToNull } from '@/libs/string';
 import type { TCreateProductRequest, TUpdateProductRequest } from '../contracts';
 
@@ -30,6 +31,7 @@ export class ProductService {
 		const sku = blankToNull(data.sku);
 		await this.assertSkuAvailable(sku);
 		await this.assertCategoryExists(data.category_id);
+		await this.assertCompanyExists(data.company_id);
 
 		return productRepository.create({
 			type: data.type,
@@ -39,6 +41,7 @@ export class ProductService {
 			price: data.price,
 			unit: blankToNull(data.unit),
 			category_id: data.category_id,
+			company_id: data.company_id,
 			is_active: data.is_active,
 			created_by: data.created_by,
 		});
@@ -50,6 +53,7 @@ export class ProductService {
 		const sku = blankToNull(data.sku);
 		await this.assertSkuAvailable(sku, id);
 		await this.assertCategoryExists(data.category_id);
+		await this.assertCompanyExists(data.company_id);
 
 		const product = await productRepository.update(id, {
 			type: data.type,
@@ -59,6 +63,7 @@ export class ProductService {
 			price: data.price,
 			unit: blankToNull(data.unit),
 			category_id: data.category_id,
+			company_id: data.company_id,
 			is_active: data.is_active,
 			updated_by: data.updated_by,
 		});
@@ -84,6 +89,14 @@ export class ProductService {
 		const existing = await productRepository.findBySku(sku);
 		if (existing && existing.id !== excludeId) {
 			throw new ConflictError('SKU already exists');
+		}
+	}
+
+	private async assertCompanyExists(companyId: string | null | undefined) {
+		if (!companyId) return;
+
+		if (!(await findCompany(companyId))) {
+			throw new NotFoundError('Company');
 		}
 	}
 

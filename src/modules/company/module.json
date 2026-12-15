@@ -1,6 +1,6 @@
 {
 	"name": "company",
-	"version": 2,
+	"version": 1,
 	"description": "Companies and their details",
 	"dependsOn": [],
 	"schemas": ["server/schema"],

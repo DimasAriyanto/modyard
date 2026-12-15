@@ -1,12 +1,14 @@
 import { and, count, eq, ilike, or } from 'drizzle-orm';
+import { companyScope } from '@/modules/company/server/public';
 import { db } from '@/server/databases/client';
 import type { TContactRole } from '../contracts';
 import { ContactsTable, type TSelectContact, type TInsertContact } from './schema';
 
-function buildFilter(search?: string, role?: TContactRole) {
+async function buildFilter(search?: string, role?: TContactRole) {
 	const keyword = search ? `%${search}%` : undefined;
 
 	return and(
+		await companyScope(ContactsTable.company_id, { shared: true }),
 		keyword
 			? or(ilike(ContactsTable.name, keyword), ilike(ContactsTable.email, keyword), ilike(ContactsTable.phone, keyword), ilike(ContactsTable.company, keyword))
 			: undefined,
@@ -23,7 +25,7 @@ export class ContactRepository {
 		const { page = 1, limit = 10, search, role } = options || {};
 
 		return db.query.ContactsTable.findMany({
-			where: buildFilter(search, role),
+			where: await buildFilter(search, role),
 			orderBy: (contacts, { desc }) => [desc(contacts.created_at)],
 			limit,
 			offset: (page - 1) * limit,
@@ -31,7 +33,7 @@ export class ContactRepository {
 	}
 
 	async findById(id: string): Promise<TSelectContact | undefined> {
-		const [contact] = await db.select().from(ContactsTable).where(eq(ContactsTable.id, id)).limit(1);
+		const [contact] = await db.select().from(ContactsTable).where(and(eq(ContactsTable.id, id), await companyScope(ContactsTable.company_id, { shared: true }))).limit(1);
 
 		return contact;
 	}
@@ -65,7 +67,7 @@ export class ContactRepository {
 	}
 
 	async count(search?: string, role?: TContactRole): Promise<number> {
-		const [result] = await db.select({ total: count() }).from(ContactsTable).where(buildFilter(search, role));
+		const [result] = await db.select({ total: count() }).from(ContactsTable).where(await buildFilter(search, role));
 
 		return result.total;
 	}

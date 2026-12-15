@@ -183,6 +183,13 @@
       "when": 1797307003554,
       "tag": "0025_role_company",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797307565609,
+      "tag": "0026_company_scope",
+      "breakpoints": true
     }
   ]
 }
