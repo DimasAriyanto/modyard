@@ -41,7 +41,7 @@ export function TodayListWidget() {
 				{isLoading ? (
 					<Skeleton className="h-10 w-full" />
 				) : isError || !summary ? (
-					<p className="text-sm text-red-500">Failed to load.</p>
+					<p className="text-sm text-destructive">Failed to load.</p>
 				) : summary.appointments.length === 0 ? (
 					<p className="text-sm text-muted-foreground">Nothing left to handle today.</p>
 				) : (

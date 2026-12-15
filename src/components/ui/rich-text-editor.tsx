@@ -72,7 +72,7 @@ export function RichTextEditor({ content, onChange, placeholder, className }: Ri
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: 'text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline'
+          class: 'text-primary hover:text-primary/80 underline'
         }
       }),
       TextAlign.configure({

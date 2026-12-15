@@ -197,7 +197,7 @@ export function PostFormModal({ isOpen, onClose, post, onCreated }: PostFormModa
 							)}
 						</div>
 					</div>
-					{error && <p className="mb-3 text-sm text-red-500">{error}</p>}
+					{error && <p className="mb-3 text-sm text-destructive">{error}</p>}
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>Cancel</Button>
 						<Button type="submit" disabled={isLoading}>

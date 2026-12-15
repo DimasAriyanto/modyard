@@ -225,7 +225,7 @@ export function UserFormModal({ isOpen, onClose, user, mode }: UserFormModalProp
 								</SelectContent>
 							</Select>
 						</div>
-						{error && <p className="text-sm text-red-500">{error}</p>}
+						{error && <p className="text-sm text-destructive">{error}</p>}
 					</div>
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

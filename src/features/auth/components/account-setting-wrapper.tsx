@@ -194,7 +194,7 @@ export function AccountSettingWrapper() {
 								</Badge>
 							) : (
 								user && (
-									<Badge variant="outline" className="flex items-center gap-1 border-amber-600/30 text-amber-600">
+									<Badge variant="outline" className="flex items-center gap-1 border-warning/30 text-warning">
 										<Mail className="size-3" />
 										Not verified
 									</Badge>

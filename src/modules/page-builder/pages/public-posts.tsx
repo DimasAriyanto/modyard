@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { EmptyState } from '@/components/ui/empty-state';
 import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
 import { getContentLocale } from '@/features/setting/apis/get-content-locale';
 import { getLocalizer, getPageAlternates } from '@/features/setting/apis/get-localizer';
@@ -37,7 +38,7 @@ export default async function PublicPostsPage({ searchParams }: TProps) {
 			{listing.posts.length > 0 ? (
 				<PostCards posts={listing.posts} />
 			) : (
-				<p className="text-muted-foreground py-12 text-center">{en ? 'There is nothing to read yet.' : 'Belum ada berita.'}</p>
+				<EmptyState title={en ? 'There is nothing to read yet.' : 'Belum ada berita.'} />
 			)}
 			{listing.pages > 1 && (
 				<nav aria-label="Pagination" className="mt-8 flex items-center justify-center gap-4 text-sm">

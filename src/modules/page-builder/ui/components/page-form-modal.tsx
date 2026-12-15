@@ -131,7 +131,7 @@ export function PageFormModal({ isOpen, onClose, page, onCreated }: PageFormModa
 							</div>
 							<Switch id="is_home" checked={values.is_home} onCheckedChange={(checked) => setField('is_home', checked)} disabled={isLoading} />
 						</div>
-						{error && <p className="text-sm text-red-500">{error}</p>}
+						{error && <p className="text-sm text-destructive">{error}</p>}
 					</div>
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

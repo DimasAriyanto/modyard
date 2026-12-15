@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { EmptyState } from '@/components/ui/empty-state';
 import { getContentLocale } from '@/features/setting/apis/get-content-locale';
 import { getLocalizer, getPageAlternates } from '@/features/setting/apis/get-localizer';
 import { getPublicCollections } from '@/modules/page-builder/ui/apis/content.api';
@@ -18,7 +19,7 @@ export default async function PublicGalleriesPage() {
 
 	return (
 		<PublicShell title={en ? 'Gallery' : 'Galeri'} intro={en ? 'Pictures from our activities.' : 'Dokumentasi kegiatan kami.'}>
-			{collections.length === 0 && <p className="text-muted-foreground py-12 text-center">{en ? 'There are no galleries yet.' : 'Belum ada galeri.'}</p>}
+			{collections.length === 0 && <EmptyState title={en ? 'There are no galleries yet.' : 'Belum ada galeri.'} />}
 			<div className="grid gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
 				{collections.map((item) => (
 					<article key={item.slug} className="group relative overflow-hidden rounded-lg border">

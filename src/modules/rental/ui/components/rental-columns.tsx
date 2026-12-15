@@ -46,7 +46,7 @@ export const createRentalColumns = ({ renderActions, page, limit }: RentalColumn
 				<p className="text-sm">{date(row.original.start_date)} – {date(row.original.end_date)}</p>
 				<p className="text-xs text-muted-foreground">
 					{row.original.days} {row.original.days === 1 ? 'day' : 'days'}
-					{row.original.late_days > 0 && <span className="text-red-600"> · {row.original.late_days} late</span>}
+					{row.original.late_days > 0 && <span className="text-destructive"> · {row.original.late_days} late</span>}
 				</p>
 			</div>
 		),

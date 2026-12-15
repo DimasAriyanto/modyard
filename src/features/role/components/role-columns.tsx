@@ -80,7 +80,7 @@ export const createRoleColumns = ({ onEdit, onDelete, onManagePermissions, page,
 						variant="ghost"
 						size="sm"
 						onClick={() => onDelete(role.id)}
-						className="text-red-500 hover:text-red-700 h-8 w-8 p-0"
+						className="text-destructive hover:text-destructive/80 h-8 w-8 p-0"
 						title="Delete Role"
 					>
 						<Trash2 className="w-4 h-4" />

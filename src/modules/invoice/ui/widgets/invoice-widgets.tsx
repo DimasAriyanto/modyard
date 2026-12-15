@@ -52,7 +52,7 @@ export function OverdueListWidget() {
 				{isLoading ? (
 					<Skeleton className="h-10 w-full" />
 				) : isError || !summary ? (
-					<p className="text-sm text-red-500">Failed to load.</p>
+					<p className="text-sm text-destructive">Failed to load.</p>
 				) : summary.overdue_invoices.length === 0 ? (
 					<p className="text-sm text-muted-foreground">No overdue invoices.</p>
 				) : (
@@ -67,7 +67,7 @@ export function OverdueListWidget() {
 									<p className="truncate text-sm font-medium">{invoice.number} — {invoice.customer_name}</p>
 									<p className="text-xs text-muted-foreground">
 										Due {dayjs(invoice.due_date).format('DD MMM YYYY')} ·{' '}
-										<span className="text-red-600">{invoice.days_overdue} {invoice.days_overdue === 1 ? 'day' : 'days'} late</span>
+										<span className="text-destructive">{invoice.days_overdue} {invoice.days_overdue === 1 ? 'day' : 'days'} late</span>
 									</p>
 								</div>
 								<span className="text-sm font-medium whitespace-nowrap tabular-nums">

@@ -51,7 +51,7 @@ export function useCreateVersion(type: TEntryType) {
 	return { create, busy: mutation.isPending };
 }
 
-const STATUS_DOT = { published: 'bg-green-500', draft: 'bg-amber-500', archived: 'bg-muted-foreground' };
+const STATUS_DOT = { published: 'bg-success', draft: 'bg-warning', archived: 'bg-muted-foreground' };
 
 const find = (versions: TPageEntry[], locale: string) => versions.find((version) => version.locale === locale);
 
@@ -89,7 +89,7 @@ export function LanguageBadges({ type, versions, canManage }: { type: TEntryType
 				const content = (
 					<>
 						{locale}
-						<span className={cn('size-1.5 rounded-full', isScheduled(version) ? 'bg-blue-500' : STATUS_DOT[version.status])} />
+						<span className={cn('size-1.5 rounded-full', isScheduled(version) ? 'bg-primary' : STATUS_DOT[version.status])} />
 					</>
 				);
 

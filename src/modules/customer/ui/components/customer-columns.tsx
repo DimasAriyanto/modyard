@@ -68,7 +68,7 @@ export const createCustomerColumns = ({ onEdit, onDelete, canManage, page, limit
 						variant="ghost"
 						size="sm"
 						onClick={() => onDelete(row.original)}
-						className="text-red-500 hover:text-red-700 h-8 w-8 p-0"
+						className="text-destructive hover:text-destructive/80 h-8 w-8 p-0"
 						title="Delete customer"
 					>
 						<Trash2 className="w-4 h-4" />

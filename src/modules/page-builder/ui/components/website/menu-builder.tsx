@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { toastMutationError } from '@/libs/toast';
 import { cn } from '@/libs/utils';
+import { EmptyState } from '@/components/ui/empty-state';
 import { menuItemsSchema, type TMenuGroup, type TMenuItem } from '@/modules/page-builder/site-contracts';
 import * as siteApi from '@/modules/page-builder/ui/apis/site.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
@@ -142,7 +143,7 @@ function Builder({ group }: { group: TMenuGroup }) {
 							dragging === item.id && 'opacity-50',
 							over?.id === item.id && over.position === 'before' && 'shadow-[0_-3px_0_0_var(--color-sky-500)]',
 							over?.id === item.id && over.position === 'after' && 'shadow-[0_3px_0_0_var(--color-sky-500)]',
-							over?.id === item.id && over.position === 'inside' && 'ring-2 ring-sky-500',
+							over?.id === item.id && over.position === 'inside' && 'ring-2 ring-primary',
 						)}
 					>
 						{canManage && <GripVertical className="text-muted-foreground size-4 shrink-0 cursor-grab" aria-hidden />}
@@ -172,7 +173,7 @@ function Builder({ group }: { group: TMenuGroup }) {
 								<Button variant="ghost" size="sm" className="size-7 p-0" title="Edit" aria-label={`Edit: ${item.title}`} onClick={() => setEditing({ item, parentId: depth === 1 ? null : 'nested', isNew: false })}>
 									<Pencil className="size-3.5" />
 								</Button>
-								<Button variant="ghost" size="sm" className="size-7 p-0 text-red-500" title="Remove" aria-label={`Remove: ${item.title}`} onClick={() => setDeleting(item)}>
+								<Button variant="ghost" size="sm" className="size-7 p-0 text-destructive" title="Remove" aria-label={`Remove: ${item.title}`} onClick={() => setDeleting(item)}>
 									<Trash2 className="size-3.5" />
 								</Button>
 							</div>
@@ -207,7 +208,7 @@ function Builder({ group }: { group: TMenuGroup }) {
 						)}
 					</div>
 					{items.length === 0 ? (
-						<p className="text-muted-foreground rounded-md border border-dashed py-12 text-center text-sm">This menu is empty.</p>
+						<EmptyState title="This menu is empty." className="rounded-md border border-dashed" />
 					) : (
 						renderItems(items, 1)
 					)}

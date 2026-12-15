@@ -30,9 +30,9 @@ function NotificationIcon({ type, isRead }: { type: TNotificationType; isRead: b
 	const colorClass = (() => {
 		if (isRead) return 'bg-muted text-muted-foreground';
 		switch (type) {
-			case 'success': return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400';
-			case 'warning': return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400';
-			case 'error': return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
+			case 'success': return 'bg-success/10 text-success';
+			case 'warning': return 'bg-warning/10 text-warning';
+			case 'error': return 'bg-destructive/10 text-destructive';
 			default: return 'bg-foreground/10 text-foreground';
 		}
 	})();

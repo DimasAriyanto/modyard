@@ -182,14 +182,14 @@ export function CollectionForm({ kind, collection, translation, onClose }: Colle
 								<Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={index === values.items.length - 1} onClick={() => move(index, 1)} aria-label={`Move item ${index + 1} down`}>
 									<ArrowDown className="size-4" />
 								</Button>
-								<Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 text-red-500" onClick={() => set('items', values.items.filter((_, i) => i !== index))} aria-label={`Remove item ${index + 1}`}>
+								<Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => set('items', values.items.filter((_, i) => i !== index))} aria-label={`Remove item ${index + 1}`}>
 									<Trash2 className="size-4" />
 								</Button>
 							</div>
 						))}
 					</div>
 
-					{error && <p className="text-sm text-red-500">{error}</p>}
+					{error && <p className="text-sm text-destructive">{error}</p>}
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
 						<Button type="submit" disabled={save.isPending}>

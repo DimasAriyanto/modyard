@@ -46,7 +46,7 @@ export function ReturnsDueWidget() {
 				{isLoading ? (
 					<Skeleton className="h-10 w-full" />
 				) : isError || !summary ? (
-					<p className="text-sm text-red-500">Failed to load.</p>
+					<p className="text-sm text-destructive">Failed to load.</p>
 				) : summary.returns_due.length === 0 ? (
 					<p className="text-sm text-muted-foreground">Nothing due back.</p>
 				) : (
@@ -60,7 +60,7 @@ export function ReturnsDueWidget() {
 									</p>
 									<p className="text-xs text-muted-foreground">
 										Due {dayjs(rental.end_date).format('DD MMM YYYY')}
-										{rental.late_days > 0 && <span className="text-red-600"> · {rental.late_days} {rental.late_days === 1 ? 'day' : 'days'} late</span>}
+										{rental.late_days > 0 && <span className="text-destructive"> · {rental.late_days} {rental.late_days === 1 ? 'day' : 'days'} late</span>}
 									</p>
 								</div>
 								<RentalStatus rental={rental} />

@@ -107,7 +107,7 @@ export const createInvoiceColumns = ({ onAction, canManage, can, page, limit }: 
 							variant="ghost"
 							size="sm"
 							onClick={() => onAction(action, row.original)}
-							className={cn('h-8 w-8 p-0', destructive && 'text-red-500 hover:text-red-700')}
+							className={cn('h-8 w-8 p-0', destructive && 'text-destructive hover:text-destructive/80')}
 							title={label}
 							aria-label={label}
 						>

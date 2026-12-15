@@ -51,7 +51,7 @@ export function CopyButton({
 			aria-label={copied ? 'Copied!' : 'Copy'}
 			{...props}
 		>
-			{copied ? <Check className="size-4 text-green-500" /> : <Copy className="size-4" />}
+			{copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
 		</Button>
 	);
 }
