@@ -295,6 +295,17 @@ test('a page and its other language are one entry of the list', async () => {
 	assert.equal(await shown('about-profile'), 'about-profile');
 	assert.equal(await shown('profil'), 'profil');
 
+	// Each language says where the other lives, the default one without a prefix
+	const detail = (await ok('GET', '/pages/public/slug/profil?locale=en')) as { path: string; alternates: { locale: string; path: string }[] };
+	assert.equal(detail.path, '/en/about-profile');
+	assert.deepEqual(detail.alternates.sort((a, b) => a.locale.localeCompare(b.locale)), [
+		{ locale: 'en', path: '/en/about-profile' },
+		{ locale: 'id', path: '/profil' },
+	]);
+	const sitemap = (await ok('GET', '/site/public/sitemap')) as { path: string; alternates: { locale: string; path: string }[] }[];
+	assert.deepEqual(sitemap.find((item) => item.path === '/en/about-profile')?.alternates.map((item) => item.path).sort(), ['/en/about-profile', '/profil']);
+	assert.deepEqual(sitemap.find((item) => item.path === '/profil')?.alternates.map((item) => item.path).sort(), ['/en/about-profile', '/profil']);
+
 	// An unpublished version is not led to
 	await ok('POST', `/pages/${copy.id}/unpublish`);
 	assert.equal(await shown('profil', 'en'), 'profil');

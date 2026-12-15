@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getContentLocale } from '@/features/setting/apis/get-content-locale';
+import { getLocalizer, getPageAlternates } from '@/features/setting/apis/get-localizer';
 import { getPublicCollections } from '@/modules/page-builder/ui/apis/content.api';
 import { PublicShell } from '@/modules/page-builder/ui/components/site/public-shell';
 
 export async function generateMetadata(): Promise<Metadata> {
-	return { title: (await getContentLocale()) === 'en' ? 'Download Center' : 'Pusat Unduhan', alternates: { canonical: '/downloads' } };
+	return { title: (await getContentLocale()) === 'en' ? 'Download Center' : 'Pusat Unduhan', alternates: await getPageAlternates('/downloads') };
 }
 
 export default async function PublicDownloadsPage() {
-	const locale = await getContentLocale();
+	const [locale, localize] = await Promise.all([getContentLocale(), getLocalizer()]);
 	const collections = await getPublicCollections('downloads', locale);
 	const en = locale === 'en';
 
@@ -22,7 +23,7 @@ export default async function PublicDownloadsPage() {
 						<div className="space-y-1 p-4">
 							<h2 className="font-semibold">
 								{/* The link covers the whole card */}
-								<Link href={`/downloads/${item.slug}`} className="after:absolute after:inset-0 group-hover:underline">
+								<Link href={localize(`/downloads/${item.slug}`)} className="after:absolute after:inset-0 group-hover:underline">
 									{item.title}
 								</Link>
 							</h2>

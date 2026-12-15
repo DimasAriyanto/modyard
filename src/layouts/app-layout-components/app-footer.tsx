@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Icon } from '@/components/icon';
 import { getSocialPlatform } from '@/components/social-platforms';
 import { cn } from '@/libs/utils';
+import { useLocalePath } from '@/providers/locale-path-provider';
 import type { TSetting } from '@/contracts';
 import type { TSiteFooter, TSiteLink } from '@/types/site';
 
@@ -32,6 +33,7 @@ function FooterLink({ item, className }: { item: TSiteLink; className?: string }
 
 export const AppFooter = ({ settings, site }: AppFooterProps) => {
 	const t = useTranslations('footer');
+	const localize = useLocalePath();
 	const appName = settings?.app_name ?? 'App';
 	const year = new Date().getFullYear();
 	const layout = site?.layout ?? 'columns';
@@ -46,7 +48,7 @@ export const AppFooter = ({ settings, site }: AppFooterProps) => {
 			['/contact', t('contactUs')],
 			['/terms-of-service', t('terms')],
 			['/privacy-policy', t('privacy')],
-		].map(([href, title]) => ({ id: href, title, description: '', href, newTab: false, mega: false, children: [] }));
+		].map(([href, title]) => ({ id: href, title, description: '', href: localize(href), newTab: false, mega: false, children: [] }));
 
 	const identity = (tagline: boolean) => (
 		<div className={cn('space-y-2', centered && 'flex flex-col items-center')}>

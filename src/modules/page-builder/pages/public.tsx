@@ -2,7 +2,10 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
+import { getDefaultLocale, getLocalizer } from '@/features/setting/apis/get-localizer';
+import { getRequestPath } from '@/features/setting/apis/get-request-path';
 import { getPublicPage } from '@/modules/page-builder/ui/apis/page.api';
+import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
 
@@ -15,18 +18,16 @@ export async function generateMetadata({ params }: TProps): Promise<Metadata> {
 	const page = await loadPage((await params).slug);
 	if (!page) return {};
 
-	return toMetadata(page, `/${page.slug}`);
+	return toMetadata(page, await getDefaultLocale());
 }
 
 export default async function PublicPage({ params }: TProps) {
-	const { slug } = await params;
-	const page = await loadPage(slug);
+	const page = await loadPage((await params).slug);
 
 	if (!page) notFound();
-	// The home page has one address
-	if (page.is_home) redirect('/');
-	// The version in the visitor's language lives elsewhere
-	if (page.slug !== slug) redirect(`/${page.slug}`);
+	// The page has one address, in its language: the home page, or the version in the visitor's language, lives elsewhere
+	const requested = await getRequestPath();
+	if (requested && requested !== page.path) redirect(page.path);
 
-	return <PageRenderer document={page.document} data={page.blocks} />;
+	return <PageRenderer document={localizeLinks(page.document, await getLocalizer())} data={page.blocks} />;
 }

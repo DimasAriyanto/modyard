@@ -1,4 +1,6 @@
 /** Fills in the blocks that show content kept elsewhere */
+import { localizePath, type TContentLocale } from '@/i18n/config';
+import { getDefaultLocale } from './addresses';
 import type { TBlockData, TPageDocument, TPostCard, TPublicCollection } from '../contracts';
 import { categoryRepository, collectionRepository } from './content-repository';
 import { pageRepository } from './repository';
@@ -6,8 +8,9 @@ import type { CollectionsTable } from './schema';
 
 type TPostRow = Awaited<ReturnType<typeof pageRepository.findPublishedPosts>>['rows'][number];
 
-export const toPostCard = ({ category_name, category_slug, ...post }: TPostRow): TPostCard => ({
+export const toPostCard = ({ category_name, category_slug, ...post }: TPostRow, defaultLocale: TContentLocale): TPostCard => ({
 	...post,
+	path: localizePath(`/posts/${post.slug}`, post.locale as TContentLocale, defaultLocale),
 	category: category_name && category_slug ? { name: category_name, slug: category_slug } : null,
 });
 
@@ -28,6 +31,7 @@ const isId = (value: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.t
 /** Only published content, whoever asks: the editor shows what visitors will get */
 export async function resolveBlocks(document: TPageDocument, locale: string): Promise<TBlockData> {
 	const data: TBlockData = {};
+	const defaultLocale = await getDefaultLocale();
 
 	await Promise.all(
 		document.sections.map(async ({ id, block }) => {
@@ -35,7 +39,7 @@ export async function resolveBlocks(document: TPageDocument, locale: string): Pr
 				// A page copied from another language still names that language's category
 				const category_id = isId(block.category_id) ? ((await categoryRepository.findInLocale(block.category_id, locale))?.id ?? block.category_id) : undefined;
 				const { rows } = await pageRepository.findPublishedPosts({ locale, category_id, limit: block.limit });
-				data[id] = { posts: rows.map(toPostCard) };
+				data[id] = { posts: rows.map((row) => toPostCard(row, defaultLocale)) };
 				return;
 			}
 

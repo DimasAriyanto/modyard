@@ -11,6 +11,7 @@ import type {
 	TMediaFolder,
 	TPostCard,
 	TPublicCollection,
+	TPublicCollectionPage,
 	TUpdateAssetRequest,
 	TUpdateCategoryRequest,
 	TUpdateCollectionRequest,
@@ -106,5 +107,5 @@ export async function getPublicCollections(kind: TCollectionKind, locale: TConte
 export function getPublicCollection(kind: TCollectionKind, slug: string, locale?: TContentLocale) {
 	const args = { param: { slug }, query: locale ? { locale } : {} } as { param: { slug: string } };
 
-	return orNull(handleResponse<TPublicCollection>(collections(kind).public.slug[':slug'].$get(args)));
+	return orNull(handleResponse<TPublicCollectionPage>(collections(kind).public.slug[':slug'].$get(args)));
 }
