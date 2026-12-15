@@ -17,7 +17,7 @@ const draft = (overrides: object = {}) => ({
 const act = (id: string, action: string) => ok('POST', `/invoices/${id}/actions`, { action });
 
 before(async () => {
-	customer = await ok('POST', '/customers', { name: 'Pelanggan' });
+	customer = await ok('POST', '/contacts', { name: 'Pelanggan' });
 });
 
 test('totals are computed by the server and rounded to the currency', async () => {
@@ -65,7 +65,7 @@ test('only drafts can be edited or deleted', async () => {
 test('an issued invoice keeps the customer details it was issued with', async () => {
 	const invoice = await ok('POST', '/invoices', draft());
 	await act(invoice.id, 'issue');
-	await ok('PUT', `/customers/${customer.id}`, { name: 'Nama Baru' });
+	await ok('PUT', `/contacts/${customer.id}`, { name: 'Nama Baru' });
 	assert.equal((await ok('GET', `/invoices/${invoice.id}`)).customer_name, 'Pelanggan');
 });
 

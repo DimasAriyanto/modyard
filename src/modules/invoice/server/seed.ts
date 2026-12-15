@@ -1,7 +1,7 @@
 import { settingService } from '@/server/services';
 import dayjs, { todayIn } from '@/libs/dayjs';
 import type { TModuleSeed } from '@/types/module';
-import { listCustomers } from '../../customer/server/public';
+import { listCustomers } from '../../contact/server/public';
 import { listProducts } from '../../product/server/public';
 import { invoiceRepository } from './repository';
 import { invoiceService } from './service';

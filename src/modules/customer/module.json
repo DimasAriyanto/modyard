@@ -1,9 +1,0 @@
-{
-	"name": "customer",
-	"version": 1,
-	"description": "Customer contacts and details",
-	"dependsOn": [],
-	"schemas": ["server/schema"],
-	"routes": [{ "path": "/customers", "file": "server/routes", "export": "customersRoutes" }],
-	"pages": [{ "path": "(admin)/gundala-admin/d/customer", "file": "pages/list" }]
-}

@@ -1,5 +1,5 @@
 {
 	"name": "rental",
 	"description": "Rental business: vehicles, equipment or property, with invoices and payments",
-	"modules": ["customer", "product", "invoice", "payment", "rental"]
+	"modules": ["contact", "product", "invoice", "payment", "rental"]
 }

@@ -29,7 +29,7 @@ const move = (id: string, from: number, to: number) =>
 	db.update(RentalsTable).set({ start_date: daysFromToday(from), end_date: daysFromToday(to) }).where(eq(RentalsTable.id, id));
 
 before(async () => {
-	customer = await ok('POST', '/customers', { name: 'Sari' });
+	customer = await ok('POST', '/contacts', { name: 'Sari' });
 });
 
 test('days, total and protected fields', async () => {

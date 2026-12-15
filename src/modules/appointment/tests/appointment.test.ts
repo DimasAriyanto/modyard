@@ -31,7 +31,7 @@ const newResource = (name: string, overrides: object = {}) =>
 	ok('POST', '/appointments/resources', { name, hours: week(weekday(CLOSED)), is_active: true, ...overrides });
 
 before(async () => {
-	customer = await ok('POST', '/customers', { name: 'Budi' });
+	customer = await ok('POST', '/contacts', { name: 'Budi' });
 	service = await ok('POST', '/products', { type: 'service', name: 'Potong rambut', price: 75000 });
 	chair = await newResource('Kursi 1');
 	room = await newResource('Ruang', { hours: week(undefined, '00:00', '23:59') });

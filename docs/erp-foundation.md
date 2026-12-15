@@ -46,7 +46,7 @@ Data:
 | Jenis data | `company_id` |
 |---|---|
 | Dokumen transaksi (invoice, payment, rental, appointment) | Wajib |
-| Data master (customer, product) | Opsional: kosong berarti dipakai bersama, terisi berarti milik perusahaan itu |
+| Data master (contact, product) | Opsional: kosong berarti dipakai bersama, terisi berarti milik perusahaan itu |
 
 - Dokumen baru masuk ke perusahaan yang sedang dipilih. Kalau beberapa dipilih, perusahaan utama yang dipakai.
 - Dokumen hanya boleh memakai data master milik perusahaannya atau data bersama.
@@ -56,7 +56,7 @@ Data:
 
 Dua hal berbeda yang sama-sama sering diminta:
 
-**Bentuk badan usaha** (PT, CV, UD, firma, koperasi, yayasan, perorangan). Kolom di `companies`, juga di customer dan nantinya pemasok. Dipakai untuk kop dokumen dan data pajak. Daftarnya bisa ditambah per project.
+**Bentuk badan usaha** (PT, CV, UD, firma, koperasi, yayasan, perorangan). Kolom di `companies`, juga di contact. Dipakai untuk kop dokumen dan data pajak. Daftarnya bisa ditambah per project.
 
 **Bidang usaha** (jasa, retail, rental, klinik, manufaktur). Berupa **profil usaha**: berkas di `presets/` yang menentukan modul yang dipasang, format nomor dokumen, peran bawaan, dan data contoh.
 
@@ -65,7 +65,7 @@ npm run preset:apply rental
 npm run preset:apply scheduled-service -- --only   # sekaligus mencopot modul lain
 ```
 
-Available now: `rental` (customer, product, invoice, payment, rental) and `scheduled-service` (customer, product, invoice, payment, appointment). For now a preset only chooses **modules**. Document number formats wait for Stage 2; default roles and demo data come later.
+Available now: `rental` (contact, product, invoice, payment, rental) and `scheduled-service` (contact, product, invoice, payment, appointment). For now a preset only chooses **modules**. Document number formats wait for Stage 2; default roles and demo data come later.
 
 Profil hanya dipakai saat menyiapkan project. Setelah itu tidak ada kode yang bercabang berdasarkan bidang usaha; perbedaan perilaku dibuat sebagai modul tambahan.
 
@@ -94,12 +94,12 @@ Sekarang `invoice` dan `payment` masing-masing punya tabel urutan per tahun.
 
 | Data | Rancangan |
 |---|---|
-| Kontak | Modul `contact` dengan peran pelanggan dan pemasok, menggantikan `customer` |
+| Kontak | Sudah dikerjakan: modul `contact` dengan flag `is_customer` dan `is_supplier`, menggantikan `customer`. Bentuk badan usaha dan NPWP menyusul di Tahap 1 |
 | Pajak | Tabel tarif pajak, menggantikan angka `tax_rate` yang diketik per invoice |
 | Satuan | Tabel satuan dan konversinya |
 | Mata uang asing | Ditunda sampai ada project yang memerlukan |
 
-Penggantian `customer` menjadi `contact` mengubah modul yang sudah ada. Kalau jadi, kerjakan sebelum banyak modul baru bergantung pada `customer`.
+`customer` sudah diganti `contact` sebelum Tahap 1, supaya `company_id` ditambahkan ke satu tabel saja. Kolom `customer_id` di invoice, rental, dan appointment tetap, karena dokumen penjualan memang menunjuk pelanggan; dokumen pembelian nanti memakai `supplier_id`. Beberapa alamat per kontak dan orang kontak di bawah perusahaan ditunda.
 
 ## Urutan
 
@@ -113,8 +113,9 @@ Tahap 1 didahulukan karena menyentuh semua tabel transaksi; makin banyak modul, 
 
 - Cabang adalah perusahaan yang punya induk, seperti Odoo.
 - Data master bisa dipakai bersama atau dimiliki satu perusahaan, ditentukan oleh `company_id`.
+- Pelanggan dan pemasok adalah satu modul `contact` dengan peran, seperti `res.partner` di Odoo.
+- Profil usaha pertama adalah rental dan jasa dengan jadwal.
 
 ## Yang belum diputuskan
 
-1. Bidang usaha mana yang paling sering dikerjakan? Itu yang dibuatkan profil pertama.
-2. Apakah `contact` jadi menggantikan `customer`?
+(Belum ada.)

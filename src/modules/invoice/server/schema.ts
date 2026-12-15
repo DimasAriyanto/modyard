@@ -2,7 +2,7 @@ import { relations } from 'drizzle-orm';
 import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 // Relative imports: drizzle-kit does not resolve the `@/` alias
-import { CustomersTable } from '../../customer/server/schema';
+import { ContactsTable } from '../../contact/server/schema';
 import { ProductsTable } from '../../product/server/schema';
 
 export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'issued', 'paid', 'void']);
@@ -19,7 +19,7 @@ export const InvoicesTable = pgTable(
 		customer_id: t
 			.uuid('customer_id')
 			.notNull()
-			.references(() => CustomersTable.id, { onDelete: 'restrict' }),
+			.references(() => ContactsTable.id, { onDelete: 'restrict' }),
 		// Snapshot: an issued invoice must not change when the customer record does
 		customer_name: t.varchar('customer_name', { length: 255 }).notNull(),
 		customer_email: t.varchar('customer_email', { length: 255 }),

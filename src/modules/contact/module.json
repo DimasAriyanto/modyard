@@ -1,0 +1,9 @@
+{
+	"name": "contact",
+	"version": 2,
+	"description": "People and businesses you deal with, as customers, suppliers or both",
+	"dependsOn": [],
+	"schemas": ["server/schema"],
+	"routes": [{ "path": "/contacts", "file": "server/routes", "export": "contactsRoutes" }],
+	"pages": [{ "path": "(admin)/gundala-admin/d/contact", "file": "pages/list" }]
+}

@@ -3,7 +3,7 @@ import { db } from '@/server/databases/client';
 import { settingService } from '@/server/services';
 import { todayIn } from '@/libs/dayjs';
 import type { TModuleSeed } from '@/types/module';
-import { listCustomers } from '../../customer/server/public';
+import { listCustomers } from '../../contact/server/public';
 import { addDays } from '../availability';
 import type { TRentalAction } from '../contracts';
 import { rentalRepository } from './repository';

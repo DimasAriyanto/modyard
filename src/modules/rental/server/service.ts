@@ -2,7 +2,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/server/errors';
 import { settingService } from '@/server/services';
 import { todayIn } from '@/libs/dayjs';
 import { blankToNull } from '@/libs/string';
-import { findCustomer } from '../../customer/server/public';
+import { findCustomer } from '../../contact/server/public';
 import { computeTotals, MAX_AMOUNT } from '../../invoice/contracts';
 import { createInvoice, deleteInvoice, getCustomerOptions } from '../../invoice/server/public';
 import { addDays, bookedOn, daysBetween, peakBooked, type TStay } from '../availability';
