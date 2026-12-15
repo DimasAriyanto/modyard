@@ -1,5 +1,6 @@
 'use client';
 
+import { CompanyScopeSwitch } from '@/modules/company/ui/public';
 import { useState } from 'react';
 import { Edit, Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -105,6 +106,7 @@ function UnitForm({ unit, onClose }: { unit: TUnit | null; onClose: () => void }
 	const [dailyRate, setDailyRate] = useState<number | null>(unit?.daily_rate ?? null);
 	const [quantity, setQuantity] = useState<number | null>(unit?.quantity ?? 1);
 	const [isActive, setIsActive] = useState(unit?.is_active ?? true);
+	const [companyId, setCompanyId] = useState<string | null>(unit?.company_id ?? null);
 	const [error, setError] = useState('');
 	const saveMutation = useSaveUnit({ onSuccess: onClose });
 	const isLoading = saveMutation.isPending;
@@ -112,7 +114,7 @@ function UnitForm({ unit, onClose }: { unit: TUnit | null; onClose: () => void }
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 
-		const parsed = unitRequestSchema.safeParse({ name, description, daily_rate: dailyRate ?? 0, quantity: quantity ?? 0, is_active: isActive });
+		const parsed = unitRequestSchema.safeParse({ name, description, daily_rate: dailyRate ?? 0, quantity: quantity ?? 0, is_active: isActive, company_id: companyId });
 		if (!parsed.success) {
 			setError(parsed.error.issues[0].message);
 			return;
@@ -151,6 +153,7 @@ function UnitForm({ unit, onClose }: { unit: TUnit | null; onClose: () => void }
 				<Switch checked={isActive} onCheckedChange={setIsActive} disabled={isLoading} />
 				Active
 			</label>
+			<CompanyScopeSwitch value={companyId} onChange={setCompanyId} disabled={isLoading} />
 			{error && <p className="text-sm text-destructive">{error}</p>}
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
