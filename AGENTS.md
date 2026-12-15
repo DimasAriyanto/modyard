@@ -13,6 +13,24 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Everything below is written by hand and kept outside the `next dev` block above. These rules apply to every project
 cloned from this template. Follow them for new code, and when you touch old code that breaks them, fix it in passing.
 
+## Commands
+
+| Task | Command |
+|---|---|
+| Dev server | `npm run dev` (restart it after a schema change) |
+| Type check, lint | `npx tsc --noEmit`, `npx eslint .` |
+| All tests, or matching files | `npm test`, `npm test -- <word>` (starts a throwaway Postgres; needs the Postgres server programs installed) |
+| New module, regenerate wiring | `npm run module:new <name>`, `npm run module:sync` |
+| Schema | `npm run db:generate`, `npm run db:migrate`, `npm run db:upgrade` |
+| Permissions, demo data | `npm run db:sync-permissions`, `npm run db:seed:demo` |
+
+Setup: copy `.env.example` to `.env`, run `npm run secret:generate` for the secrets, and point `DB_PROVIDER` at a local
+Postgres. The demo seed creates an admin user for local work (`admin@gmail.com`).
+
+Step-by-step recipes (new module, schema change, cross-module references, tests) and known pitfalls are in
+[`docs/recipes.md`](docs/recipes.md): read it before adding a module or changing a table. `src/modules/tax` is the model
+module to copy. Direction and status of the ERP work are in [`docs/erp-foundation.md`](docs/erp-foundation.md).
+
 ## Stack and layout
 
 Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next-intl, shadcn/ui on Tailwind.
@@ -76,4 +94,6 @@ Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next
 - Before saying a task is done: `npx tsc --noEmit`, `npx eslint .` with no errors, and `npm test`. Run the screen in a
   browser when the change is visual.
 - Work on a branch per step. Commit and merge only when asked, and never push.
+- Never drop tables or columns, commit `.env` or secrets, or add large dependencies without the user's approval. When in
+  doubt, ask instead of guessing.
 - Tests live in `tests/` and in each module's `tests/`. New behaviour on the server comes with a test.
