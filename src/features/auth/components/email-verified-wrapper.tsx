@@ -47,7 +47,7 @@ export const EmailVerifiedWrapper = async ({ status }: EmailVerifiedWrapperProps
 						<span
 							className={cn(
 								'flex size-12 items-center justify-center rounded-full',
-								isSuccess ? 'bg-emerald-500/10 text-emerald-600' : 'bg-destructive/10 text-destructive',
+								isSuccess ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive',
 							)}
 						>
 							<Icon className="size-6" />

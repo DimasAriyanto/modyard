@@ -292,7 +292,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => pendingRemove && remove(pendingRemove)}>
+						<AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => pendingRemove && remove(pendingRemove)}>
 							Delete
 						</AlertDialogAction>
 					</AlertDialogFooter>
@@ -307,7 +307,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Stay in the editor</AlertDialogCancel>
-						<AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => leavingTo && router.push(leavingTo)}>
+						<AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => leavingTo && router.push(leavingTo)}>
 							Discard and leave
 						</AlertDialogAction>
 					</AlertDialogFooter>

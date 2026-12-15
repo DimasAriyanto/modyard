@@ -38,6 +38,8 @@ Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next
 4. **Colors come from theme tokens**: `bg-background`, `text-muted-foreground`, `text-destructive`, `border-border`, `bg-primary`
    and so on. No palette colors (`text-red-500`, `bg-green-600`), no hex values, no inline `style` for color. A status
    needs a new `StatusBadge` variant, not a color written in the screen. New colors go in `src/app/globals.css`.
+   Tokens for state: `destructive` (errors, delete), `success`, `warning`. ESLint rejects palette colors in `src/`, except in
+   `status-badge`, `badge`, `sonner`, printed documents (`invoice`, `receipt`) and brand buttons.
 5. **Icons** come from lucide-react, through `@/components/icon` when the icon name is stored in data.
 6. **Feedback** to the user is `toast` from `sonner` after a mutation, with a short title and one-line description.
 7. **Forms** use the shared form pieces in `@/components/ui` (`form`, `field`, the input components) with a Zod schema from

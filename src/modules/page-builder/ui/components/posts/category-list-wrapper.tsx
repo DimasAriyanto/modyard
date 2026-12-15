@@ -159,7 +159,7 @@ function CategoryForm({ editing, categories, onClose }: { editing: TEditing; cat
 						</div>
 						<Switch id="is_active" checked={values.is_active} onCheckedChange={(checked) => set('is_active', checked)} />
 					</div>
-					{error && <p className="text-sm text-red-500">{error}</p>}
+					{error && <p className="text-sm text-destructive">{error}</p>}
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
 						<Button type="submit" disabled={save.isPending}>
@@ -246,7 +246,7 @@ export function CategoryListWrapper() {
 														className={cn('inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-semibold uppercase', canManage && 'hover:bg-accent', !version && 'text-muted-foreground border-dashed')}
 													>
 														{locale}
-														{version ? <span className={cn('size-1.5 rounded-full', version.is_active ? 'bg-green-500' : 'bg-muted-foreground')} /> : <Plus className="size-3" />}
+														{version ? <span className={cn('size-1.5 rounded-full', version.is_active ? 'bg-success' : 'bg-muted-foreground')} /> : <Plus className="size-3" />}
 													</button>
 												);
 											})}

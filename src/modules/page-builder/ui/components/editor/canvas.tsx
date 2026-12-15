@@ -80,7 +80,7 @@ export function EditorCanvas({ viewport, document, editor, data, dragProps, publ
 			<div className="p-4 sm:p-6">
 				<div ref={measure}>
 					<div className="mx-auto mb-3 flex flex-wrap items-center gap-2" style={{ width: width * zoom }}>
-						<p className="flex items-center gap-1.5 text-xs text-amber-600">
+						<p className="flex items-center gap-1.5 text-xs text-warning">
 							<Info className="size-3.5 shrink-0" />
 							The canvas is a simulation. Preview shows the real page.
 						</p>

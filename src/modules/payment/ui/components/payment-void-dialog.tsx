@@ -59,7 +59,7 @@ function VoidForm({ payment, onClose }: { payment: TPayment; onClose: () => void
 			<div className="grid gap-2 py-4">
 				<Label htmlFor="reason">Reason</Label>
 				<Textarea id="reason" rows={2} value={reason} onChange={(e) => { setReason(e.target.value); setError(''); }} disabled={isLoading} />
-				{error && <p className="text-sm text-red-500">{error}</p>}
+				{error && <p className="text-sm text-destructive">{error}</p>}
 			</div>
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

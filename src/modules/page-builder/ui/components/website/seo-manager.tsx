@@ -156,7 +156,7 @@ function SeoForm({ entry, entries, onClose }: { entry: TSeoEntry | null; entries
 						<Label htmlFor="followable">Allow search engines to follow its links</Label>
 						<Switch id="followable" checked={values.followable} onCheckedChange={(checked) => set('followable', checked)} />
 					</div>
-					{error && <p className="text-sm text-red-500">{error}</p>}
+					{error && <p className="text-sm text-destructive">{error}</p>}
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
 						<Button type="submit" disabled={save.isPending}>
@@ -226,7 +226,7 @@ export function SeoManager() {
 												<Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setEditing(entry)} aria-label={`Edit ${entry.target_title}`}>
 													<Pencil className="size-4" />
 												</Button>
-												<Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-red-500" onClick={() => setDeleteTarget(entry)} aria-label={`Delete ${entry.target_title}`}>
+												<Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive" onClick={() => setDeleteTarget(entry)} aria-label={`Delete ${entry.target_title}`}>
 													<Trash2 className="size-4" />
 												</Button>
 											</div>

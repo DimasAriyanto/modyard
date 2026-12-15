@@ -151,7 +151,7 @@ function PaymentForm({
 					<Label htmlFor="note">Note</Label>
 					<Textarea id="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} disabled={isLoading} />
 				</div>
-				{error && <p className="text-sm text-red-500">{error}</p>}
+				{error && <p className="text-sm text-destructive">{error}</p>}
 			</div>
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

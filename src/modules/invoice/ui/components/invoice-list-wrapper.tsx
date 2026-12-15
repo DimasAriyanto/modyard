@@ -150,7 +150,7 @@ export function InvoiceListWrapper() {
 						<AlertDialogAction
 							onClick={(e) => { e.preventDefault(); handleConfirm(); }}
 							disabled={isPending}
-							className={confirmation?.destructive ? 'bg-red-600 hover:bg-red-700' : undefined}
+							className={confirmation?.destructive ? 'bg-destructive hover:bg-destructive/90' : undefined}
 						>
 							{isPending ? 'Processing...' : confirmation?.title}
 						</AlertDialogAction>

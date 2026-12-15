@@ -117,7 +117,7 @@ export function ItemsField<T extends Record<string, string>>({ noun, items, fiel
 						<Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={index === items.length - 1} onClick={() => move(index, 1)} aria-label={`Move ${noun} ${index + 1} down`}>
 							<ArrowDown className="size-4" />
 						</Button>
-						<Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-red-500" onClick={() => onChange(items.filter((_, i) => i !== index))} aria-label={`Remove ${noun} ${index + 1}`}>
+						<Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => onChange(items.filter((_, i) => i !== index))} aria-label={`Remove ${noun} ${index + 1}`}>
 							<Trash2 className="size-4" />
 						</Button>
 					</div>

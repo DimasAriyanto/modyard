@@ -147,7 +147,7 @@ export function ManageProductCategoriesDialog({ isOpen, onClose }: ManageProduct
 										<Button
 											variant="ghost"
 											size="sm"
-											className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+											className="h-8 w-8 p-0 text-destructive hover:text-destructive/80"
 											onClick={() => setDeleteTarget(category)}
 											title="Delete"
 										>
@@ -175,7 +175,7 @@ export function ManageProductCategoriesDialog({ isOpen, onClose }: ManageProduct
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={handleDeleteConfirm} disabled={deleteMutation.isPending} className="bg-red-600 hover:bg-red-700">
+						<AlertDialogAction onClick={handleDeleteConfirm} disabled={deleteMutation.isPending} className="bg-destructive hover:bg-destructive/90">
 							{deleteMutation.isPending ? 'Deleting...' : 'Delete'}
 						</AlertDialogAction>
 					</AlertDialogFooter>

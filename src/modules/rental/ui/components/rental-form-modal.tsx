@@ -47,7 +47,7 @@ export function RentalFormModal({ isOpen, onClose, rentalId, defaults }: RentalF
 				</DialogHeader>
 				{/* The dialog unmounts its content on close, so the form state resets by itself */}
 				{isLoading ? (
-					isError ? <p className="py-6 text-sm text-red-500">Failed to load the rental.</p> : <Skeleton className="h-48 w-full" />
+					isError ? <p className="py-6 text-sm text-destructive">Failed to load the rental.</p> : <Skeleton className="h-48 w-full" />
 				) : (
 					<RentalForm key={rentalId ?? 'new'} rental={rental ?? null} defaults={defaults} onClose={onClose} />
 				)}
@@ -198,7 +198,7 @@ function RentalForm({ rental, defaults, onClose }: { rental: TRental | null; def
 					<p className="text-sm">
 						{days} {days === 1 ? 'day' : 'days'} · Total <span className="font-semibold">{formatCurrency(total, { currency })}</span>
 						{free !== undefined && (
-							<span className={free >= (quantity ?? 0) ? 'text-muted-foreground' : 'text-red-600'}> · {free} available</span>
+							<span className={free >= (quantity ?? 0) ? 'text-muted-foreground' : 'text-destructive'}> · {free} available</span>
 						)}
 					</p>
 				)}
@@ -207,7 +207,7 @@ function RentalForm({ rental, defaults, onClose }: { rental: TRental | null; def
 					<Label htmlFor="notes">Notes</Label>
 					<Textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={isLoading} />
 				</div>
-				{error && <p className="text-sm text-red-500">{error}</p>}
+				{error && <p className="text-sm text-destructive">{error}</p>}
 			</div>
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

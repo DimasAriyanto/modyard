@@ -114,7 +114,7 @@ export function CustomerFormModal({ isOpen, onClose, customer }: CustomerFormMod
 							<Label htmlFor="is_active">Active</Label>
 							<Switch id="is_active" checked={values.is_active} onCheckedChange={(checked) => setField('is_active', checked)} disabled={isLoading} />
 						</div>
-						{error && <p className="text-sm text-red-500">{error}</p>}
+						{error && <p className="text-sm text-destructive">{error}</p>}
 					</div>
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

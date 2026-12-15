@@ -40,7 +40,7 @@ const KINDS = {
 	},
 } as const;
 
-const STATUS_DOT = { published: 'bg-green-500', draft: 'bg-amber-500', archived: 'bg-muted-foreground' };
+const STATUS_DOT = { published: 'bg-success', draft: 'bg-warning', archived: 'bg-muted-foreground' };
 
 type TEditing = { collection: TCollectionEntry | null; translation?: { source: TCollectionEntry; locale: TContentLocale } };
 

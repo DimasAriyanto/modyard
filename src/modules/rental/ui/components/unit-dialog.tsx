@@ -57,7 +57,7 @@ function UnitManager() {
 			{isLoading ? (
 				<Skeleton className="h-24 w-full" />
 			) : isError ? (
-				<p className="text-sm text-red-500">Failed to load units.</p>
+				<p className="text-sm text-destructive">Failed to load units.</p>
 			) : units.length === 0 ? (
 				<p className="text-sm text-muted-foreground">No units yet.</p>
 			) : (
@@ -77,7 +77,7 @@ function UnitManager() {
 								</Button>
 								<ConfirmDialog
 									trigger={
-										<Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-red-500 hover:text-red-700" aria-label={`Delete ${unit.name}`}>
+										<Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:text-destructive/80" aria-label={`Delete ${unit.name}`}>
 											<Trash2 className="size-4" />
 										</Button>
 									}
@@ -151,7 +151,7 @@ function UnitForm({ unit, onClose }: { unit: TUnit | null; onClose: () => void }
 				<Switch checked={isActive} onCheckedChange={setIsActive} disabled={isLoading} />
 				Active
 			</label>
-			{error && <p className="text-sm text-red-500">{error}</p>}
+			{error && <p className="text-sm text-destructive">{error}</p>}
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
 					Back

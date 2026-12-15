@@ -112,7 +112,7 @@ export function useRentalActions(onEdit: (rental: TRental) => void) {
 						variant="ghost"
 						size="sm"
 						onClick={() => run(action, rental)}
-						className={cn('h-8 w-8 p-0', destructive && 'text-red-500 hover:text-red-700')}
+						className={cn('h-8 w-8 p-0', destructive && 'text-destructive hover:text-destructive/80')}
 						title={label}
 						aria-label={label}
 					>
@@ -138,7 +138,7 @@ export function useRentalActions(onEdit: (rental: TRental) => void) {
 					<AlertDialogAction
 						onClick={(e) => { e.preventDefault(); handleConfirm(); }}
 						disabled={isPending}
-						className={confirm?.kind === 'cancel' ? 'bg-red-600 hover:bg-red-700' : undefined}
+						className={confirm?.kind === 'cancel' ? 'bg-destructive hover:bg-destructive/90' : undefined}
 					>
 						{isPending ? 'Processing...' : confirmation?.title}
 					</AlertDialogAction>

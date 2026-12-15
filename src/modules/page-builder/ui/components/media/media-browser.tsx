@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/libs/utils';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { TMediaAsset, TMediaFolder } from '@/modules/page-builder/contracts';
 import * as contentApi from '@/modules/page-builder/ui/apis/content.api';
 import { useAssets, useCan, useContentMutation, useFolders } from '@/modules/page-builder/ui/hooks/use-content';
@@ -210,9 +211,7 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 			{assetQuery.isLoading ? (
 				<Skeleton className="h-48 w-full" />
 			) : assets.length === 0 ? (
-				<p className="text-muted-foreground rounded-md border border-dashed py-12 text-center text-sm">
-					{search ? 'No file matches.' : 'No files here yet.'}
-				</p>
+				<EmptyState title={search ? 'No file matches.' : 'No files here yet.'} className="rounded-md border border-dashed" />
 			) : (
 				<ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
 					{assets.map((asset) => {
@@ -298,7 +297,7 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => deleting && remove.mutate(deleting, { onError: toastMutationError })}>
+						<AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleting && remove.mutate(deleting, { onError: toastMutationError })}>
 							Delete
 						</AlertDialogAction>
 					</AlertDialogFooter>

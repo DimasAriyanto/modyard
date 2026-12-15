@@ -39,7 +39,7 @@ export function InvoiceFormModal({ isOpen, onClose, invoiceId }: InvoiceFormModa
 				</DialogHeader>
 				{/* The dialog unmounts its content on close, so the form state resets by itself */}
 				{invoiceId && !invoice ? (
-					isError ? <p className="py-6 text-sm text-red-500">Failed to load the invoice.</p> : <Skeleton className="h-48 w-full" />
+					isError ? <p className="py-6 text-sm text-destructive">Failed to load the invoice.</p> : <Skeleton className="h-48 w-full" />
 				) : (
 					<InvoiceForm key={invoiceId ?? 'new'} invoice={invoice ?? null} onClose={onClose} />
 				)}
@@ -204,7 +204,7 @@ function InvoiceForm({ invoice, onClose }: { invoice: TInvoiceDetail | null; onC
 									type="button"
 									variant="ghost"
 									size="sm"
-									className="h-9 w-9 shrink-0 p-0 text-red-500 hover:text-red-700"
+									className="h-9 w-9 shrink-0 p-0 text-destructive hover:text-destructive/80"
 									onClick={() => setRows((current) => current.filter((candidate) => candidate.key !== row.key))}
 									disabled={isLoading || rows.length === 1}
 									aria-label={`Remove item ${index + 1}`}
@@ -261,7 +261,7 @@ function InvoiceForm({ invoice, onClose }: { invoice: TInvoiceDetail | null; onC
 					<dt>Tax</dt><dd className="text-right">{money(totals.tax_amount)}</dd>
 					<dt className="border-t pt-1 font-semibold">Total</dt><dd className="border-t pt-1 text-right font-semibold">{money(totals.total)}</dd>
 				</dl>
-				{error && <p className="text-sm text-red-500">{error}</p>}
+				{error && <p className="text-sm text-destructive">{error}</p>}
 			</div>
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

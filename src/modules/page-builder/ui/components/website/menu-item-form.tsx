@@ -128,7 +128,7 @@ export function MenuItemForm({ item, isNew, locale, isTopLevel, onSave, onClose 
 						<Label htmlFor="visible">Visible</Label>
 						<Switch id="visible" checked={values.visible} onCheckedChange={(checked) => set('visible', checked)} />
 					</div>
-					{error && <p className="text-sm text-red-500">{error}</p>}
+					{error && <p className="text-sm text-destructive">{error}</p>}
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
 						<Button type="submit">{isNew ? 'Add' : 'Apply'}</Button>

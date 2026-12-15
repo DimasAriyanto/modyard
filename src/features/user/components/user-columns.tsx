@@ -93,7 +93,7 @@ export const createUserColumns = ({ onEdit, onDelete, page, limit }: UserColumns
 						variant="ghost"
 						size="sm"
 						onClick={() => onDelete(user.id)}
-						className="text-red-500 hover:text-red-700 h-8 w-8 p-0"
+						className="text-destructive hover:text-destructive/80 h-8 w-8 p-0"
 						title="Delete User"
 					>
 						<Trash2 className="w-4 h-4" />

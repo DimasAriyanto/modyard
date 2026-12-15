@@ -17,7 +17,7 @@ export function PagePreview() {
 
 	return (
 		<>
-			<p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">Preview of the saved draft of &quot;{data.data.title}&quot;. Visitors do not see this.</p>
+			<p className="bg-warning/10 text-warning px-4 py-2 text-center text-sm">Preview of the saved draft of &quot;{data.data.title}&quot;. Visitors do not see this.</p>
 			<PageRenderer document={data.data.document} data={blocks} />
 		</>
 	);

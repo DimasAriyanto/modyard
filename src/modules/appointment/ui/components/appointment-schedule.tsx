@@ -43,7 +43,7 @@ export function AppointmentSchedule({ date, onDateChange, renderActions, onBook 
 			{isLoading ? (
 				<Skeleton className="h-48 w-full" />
 			) : isError || !schedule ? (
-				<p className="text-sm text-red-500">Failed to load the schedule.</p>
+				<p className="text-sm text-destructive">Failed to load the schedule.</p>
 			) : schedule.resources.length === 0 ? (
 				<p className="text-sm text-muted-foreground">No resources yet. Add one to start booking.</p>
 			) : (

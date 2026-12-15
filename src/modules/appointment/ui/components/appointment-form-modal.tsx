@@ -50,7 +50,7 @@ export function AppointmentFormModal({ isOpen, onClose, appointmentId, defaults 
 				</DialogHeader>
 				{/* The dialog unmounts its content on close, so the form state resets by itself */}
 				{appointmentId && !appointment ? (
-					isError ? <p className="py-6 text-sm text-red-500">Failed to load the appointment.</p> : <Skeleton className="h-48 w-full" />
+					isError ? <p className="py-6 text-sm text-destructive">Failed to load the appointment.</p> : <Skeleton className="h-48 w-full" />
 				) : (
 					<AppointmentForm key={appointmentId ?? 'new'} appointment={appointment ?? null} defaults={defaults} onClose={onClose} />
 				)}
@@ -216,7 +216,7 @@ function AppointmentForm({
 					<Label htmlFor="notes">Notes</Label>
 					<Textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={isLoading} />
 				</div>
-				{error && <p className="text-sm text-red-500">{error}</p>}
+				{error && <p className="text-sm text-destructive">{error}</p>}
 			</div>
 			<DialogFooter>
 				<Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>

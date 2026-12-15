@@ -50,7 +50,7 @@ export function DeleteDialog({ title, target, description, busy, onClose, onConf
 					<AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
 					<AlertDialogAction
 						disabled={busy}
-						className="bg-red-600 hover:bg-red-700"
+						className="bg-destructive hover:bg-destructive/90"
 						onClick={(event) => {
 							// Stays open until the request has finished
 							event.preventDefault();

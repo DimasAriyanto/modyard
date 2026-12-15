@@ -42,7 +42,7 @@ export function RentalAvailability({ from, onFromChange, onBook }: RentalAvailab
 			{isLoading ? (
 				<Skeleton className="h-48 w-full" />
 			) : isError || !grid ? (
-				<p className="text-sm text-red-500">Failed to load availability.</p>
+				<p className="text-sm text-destructive">Failed to load availability.</p>
 			) : grid.units.length === 0 ? (
 				<p className="text-sm text-muted-foreground">No units yet. Add one to start booking.</p>
 			) : (
@@ -71,10 +71,10 @@ export function RentalAvailability({ from, onFromChange, onBook }: RentalAvailab
 										const tone = cn(
 											'h-9 w-full min-w-9 rounded-md text-sm tabular-nums',
 											free <= 0
-												? 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300'
+												? 'bg-destructive/10 text-destructive'
 												: free < unit.quantity
-													? 'bg-yellow-50 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300'
-													: 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300',
+													? 'bg-warning/10 text-warning'
+													: 'bg-success/10 text-success',
 										);
 										return (
 											<TableCell key={date} className="p-1 text-center">

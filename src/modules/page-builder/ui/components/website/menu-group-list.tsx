@@ -99,7 +99,7 @@ function GroupForm({ group, onClose }: { group: TMenuGroup | null; onClose: () =
 						<Label htmlFor="is_active">Shown on the website</Label>
 						<Switch id="is_active" checked={values.is_active} onCheckedChange={(checked) => set('is_active', checked)} />
 					</div>
-					{error && <p className="text-sm text-red-500">{error}</p>}
+					{error && <p className="text-sm text-destructive">{error}</p>}
 					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
 						<Button type="submit" disabled={save.isPending}>
@@ -174,7 +174,7 @@ export function MenuGroupList() {
 											versions={versions}
 											canManage={canManage}
 											busy={translate.isPending}
-											dot={(version) => (version.is_active ? 'bg-green-500' : 'bg-muted-foreground')}
+											dot={(version) => (version.is_active ? 'bg-success' : 'bg-muted-foreground')}
 											describe={(version) => `${version.is_active ? 'shown' : 'hidden'}: ${version.title}`}
 											onOpen={(version) => router.push(`/gundala-admin/d/menu-builder?group=${version.id}`)}
 											onCreate={(locale) =>

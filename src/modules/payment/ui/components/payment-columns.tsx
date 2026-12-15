@@ -89,7 +89,7 @@ export const createPaymentColumns = ({ onReceipt, onVoid, canManage, page, limit
 					<Button
 						variant="ghost"
 						size="sm"
-						className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+						className="h-8 w-8 p-0 text-destructive hover:text-destructive/80"
 						onClick={() => onVoid(row.original)}
 						title="Void"
 						aria-label="Void"
