@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'r
 
 /** A full-screen tool such as a content editor: sidebar kept to icons, no page header or padding */
 export type TWorkspace = {
-	/** Takes the place of "Admin Portal" at the top of the sidebar */
+	/** Takes the place of "All apps" at the top of the sidebar */
 	back: { label: string; onClick: () => void };
 };
 

@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import type { ComponentType, ReactNode } from 'react';
+import type { TAppKey } from '@/constants/apps';
 import type { TMenuPermissionKey } from '@/constants/permissions';
 import type { TTransaction } from '@/server/events';
 
@@ -8,11 +9,8 @@ import type { TTransaction } from '@/server/events';
 export type TModuleMenuItem = {
 	/** Sidebar group label. Joins an existing group with the same label, otherwise creates one */
 	group: string;
-	/**
-	 * Puts the entry in a sidebar of its own, opened from a single link in the main one.
-	 * `website` holds everything about the public site
-	 */
-	area?: 'website';
+	/** The app (tile on the launcher) the entry belongs to, see `src/constants/apps.ts` */
+	area: TAppKey;
 	title: string;
 	url: string;
 	icon: LucideIcon;
@@ -24,6 +22,8 @@ export type TModuleMenuItem = {
 /** A dashboard block contributed by a module (see `src/modules/<name>/widgets.ts`) */
 export type TModuleWidget = {
 	id: string;
+	/** The app whose dashboard shows the block */
+	area: TAppKey;
 	/** `stat` sits in the row of number cards, `panel` takes the full width below it */
 	size: 'stat' | 'panel';
 	/** Lower comes first, across all modules */

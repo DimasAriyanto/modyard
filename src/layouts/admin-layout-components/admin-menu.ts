@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation"
 import {
   ChartLine,
-  Globe,
   History,
   Languages,
   LayoutDashboard,
@@ -16,56 +15,28 @@ import {
 
 import type { NavItem } from "@/layouts/admin-layout-components/nav-main"
 import { useAuthContext } from "@/contexts/auth-context"
+import { APPS, APP_KEYS, appDashboardUrl, type TAppKey } from "@/constants/apps"
 import type { TMenuPermissionKey } from "@/constants/permissions"
 import { MODULE_MENU } from "@/modules/_generated/menu"
+import { MODULE_WIDGETS } from "@/modules/_generated/widgets"
 
-/** A part of the admin with a sidebar of its own, entered through one link in the main sidebar */
-type MenuArea = "website"
+/** The launcher, where the user picks an app */
+export const LAUNCHER_URL = "/gundala-admin/d"
 
 type MenuGroup = {
   label: string
-  area?: MenuArea
+  area: TAppKey
   items: (NavItem & { permission: TMenuPermissionKey; replaces?: string })[]
-}
-
-/** `group` is the heading above the area's link in the main sidebar, `heading` names it in breadcrumbs */
-const AREAS: Record<MenuArea, { group: string; title: string; heading: string; icon: typeof Globe }> = {
-  website: { group: "Content", title: "Website", heading: "Website & Content", icon: Globe },
 }
 
 const coreMenuGroups: MenuGroup[] = [
   {
-    label: "Menu",
-    items: [
-      {
-        title: "Dashboard",
-        url: "/gundala-admin/d",
-        icon: LayoutDashboard,
-        permission: "menu.dashboard.view",
-      },
-    ],
-  },
-  {
     label: "User Management",
+    area: "settings",
     items: [
-      {
-        title: "User",
-        url: "/gundala-admin/d/user",
-        icon: Users,
-        permission: "menu.user.view",
-      },
-      {
-        title: "Role",
-        url: "/gundala-admin/d/role",
-        icon: Shield,
-        permission: "menu.role.view",
-      },
-      {
-        title: "Audit log",
-        url: "/gundala-admin/d/audit",
-        icon: History,
-        permission: "menu.audit.view",
-      },
+      { title: "User", url: "/gundala-admin/d/user", icon: Users, permission: "menu.user.view" },
+      { title: "Role", url: "/gundala-admin/d/role", icon: Shield, permission: "menu.role.view" },
+      { title: "Audit log", url: "/gundala-admin/d/audit", icon: History, permission: "menu.audit.view" },
     ],
   },
   {
@@ -79,35 +50,29 @@ const coreMenuGroups: MenuGroup[] = [
     ],
   },
   {
-    label: "Settings",
-    items: [
-      {
-        title: "Settings",
-        url: "/gundala-admin/d/settings",
-        icon: Settings,
-        permission: "menu.settings.view",
-      },
-    ],
+    label: "Application",
+    area: "settings",
+    items: [{ title: "Settings", url: "/gundala-admin/d/settings", icon: Settings, permission: "menu.settings.view" }],
   },
 ]
 
-// Merges the entries of installed modules into the core menu. New groups go above the core's
-// website and application settings.
+// Merges the entries of installed modules into the core menu. Inside an app, modules come before the
+// core entries of the same group, and new groups go above the core's trailing ones.
 function withModuleMenu(groups: MenuGroup[]): MenuGroup[] {
   const result = groups.map((group) => ({ ...group, items: [...group.items] }))
-
-  // Inside an area, modules come before the core entries they are taking over from
   const added = new Map<MenuGroup, number>()
 
   for (const { group: label, area, ...item } of MODULE_MENU) {
     let group = result.find((candidate) => candidate.label === label && candidate.area === area)
     if (!group) {
       group = { label, area, items: [] }
-      const settingsIndex = result.findIndex((candidate) => ["Website settings", "Settings"].includes(candidate.label))
-      result.splice(settingsIndex === -1 ? result.length : settingsIndex, 0, group)
+      const trailing = result.findIndex(
+        (candidate) => candidate.area === area && ["Website settings", "Application"].includes(candidate.label),
+      )
+      result.splice(trailing === -1 ? result.length : trailing, 0, group)
     }
     const position = added.get(group) ?? 0
-    group.items.splice(area ? position : group.items.length, 0, item)
+    group.items.splice(position, 0, item)
     added.set(group, position + 1)
   }
 
@@ -118,43 +83,60 @@ const menuGroups = withModuleMenu(coreMenuGroups)
 
 const matches = (pathname: string, url: string) => pathname === url || pathname.startsWith(`${url}/`)
 
-/** The main sidebar: everything outside an area, plus one link per area where the area's group would be */
-function mainMenu(groups: MenuGroup[]): MenuGroup[] {
-  const entered = new Set<MenuArea>()
+/** Apps that show a dashboard of their own: the ones whose modules contribute widgets, and Settings */
+const hasDashboardContent = (app: TAppKey, can: (key: TMenuPermissionKey) => boolean) =>
+  app === "settings" || MODULE_WIDGETS.some((widget) => widget.area === app && can(widget.permission))
 
-  return groups.flatMap((group) => {
-    const { area } = group
-    if (!area) return [group]
-    if (entered.has(area)) return []
-    entered.add(area)
-
-    // Opens on the first page of the area this user may see
-    const first = group.items[0]
-    const { group: label, title, icon } = AREAS[area]
-    return [{ label, items: [{ title, icon, url: first.url, permission: first.permission }] }]
-  })
+function useCan() {
+  const { role, permissions } = useAuthContext()
+  return (key: TMenuPermissionKey) => role === "admin" || (permissions ?? []).includes(key)
 }
 
-/** What the signed-in user's sidebar and breadcrumbs show on the current page */
-export function useAdminMenu() {
-  const pathname = usePathname()
-  const { role, permissions } = useAuthContext()
-  const can = (key: TMenuPermissionKey) => role === "admin" || (permissions ?? []).includes(key)
+/** The sidebar groups of every app the signed-in user may open, with a Dashboard link first where there is one */
+function useAppMenus() {
+  const can = useCan()
 
-  const replaced = new Set(menuGroups.flatMap((group) => group.items).filter((item) => can(item.permission)).map((item) => item.replaces))
+  const replaced = new Set(
+    menuGroups.flatMap((group) => group.items).filter((item) => can(item.permission)).map((item) => item.replaces),
+  )
 
   const visibleGroups = menuGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => can(item.permission) && !replaced.has(item.url)) }))
     .filter((group) => group.items.length > 0)
 
-  const current = visibleGroups
-    .flatMap((group) => group.items.map((item) => ({ ...item, area: group.area })))
-    .find((item) => item.area && matches(pathname, item.url))
+  return APP_KEYS.flatMap((key) => {
+    const groups = visibleGroups.filter((group) => group.area === key)
+    if (groups.length === 0) return []
 
-  if (!current?.area) return { area: null, groups: mainMenu(visibleGroups) }
+    if (hasDashboardContent(key, can)) {
+      groups.unshift({
+        label: "Overview",
+        area: key,
+        items: [
+          { title: "Dashboard", url: appDashboardUrl(key), icon: LayoutDashboard, permission: groups[0].items[0].permission },
+        ],
+      })
+    }
+    return [{ key, ...APPS[key], groups, home: groups[0].items[0].url }]
+  })
+}
 
-  const groups = visibleGroups.filter((group) => group.area === current.area)
-  const { heading } = AREAS[current.area]
+/** The tiles of the launcher: every app the signed-in user may open */
+export function useApps() {
+  return useAppMenus().map(({ key, title, description, icon, home }) => ({ key, title, description, icon, href: home }))
+}
 
-  return { area: { name: current.area, heading, home: groups[0].items[0].url, current }, groups }
+/** What the signed-in user's sidebar and header show on the current page. `area` is null outside an app */
+export function useAdminMenu() {
+  const pathname = usePathname()
+  const apps = useAppMenus()
+
+  for (const app of apps) {
+    const current = app.groups.flatMap((group) => group.items).find((item) => matches(pathname, item.url))
+    if (current) {
+      return { area: { name: app.key, heading: app.title, home: app.home, current }, groups: app.groups }
+    }
+  }
+
+  return { area: null, groups: [] }
 }
