@@ -1,7 +1,7 @@
-# Next.js + Hono + Postgres template
+# Modyard
 
-A starting point that speeds up new projects: authentication, an admin panel, a public website and a set of installable
-modules, ready to install, adjust and ship. Take the modules a project needs and leave the rest.
+A yard of installable modules for Next.js, Hono and Postgres. Authentication, an admin panel, a public website and
+business modules come ready to install, adjust and ship: take the modules a project needs and leave the rest.
 
 ## Stack
 

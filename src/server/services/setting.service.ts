@@ -30,7 +30,7 @@ function normalizeBusinessHours(rows: TBusinessHour[]): TBusinessHour[] {
 }
 
 const DEFAULTS: TSetting = {
-	app_name: process.env.APP_NAME || 'My App',
+	app_name: process.env.APP_NAME || 'Modyard',
 	description: null,
 	logo_url: null,
 	contact_email: null,
