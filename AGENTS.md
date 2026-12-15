@@ -7,3 +7,70 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Project rules
+
+Everything below is written by hand and kept outside the `next dev` block above. These rules apply to every project
+cloned from this template. Follow them for new code, and when you touch old code that breaks them, fix it in passing.
+
+## Stack and layout
+
+Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next-intl, shadcn/ui on Tailwind.
+
+| Where | What lives there |
+|---|---|
+| `src/components/ui` | shadcn primitives and small shared pieces (`EmptyState`, `StatusBadge`, `ConfirmDialog`, inputs) |
+| `src/components` | shared building blocks: `PageHeader`, `StatCard`, `data-table/`, `invoice/`, `receipt/` |
+| `src/features/<name>` | core features: `apis/`, `hooks/`, `components/` |
+| `src/modules/<name>` | installable modules, see `src/modules/README.md` |
+| `src/contracts` | Zod schemas and types shared by server and UI |
+| `src/server` | API, repositories, services, database. Never import it from UI code |
+
+## UI rules
+
+1. **Look in `src/components` first.** Before writing markup, check whether a shared component already does the job.
+   A pattern needed by two or more features or modules becomes a shared component there, not a copy.
+2. **Use shadcn primitives, not raw HTML.** `Button`, `Input`, `Select`, `Textarea`, `Label`, `Table`, `Card`, `Dialog`,
+   `Tabs` and the rest come from `@/components/ui`. Raw `<button>`, `<input>` or `<table>` are only for canvases and editors
+   that need them. Add missing primitives with `npx shadcn add <name>` (config in `components.json`).
+3. **Use the shared screen parts.** Every admin screen starts with `PageHeader`. Lists use `DataTable`, dashboards use
+   `StatCard`, empty lists use `EmptyState`, status labels use `StatusBadge`, destructive actions ask through `ConfirmDialog`.
+4. **Colors come from theme tokens**: `bg-background`, `text-muted-foreground`, `text-destructive`, `border-border`, `bg-primary`
+   and so on. No palette colors (`text-red-500`, `bg-green-600`), no hex values, no inline `style` for color. A status
+   needs a new `StatusBadge` variant, not a color written in the screen. New colors go in `src/app/globals.css`.
+5. **Icons** come from lucide-react, through `@/components/icon` when the icon name is stored in data.
+6. **Feedback** to the user is `toast` from `sonner` after a mutation, with a short title and one-line description.
+7. **Forms** use the shared form pieces in `@/components/ui` (`form`, `field`, the input components) with a Zod schema from
+   `src/contracts`. Do not hand-roll validation messages.
+
+## Copy and language
+
+- Everything written into the project is **English**: UI text, descriptions, docs, comments, seed and demo content,
+  commit messages. Indonesian is not used for copy.
+- Text on the public website comes from per-language content fields or `messages/*.json`, never hard-coded in one language.
+- Do not reuse an Indonesian string just because it was already there. Rewrite it in English when you touch it.
+
+## Architecture rules
+
+- UI code (`src/app`, `src/features/*/components`, `ui/` of a module) never imports `@/server`. Go through the feature's
+  `apis/` and `hooks/`, even in server components such as `layout.tsx`.
+- A module may use another module only through its `contracts.ts`, `server/public.ts` and `ui/public.ts`. ESLint enforces it.
+- Modules react to each other with events (`src/server/events.ts`), not by importing internals.
+- A new module starts from `npm run module:new <name>`. Install or remove one with `module:add` / `module:remove`; set up a
+  kind of business with `preset:apply`. Never edit `src/modules/_generated`; run `npm run module:sync`.
+- Every change that moves existing data is a module version bump with `upgrades/<n>.ts`, run by `npm run db:upgrade`.
+  Never drop a column in the same version that moves its data.
+- Permissions are defined in the module's `permissions.ts` and `menu.ts`, then inserted with `npm run db:sync-permissions`.
+
+## Workflow
+
+- **Check which database `.env` points to before running any database script.** `DB_PROVIDER` is `local`, `supabase` or
+  `neon` (see `.env.example`). When it is anything but `local`, it is a real hosted database: never run `db:migrate`,
+  `db:seed`, `db:upgrade`, `db:sync-permissions` or any script that writes to it without the user's explicit approval.
+  Develop and test against a local database (`DB_PROVIDER=local`, or a throwaway one such as the one `npm test` creates).
+- Schema change: edit the Drizzle schema, `npm run db:generate`, read the SQL, then `npm run db:migrate`. A generated
+  `DROP TABLE` deletes data; stop and ask.
+- Before saying a task is done: `npx tsc --noEmit`, `npx eslint .` with no errors, and `npm test`. Run the screen in a
+  browser when the change is visual.
+- Work on a branch per step. Commit and merge only when asked, and never push.
+- Tests live in `tests/` and in each module's `tests/`. New behaviour on the server comes with a test.
