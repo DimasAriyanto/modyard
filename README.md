@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js + Hono + Postgres template
 
-## Getting Started
+A starting point that speeds up new projects: authentication, an admin panel, a public website and a set of installable
+modules, ready to install, adjust and ship. Take the modules a project needs and leave the rest.
 
-First, run the development server:
+## Stack
+
+Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next-intl, shadcn/ui on Tailwind.
+
+## Modules
+
+Each module is a self-contained folder (table, API, screens, permissions, menu, tests, demo data). Installed modules live in
+`src/modules/`, the others wait in `module-store/`.
+
+| Module | What it gives you |
+|---|---|
+| `company` | Companies and branches, per-company access, document number formats |
+| `contact` | Customers and suppliers |
+| `product` | Products and services with categories and units |
+| `tax`, `uom` | Tax rates, units of measure and conversions |
+| `invoice`, `payment` | Invoices with automatic totals, payments and receipts |
+| `rental`, `appointment` | Rentals and scheduled services |
+| `page-builder` | Public website pages |
+
+Core features (users, roles and permissions, settings, audit log) are always there. Presets in `presets/` install the modules
+a kind of business needs, for example `npm run preset:apply rental`.
+
+## Getting started
 
 ```bash
+cp .env.example .env          # then fill in the database and the secrets
+npm run secret:generate       # generates the secrets for .env
+npm install
+npm run db:migrate
+npm run db:seed               # base data and the first admin user
+npm run db:seed:demo          # optional demo data, local databases only
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Run `npm test` to check everything; it starts its own throwaway Postgres.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Documentation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [`src/modules/README.md`](src/modules/README.md): the module system, its commands and rules.
+- [`docs/architecture.md`](docs/architecture.md): how companies, numbering, audit, taxes and units work.
+- [`docs/recipes.md`](docs/recipes.md): step-by-step guides and known pitfalls.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): code structure and conventions.
+- [`AGENTS.md`](AGENTS.md): rules for AI coding assistants.

@@ -1,0 +1,94 @@
+# Shared building blocks
+
+How the pieces that several modules rely on work. For the module system itself (commands, versions, rules) read
+`src/modules/README.md`; for step-by-step tasks read `docs/recipes.md`.
+
+## Principles
+
+1. **Installed modules are not edited per project.** A project's own needs go into extra modules.
+2. **One company by default.** The company and branch pickers stay hidden until a second company exists.
+3. **Shared pieces live in the core**, because transactional modules depend on them.
+4. **Existing data is never lost.** A change that moves data ships with an upgrade script.
+
+## Modules
+
+- `module:new <name>` scaffolds a working CRUD module with tests.
+- A module used by another module exposes `server/public.ts` (and `ui/public.ts` for screens). Besides those, only
+  `contracts.ts` may be imported, and `server/schema.ts` between schemas for foreign keys. ESLint enforces it.
+- Modules react to each other with events (`src/server/events.ts`), inside the same transaction (see
+  `invoice/server/settlement.ts`).
+- `version` in `module.json` and scripts in `upgrades/` are tracked in `module_versions` and run by `npm run db:upgrade`.
+- Schema migrations are generated per project with `npm run db:generate`.
+
+## Companies and branches
+
+A branch is a company that has a parent, so one mechanism serves both.
+
+| Table | Main content |
+|---|---|
+| `companies` | `parent_id` (empty for a company), code, name, legal name, legal form, tax number, tax-registered flag, address, logo, currency, timezone, number formats, active |
+| `user_companies` | The companies each user may work in, with one default |
+
+- The first company (`HQ`) is created from Settings by migration `0026`.
+- A branch inherits currency, tax number and tax-registered flag from its parent unless it sets its own.
+- Access to a company does not give access to its branches; each is granted on its own.
+- The user picks the company in the header (several at once are allowed; the first is the main one). The choice is kept in the `company` cookie for the web and the `x-company` header for apps, and is always checked against the user's access. Admins may use every active company; with a single company everyone uses it.
+- Roles can be limited to a company: `user_role_links.company_id` (empty = all companies). Permissions are computed for the main company of the request. A role flagged `is_admin` only applies when granted for all companies. The column uses `UNIQUE NULLS NOT DISTINCT`, so Postgres 15 or newer is required.
+
+Data and companies:
+
+| Kind of data | `company_id` |
+|---|---|
+| Documents (invoice, payment, rental, appointment) | Required. A payment follows the company of its invoice |
+| Master data (contact, product, tax, rental unit, appointment resource) | Optional: empty means shared, filled means owned by that company. New records are shared by default |
+
+- A new document goes to the main company of the request, and may only use master data of its own company or shared data.
+- Every list and search filters through the shared `companyScope`. Each module has a test that company A's data is invisible to company B's users.
+- Master data forms show an "Only for ..." switch when the user has two or more companies.
+
+## Business presets
+
+A preset in `presets/` lists the modules a kind of business needs; it is only used when setting a project up.
+
+```
+npm run preset:apply rental
+npm run preset:apply scheduled-service -- --only   # also removes the other modules
+```
+
+Available: `rental` (company, contact, tax, uom, product, invoice, payment, rental) and `scheduled-service` (the same with
+`appointment`). After setup no code branches on the kind of business; different behaviour is a separate module.
+
+## Document numbering
+
+- One table, `document_sequences` (company, document type, period, last number). A branch counts on its own.
+- Formats are stored per company in `companies.number_formats` (empty inherits the parent, then the default
+  `INV-{YYYY}-{0000}` / `RCP-{YYYY}-{0000}`). Tokens: `{KODE}` (company code), `{YYYY}`, `{YY}`, `{MM}`, and one counter such as `{0000}`.
+- The counter restarts every month when the format has `{MM}`, every year when it has a year, and never when it has neither.
+- Numbers are unique per company (`UNIQUE(company_id, number)`), so two companies whose format lacks `{KODE}` can share a number. Include `{KODE}` when numbers appear side by side.
+- A number is given when the document is issued, inside the same transaction (`nextDocumentNumber`).
+- The old `invoice_sequences` and `payment_sequences` tables remain until a later version drops them.
+
+## Audit log
+
+- Table `audit_logs`: id, `company_id`, `entity`, `entity_id`, `action`, `changes` (JSON), `actor_id`, `created_at`. Indexes on `(entity, entity_id, created_at)` and `(company_id, created_at)`.
+- `recordAudit` (`src/server/audit.ts`) is called from repositories, inside the transaction of the change. An update that changes nothing writes nothing; only changed fields are stored as `{from, to}`. `updated_at`, `updated_by` and fields named password, token, secret or otp are never stored; text over 500 characters is cut.
+- Audited: invoices, payments, contacts, products, companies and company access (action `access`), taxes, units. Product categories, rental units and appointment resources are not.
+- Screen: Audit log (`/gundala-admin/d/audit`, permission `menu.audit.view`) with filters for entity, date and keyword, and the `AuditTrail` History button (`@/features/audit`) on invoice, payment, contact, product and company lists. API: `GET /audit-logs`, `GET /audit-logs/entities`, read only. It shows the active company's logs plus shared (company-less) ones; without a start date only the last 30 days.
+- `npm run db:audit-prune -- --months N [--entity x] [--export file.jsonl] [--dry-run]` deletes older logs and does nothing without `--months`.
+- Partitioning by month is postponed until the table is really large; the table is designed to allow it.
+
+## Taxes and units
+
+- `taxes`: name, rate (0 to 100), optional company, one default per company, active flag.
+- `uoms`: unique name, optional base unit with a factor (1 dozen = 12 pieces); conversions go one level only.
+- An invoice stores `tax_id` and keeps `tax_rate` as a snapshot, so changing or deleting a tax never changes an existing invoice. The invoice API still accepts a plain `tax_rate` when there is no `tax_id`.
+- A product stores `unit_id` and keeps the unit name in `unit`. Product upgrade 2 creates units from the existing `unit` text and links them, so run `db:migrate` then `db:upgrade`.
+
+## Shared data
+
+| Data | Notes |
+|---|---|
+| Contacts | Module `contact`, with `is_customer` and `is_supplier` flags. Invoices, rentals and appointments point to a customer with `customer_id`; purchase documents will use `supplier_id` |
+| Multiple currencies | Postponed until a project needs them |
+
+Several addresses per contact and contact persons under a company are postponed.
