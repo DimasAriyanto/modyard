@@ -1,0 +1,28 @@
+{
+  "name": "create-modyard",
+  "version": "0.1.0",
+  "description": "Create a new project from Modyard: a yard of installable modules for Next.js, Hono and Postgres",
+  "type": "module",
+  "bin": {
+    "create-modyard": "bin/index.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "modyard",
+    "template",
+    "nextjs",
+    "hono",
+    "postgres",
+    "create"
+  ],
+  "license": "MIT"
+}
