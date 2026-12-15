@@ -523,17 +523,76 @@ function list() {
 	print('Available (module-store)', STORE_DIR);
 }
 
+const PRESETS_DIR = path.join(ROOT, 'presets');
+
+type TPreset = { name: string; description: string; modules: string[] };
+
+function readPresets(): TPreset[] {
+	if (!fs.existsSync(PRESETS_DIR)) return [];
+	return fs
+		.readdirSync(PRESETS_DIR)
+		.filter((file) => file.endsWith('.json'))
+		.sort()
+		.map((file) => {
+			const preset = JSON.parse(fs.readFileSync(path.join(PRESETS_DIR, file), 'utf8')) as Partial<TPreset>;
+			if (preset.name !== file.replace(/\.json$/, '')) fail(`presets/${file}: "name" must match the file name`);
+			if (!Array.isArray(preset.modules) || preset.modules.length === 0) fail(`presets/${file}: "modules" must list at least one module`);
+			return { name: preset.name, description: preset.description ?? '', modules: preset.modules };
+		});
+}
+
+/**
+ * Sets up the modules a kind of business needs. Additive by default; with --only it also
+ * removes every other module (which drops their tables on the next db:generate).
+ */
+function applyPreset(args: string[]) {
+	const only = args.includes('--only');
+	const [name] = args.filter((arg) => !arg.startsWith('--'));
+	const presets = readPresets();
+	const preset = presets.find((item) => item.name === name);
+	if (!preset) fail(`unknown preset "${name ?? ''}". Available: ${presets.map((item) => item.name).join(', ') || '-'}`);
+
+	const installed = listFolders(MODULES_DIR);
+	const available = listFolders(STORE_DIR);
+
+	// The preset's modules plus everything they depend on
+	const wanted = new Set<string>();
+	const collect = (module: string) => {
+		if (wanted.has(module)) return;
+		const root = installed.includes(module) ? MODULES_DIR : available.includes(module) ? STORE_DIR : null;
+		if (!root) fail(`preset "${preset.name}" needs module "${module}", which is neither installed nor in module-store/`);
+		wanted.add(module);
+		for (const dependency of readConfig(root, module).dependsOn ?? []) collect(dependency);
+	};
+	preset.modules.forEach(collect);
+
+	const extra = installed.filter((module) => !wanted.has(module));
+	if (extra.length && !only) console.log(`Kept as they are (not part of the preset): ${extra.join(', ')}. Use --only to remove them.`);
+
+	if (only && extra.length) remove(extra);
+	const missing = [...wanted].filter((module) => !installed.includes(module));
+	if (missing.length) add(missing);
+	if (!missing.length && !(only && extra.length)) console.log(`Preset "${preset.name}" is already applied`);
+}
+
+function listPresets() {
+	console.log('Presets (presets/):');
+	for (const preset of readPresets()) console.log(`  ${preset.name.padEnd(20)}${preset.description}\n  ${''.padEnd(20)}modules: ${preset.modules.join(', ')}`);
+}
+
 function main() {
 	const [command, ...names] = process.argv.slice(2);
 
 	if (command === 'new') return create(names);
 	if (command === 'sync') return sync();
 	if (command === 'list') return list();
+	if (command === 'preset-list') return listPresets();
+	if (command === 'preset-apply') return applyPreset(names);
 	if ((command === 'add' || command === 'remove') && names.length > 0) {
 		return command === 'add' ? add(names) : remove(names);
 	}
 
-	fail('usage: modules.ts <new <name> | sync | list | add <name...> | remove <name...>>');
+	fail('usage: modules.ts <new <name> | sync | list | add <name...> | remove <name...> | preset-list | preset-apply <name> [--only]>');
 }
 
 try {

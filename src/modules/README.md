@@ -10,6 +10,8 @@ Each folder here is one installed module. Uninstalled modules wait in `module-st
 | `npm run module:list` | Show installed and available modules |
 | `npm run module:add <name>` | Move a module and its dependencies from the store, then sync |
 | `npm run module:remove <name>` | Move a module back to the store, then sync |
+| `npm run preset:list` | Show the business presets in `presets/` |
+| `npm run preset:apply <name>` | Add the modules a kind of business needs (and their dependencies); the others stay. `-- --only` also removes every other module |
 | `npm run module:sync` | Regenerate `_generated/` and module pages after editing a `module.json` |
 | `npm run db:upgrade` | Run the data upgrades of modules that have a newer version than the database |
 | `npm run db:sync-permissions` | Insert missing permission keys into the database |
@@ -18,6 +20,9 @@ Each folder here is one installed module. Uninstalled modules wait in `module-st
 
 A new module manages records with a name, a description and an active flag. Change the fields in `server/schema.ts`,
 `contracts.ts`, the service and the form. The files it starts from are in `scripts/module-template/`.
+
+`preset:apply` is `module:add` (and, with `--only`, `module:remove`) driven by a file in `presets/<name>.json`
+(`name`, `description`, `modules`). Use it when setting up a project, then follow the same next steps.
 
 After `module:add`: `db:generate`, review the SQL, `db:migrate`, `db:upgrade`, `db:sync-permissions`.
 After `module:remove`: `db:generate` produces `DROP TABLE` statements, which delete data. Review before migrating.

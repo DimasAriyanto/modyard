@@ -1,0 +1,5 @@
+{
+	"name": "scheduled-service",
+	"description": "Scheduled services: clinic, salon, workshop, consultancy (appointments, invoices, payments)",
+	"modules": ["customer", "product", "invoice", "payment", "appointment"]
+}

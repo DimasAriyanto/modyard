@@ -17,6 +17,8 @@
     "module:list": "npx tsx scripts/modules.ts list",
     "module:add": "npx tsx scripts/modules.ts add",
     "module:remove": "npx tsx scripts/modules.ts remove",
+    "preset:list": "npx tsx scripts/modules.ts preset-list",
+    "preset:apply": "npx tsx scripts/modules.ts preset-apply",
     "db:sync-permissions": "npx tsx src/server/scripts/sync-permissions.ts",
     "db:seed": "npx tsx src/server/databases/seed.ts",
     "db:seed:demo": "npx tsx src/server/scripts/seed-demo.ts",

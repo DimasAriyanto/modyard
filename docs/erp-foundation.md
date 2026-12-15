@@ -62,7 +62,10 @@ Dua hal berbeda yang sama-sama sering diminta:
 
 ```
 npm run preset:apply rental
+npm run preset:apply scheduled-service -- --only   # sekaligus mencopot modul lain
 ```
+
+Available now: `rental` (customer, product, invoice, payment, rental) and `scheduled-service` (customer, product, invoice, payment, appointment). For now a preset only chooses **modules**. Document number formats wait for Stage 2; default roles and demo data come later.
 
 Profil hanya dipakai saat menyiapkan project. Setelah itu tidak ada kode yang bercabang berdasarkan bidang usaha; perbedaan perilaku dibuat sebagai modul tambahan.
 
