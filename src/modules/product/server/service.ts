@@ -2,6 +2,7 @@ import { NotFoundError, ConflictError, InternalError } from '@/server/errors';
 import { productRepository } from './repository';
 import { productCategoryRepository } from './category.repository';
 import { findCompany } from '@/modules/company/server/public';
+import { findUom, getUomOptions } from '@/modules/uom/server/public';
 import { blankToNull } from '@/libs/string';
 import type { TCreateProductRequest, TUpdateProductRequest } from '../contracts';
 
@@ -39,7 +40,7 @@ export class ProductService {
 			name: data.name.trim(),
 			description: blankToNull(data.description),
 			price: data.price,
-			unit: blankToNull(data.unit),
+			...(await this.unitOf(data)),
 			category_id: data.category_id,
 			company_id: data.company_id,
 			is_active: data.is_active,
@@ -61,7 +62,7 @@ export class ProductService {
 			name: data.name?.trim(),
 			description: blankToNull(data.description),
 			price: data.price,
-			unit: blankToNull(data.unit),
+			...(await this.unitOf(data)),
 			category_id: data.category_id,
 			company_id: data.company_id,
 			is_active: data.is_active,
@@ -81,6 +82,29 @@ export class ProductService {
 		if (!(await productRepository.delete(id))) {
 			throw new InternalError('Failed to delete product');
 		}
+	}
+
+	/** The units a product can pick from */
+	getUnitOptions() {
+		return getUomOptions();
+	}
+
+	/**
+	 * A chosen unit wins over typed text: its name is copied into `unit`.
+	 * Without `unit_id` the text is kept as it is, so API clients that only send `unit` still work.
+	 */
+	private async unitOf(data: { unit?: string | null; unit_id?: string | null }) {
+		if (!data.unit_id) {
+			// Typed text no longer matches a linked unit
+			return { unit: blankToNull(data.unit), unit_id: data.unit !== undefined || data.unit_id === null ? null : undefined };
+		}
+
+		const uom = await findUom(data.unit_id);
+		if (!uom) {
+			throw new NotFoundError('Unit');
+		}
+
+		return { unit: uom.name, unit_id: uom.id };
 	}
 
 	private async assertSkuAvailable(sku: string | null | undefined, excludeId?: string) {

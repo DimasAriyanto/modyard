@@ -1,0 +1,9 @@
+{
+	"name": "tax",
+	"version": 1,
+	"description": "Tax rates that invoices pick from, shared or per company",
+	"dependsOn": ["company"],
+	"schemas": ["server/schema"],
+	"routes": [{ "path": "/taxes", "file": "server/routes", "export": "taxesRoutes" }],
+	"pages": [{ "path": "(admin)/gundala-admin/d/tax", "file": "pages/list" }]
+}

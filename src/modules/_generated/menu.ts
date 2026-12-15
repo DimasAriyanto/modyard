@@ -9,5 +9,7 @@ import pageBuilderMenu from '@/modules/page-builder/menu';
 import paymentMenu from '@/modules/payment/menu';
 import productMenu from '@/modules/product/menu';
 import rentalMenu from '@/modules/rental/menu';
+import taxMenu from '@/modules/tax/menu';
+import uomMenu from '@/modules/uom/menu';
 
-export const MODULE_MENU: TModuleMenuItem[] = [...appointmentMenu, ...companyMenu, ...contactMenu, ...invoiceMenu, ...pageBuilderMenu, ...paymentMenu, ...productMenu, ...rentalMenu];
+export const MODULE_MENU: TModuleMenuItem[] = [...appointmentMenu, ...companyMenu, ...contactMenu, ...invoiceMenu, ...pageBuilderMenu, ...paymentMenu, ...productMenu, ...rentalMenu, ...taxMenu, ...uomMenu];

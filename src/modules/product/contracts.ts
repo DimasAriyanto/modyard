@@ -48,6 +48,8 @@ const productFields = {
 	description: z.string().trim().max(2000).nullable().optional(),
 	price: z.number().min(0, 'Price cannot be negative').max(MAX_PRICE, 'Price is too large'),
 	unit: z.string().trim().max(30).nullable().optional(),
+	// A unit from the units table; its name is copied into `unit`
+	unit_id: z.string().uuid('Invalid unit ID').nullable().optional(),
 	category_id: z.string().uuid('Invalid category ID').nullable().optional(),
 	is_active: z.boolean().optional(),
 	// Empty means the product is shared by every company
@@ -80,6 +82,7 @@ export const productSchema = z.object({
 	description: z.string().nullable(),
 	price: z.number(),
 	unit: z.string().nullable(),
+	unit_id: z.string().nullable(),
 	category_id: z.string().nullable(),
 	category: productCategorySchema.nullable().optional(),
 	is_active: z.boolean(),
@@ -91,3 +94,7 @@ export const productSchema = z.object({
 });
 
 export type TProduct = z.infer<typeof productSchema>;
+
+export const productUnitOptionSchema = z.object({ id: z.string(), name: z.string() });
+
+export type TProductUnitOption = z.infer<typeof productUnitOptionSchema>;

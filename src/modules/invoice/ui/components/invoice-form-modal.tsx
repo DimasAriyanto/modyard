@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NumberInput } from '@/components/ui/number-input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -16,7 +17,7 @@ import { getAppCurrency } from '@/libs/dayjs';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { computeTotals } from '@/modules/invoice/calc';
 import { invoiceRequestSchema, type TInvoiceDetail } from '@/modules/invoice/contracts';
-import { useCustomerOptions, useInvoice, useProductOptions, useSaveInvoice } from '@/modules/invoice/ui/hooks/use-invoice';
+import { useCustomerOptions, useInvoice, useProductOptions, useSaveInvoice, useTaxOptions } from '@/modules/invoice/ui/hooks/use-invoice';
 import { today } from './invoice-status';
 
 interface InvoiceFormModalProps {
@@ -58,6 +59,9 @@ type TRow = {
 	unit_price: number | null;
 };
 
+const NO_TAX = 'none';
+const CUSTOM = 'custom';
+
 const emptyRow = (key: number): TRow => ({ key, product_id: null, name: '', description: '', unit: '', quantity: 1, unit_price: null });
 
 function InvoiceForm({ invoice, onClose }: { invoice: TInvoiceDetail | null; onClose: () => void }) {
@@ -65,7 +69,9 @@ function InvoiceForm({ invoice, onClose }: { invoice: TInvoiceDetail | null; onC
 	const [issueDate, setIssueDate] = useState(() => invoice?.issue_date ?? today());
 	const [dueDate, setDueDate] = useState(invoice?.due_date ?? '');
 	const [discount, setDiscount] = useState<number | null>(invoice?.discount || null);
-	const [taxRate, setTaxRate] = useState<number | null>(invoice?.tax_rate || null);
+	// 'none', a tax from the list, or 'custom' for a draft that carries a rate no tax in the list has;
+	// undefined on a new invoice until the list has loaded, which then picks the default tax
+	const [taxChoice, setTaxChoice] = useState<string | undefined>(() => (invoice ? (invoice.tax_id ?? (invoice.tax_rate ? CUSTOM : NO_TAX)) : undefined));
 	const [notes, setNotes] = useState(invoice?.notes ?? '');
 	const [rows, setRows] = useState<TRow[]>(
 		() =>
@@ -84,15 +90,23 @@ function InvoiceForm({ invoice, onClose }: { invoice: TInvoiceDetail | null; onC
 
 	const customers = useCustomerOptions().data?.data ?? [];
 	const products = useProductOptions().data?.data ?? [];
+	const taxes = useTaxOptions().data?.data ?? [];
 	const saveMutation = useSaveInvoice({ onSuccess: onClose });
 	const isLoading = saveMutation.isPending;
+
+	// A saved tax that is no longer on offer (deactivated, or from another company) keeps its rate as a custom one
+	const choice = taxChoice ?? taxes.find((tax) => tax.is_default)?.id ?? NO_TAX;
+	const chosenTax = taxes.find((tax) => tax.id === choice);
+	const customRate = invoice?.tax_rate ?? 0;
+	const keepsCustom = choice === CUSTOM || (!!invoice && choice !== NO_TAX && !chosenTax);
+	const taxRate = chosenTax ? chosenTax.rate : keepsCustom ? customRate : 0;
 
 	const currency = invoice?.currency ?? getAppCurrency();
 	const money = (value: number) => formatCurrency(value, { currency });
 	const totals = computeTotals({
 		items: rows.map((row) => ({ quantity: row.quantity ?? 0, unit_price: row.unit_price ?? 0 })),
 		discount: discount ?? 0,
-		tax_rate: taxRate ?? 0,
+		tax_rate: taxRate,
 		currency,
 	});
 
@@ -140,7 +154,8 @@ function InvoiceForm({ invoice, onClose }: { invoice: TInvoiceDetail | null; onC
 			issue_date: issueDate,
 			due_date: dueDate,
 			discount: discount ?? 0,
-			tax_rate: taxRate ?? 0,
+			tax_id: chosenTax ? chosenTax.id : null,
+			tax_rate: taxRate,
 			notes,
 			items: rows,
 		});
@@ -246,8 +261,20 @@ function InvoiceForm({ invoice, onClose }: { invoice: TInvoiceDetail | null; onC
 						<NumberInput id="discount" placeholder="0" allowEmpty decimal hideControls min={0} value={discount} onChange={setDiscount} disabled={isLoading} />
 					</div>
 					<div className="grid gap-2">
-						<Label htmlFor="tax_rate">Tax (%)</Label>
-						<NumberInput id="tax_rate" placeholder="0" allowEmpty decimal hideControls min={0} max={100} value={taxRate} onChange={setTaxRate} disabled={isLoading} />
+						<Label>Tax</Label>
+						<Select value={keepsCustom && !chosenTax ? CUSTOM : choice} onValueChange={(value) => value && setTaxChoice(value)} disabled={isLoading}>
+							<SelectTrigger aria-label="Tax">
+								{/* Written out, so it is right when the list arrives after the form opens */}
+								<SelectValue>{chosenTax ? `${chosenTax.name} (${chosenTax.rate}%)` : keepsCustom ? `Custom (${customRate}%)` : 'No tax'}</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value={NO_TAX}>No tax</SelectItem>
+								{taxes.map((tax) => (
+									<SelectItem key={tax.id} value={tax.id}>{tax.name} ({tax.rate}%)</SelectItem>
+								))}
+								{keepsCustom && <SelectItem value={CUSTOM}>Custom ({customRate}%)</SelectItem>}
+							</SelectContent>
+						</Select>
 					</div>
 				</div>
 				<div className="grid gap-2">

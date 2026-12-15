@@ -1,5 +1,5 @@
 import { client, handleResponse } from '@/libs/api';
-import type { TProduct, TCreateProductRequest, TUpdateProductRequest } from '@/modules/product/contracts';
+import type { TProduct, TProductUnitOption, TCreateProductRequest, TUpdateProductRequest } from '@/modules/product/contracts';
 import type { ApiSuccessResponse } from '@/types/api-response';
 
 export async function getProducts(params?: { page?: number; limit?: number; search?: string }): Promise<ApiSuccessResponse<TProduct[]>> {
@@ -18,4 +18,8 @@ export async function updateProduct(id: string, data: TUpdateProductRequest): Pr
 
 export async function deleteProduct(id: string): Promise<ApiSuccessResponse<null>> {
 	return handleResponse<null>(client.api.v1.products[':id'].$delete({ param: { id } }));
+}
+
+export async function getUnitOptions(): Promise<ApiSuccessResponse<TProductUnitOption[]>> {
+	return handleResponse<TProductUnitOption[]>(client.api.v1.products.lookup.units.$get());
 }

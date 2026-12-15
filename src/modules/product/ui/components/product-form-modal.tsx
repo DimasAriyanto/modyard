@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useCreateProduct, useUpdateProduct } from '@/modules/product/ui/hooks/use-product';
+import { useCreateProduct, useUnitOptions, useUpdateProduct } from '@/modules/product/ui/hooks/use-product';
 import { useProductCategories } from '@/modules/product/ui/hooks/use-product-category';
 import { getAppCurrency } from '@/libs/dayjs';
 import { CompanyScopeSwitch } from '@/modules/company/ui/public';
@@ -27,6 +27,9 @@ interface ProductFormModalProps {
 
 // Radix Select does not allow an empty string as an item value
 const UNCATEGORIZED = 'uncategorized';
+const NO_UNIT = 'none';
+// A unit typed before units had their own table and not matching any of them
+const CUSTOM_UNIT = 'custom';
 
 const toFormValues = (product: TProduct | null) => ({
 	type: (product?.type ?? 'product') as TProductType,
@@ -34,7 +37,7 @@ const toFormValues = (product: TProduct | null) => ({
 	name: product?.name ?? '',
 	description: product?.description ?? '',
 	price: (product?.price ?? null) as number | null,
-	unit: product?.unit ?? '',
+	unit_id: product?.unit_id ?? (product?.unit ? CUSTOM_UNIT : NO_UNIT),
 	category_id: product?.category_id ?? UNCATEGORIZED,
 	is_active: product?.is_active ?? true,
 	company_id: product?.company_id ?? null,
@@ -46,6 +49,8 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 
 	const { data: categoriesRes } = useProductCategories();
 	const categories = categoriesRes?.data ?? [];
+	const { data: unitsRes } = useUnitOptions();
+	const units = unitsRes?.data ?? [];
 
 	const createMutation = useCreateProduct({ onSuccess: onClose });
 	const updateMutation = useUpdateProduct({ onSuccess: onClose });
@@ -77,6 +82,9 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 		const parsed = createProductSchema.safeParse({
 			...values,
 			category_id: values.category_id === UNCATEGORIZED ? null : values.category_id,
+			// A kept custom unit stays as typed text
+			unit: values.unit_id === CUSTOM_UNIT ? product?.unit : null,
+			unit_id: values.unit_id === NO_UNIT || values.unit_id === CUSTOM_UNIT ? null : values.unit_id,
 		});
 		if (!parsed.success) {
 			setError(parsed.error.issues[0].message);
@@ -144,7 +152,18 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 							</div>
 							<div className="grid gap-2">
 								<Label htmlFor="unit">Unit</Label>
-								<Input id="unit" placeholder="pcs, hour, night" value={values.unit} onChange={(e) => setField('unit', e.target.value)} disabled={isLoading} />
+								<Select value={values.unit_id} onValueChange={(id) => setField('unit_id', id)} disabled={isLoading}>
+									<SelectTrigger id="unit">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={NO_UNIT}>No unit</SelectItem>
+										{product?.unit && !product.unit_id && <SelectItem value={CUSTOM_UNIT}>{product.unit} (custom)</SelectItem>}
+										{units.map((unit) => (
+											<SelectItem key={unit.id} value={unit.id}>{unit.name}</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
 							</div>
 						</div>
 						<div className="grid gap-2">

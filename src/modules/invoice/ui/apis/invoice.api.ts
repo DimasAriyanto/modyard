@@ -5,6 +5,7 @@ import type {
 	TInvoiceCustomerOption,
 	TInvoiceDetail,
 	TInvoiceProductOption,
+	TInvoiceTaxOption,
 	TInvoiceRequest,
 	TInvoiceStatus,
 	TInvoiceSummary,
@@ -33,6 +34,10 @@ export async function getCustomerOptions(): Promise<ApiSuccessResponse<TInvoiceC
 
 export async function getProductOptions(): Promise<ApiSuccessResponse<TInvoiceProductOption[]>> {
 	return handleResponse<TInvoiceProductOption[]>(invoices().lookup.products.$get());
+}
+
+export async function getTaxOptions(): Promise<ApiSuccessResponse<TInvoiceTaxOption[]>> {
+	return handleResponse<TInvoiceTaxOption[]>(invoices().lookup.taxes.$get());
 }
 
 export async function createInvoice(data: TInvoiceRequest): Promise<ApiSuccessResponse<TInvoiceDetail>> {

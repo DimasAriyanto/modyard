@@ -1,9 +1,10 @@
 {
 	"name": "product",
-	"version": 1,
+	"version": 2,
 	"description": "Products and services, with categories",
 	"dependsOn": [
-		"company"
+		"company",
+		"uom"
 	],
 	"schemas": [
 		"server/schema"

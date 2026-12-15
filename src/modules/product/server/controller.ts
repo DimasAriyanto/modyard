@@ -21,6 +21,14 @@ export const productsController = {
 	},
 
 	/**
+	 * GET /products/lookup/units
+	 * The units the product form offers
+	 */
+	async unitOptions(c: Context) {
+		return response.ok(c, await productService.getUnitOptions());
+	},
+
+	/**
 	 * GET /products/:id
 	 */
 	async show(c: Context) {

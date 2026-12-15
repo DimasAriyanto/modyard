@@ -101,9 +101,11 @@ Status, langkah 3a: tabel `audit_logs` (id bigint, `company_id`, `entity`, `enti
 | Data | Rancangan |
 |---|---|
 | Kontak | Sudah dikerjakan: modul `contact` dengan flag `is_customer` dan `is_supplier`, menggantikan `customer`. Bentuk badan usaha dan NPWP menyusul di Tahap 1 |
-| Pajak | Tabel tarif pajak, menggantikan angka `tax_rate` yang diketik per invoice |
-| Satuan | Tabel satuan dan konversinya |
+| Pajak | Sudah dikerjakan: modul `tax`, tabel tarif pajak yang dipilih di form invoice, menggantikan angka `tax_rate` yang diketik |
+| Satuan | Sudah dikerjakan: modul `uom`, tabel satuan dan konversinya yang dipilih di form produk |
 | Mata uang asing | Ditunda sampai ada project yang memerlukan |
+
+Status pajak dan satuan: `taxes` (nama, tarif 0 sampai 100, perusahaan opsional seperti data master lain, satu pajak bawaan per perusahaan, aktif atau tidak) dan `uoms` (nama unik, satuan dasar opsional dengan faktor, misalnya 1 lusin = 12 buah; konversi hanya satu tingkat). Invoice menyimpan `tax_id` dan tetap menyimpan `tax_rate` sebagai salinan tarif saat disimpan, jadi mengubah tarif pajak tidak mengubah invoice yang sudah ada; menghapus pajak mengosongkan `tax_id` tanpa mengubah tarif. API invoice masih menerima `tax_rate` biasa bila tidak ada `tax_id`, sehingga rental dan appointment tidak berubah. Produk menyimpan `unit_id` dan tetap menyimpan nama satuan di `unit`. Versi modul `product` naik ke 2; `upgrades/2.ts` membuat satuan dari teks `unit` yang sudah ada di produk lalu menautkannya, jadi jalankan `db:migrate` lalu `db:upgrade`. Keduanya tercatat di audit log (`tax`, `uom`).
 
 `customer` sudah diganti `contact` sebelum Tahap 1, supaya `company_id` ditambahkan ke satu tabel saja. Kolom `customer_id` di invoice, rental, dan appointment tetap, karena dokumen penjualan memang menunjuk pelanggan; dokumen pembelian nanti memakai `supplier_id`. Beberapa alamat per kontak dan orang kontak di bawah perusahaan ditunda.
 

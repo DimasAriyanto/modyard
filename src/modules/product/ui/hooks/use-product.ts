@@ -4,6 +4,7 @@ import type { TCreateProductRequest, TUpdateProductRequest } from '@/modules/pro
 
 export const productKeys = {
 	all: ['products'] as const,
+	unitOptions: () => [...productKeys.all, 'unit-options'] as const,
 	list: (params?: { page?: number; limit?: number; search?: string }) => [...productKeys.all, 'list', params] as const,
 };
 
@@ -47,5 +48,12 @@ export function useDeleteProduct(options?: { onSuccess?: () => void }) {
 			queryClient.invalidateQueries({ queryKey: productKeys.all });
 			options?.onSuccess?.();
 		},
+	});
+}
+
+export function useUnitOptions() {
+	return useQuery({
+		queryKey: productKeys.unitOptions(),
+		queryFn: () => productApi.getUnitOptions(),
 	});
 }

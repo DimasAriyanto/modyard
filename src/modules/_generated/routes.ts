@@ -18,6 +18,8 @@ import { paymentsRoutes } from '@/modules/payment/server/routes';
 import { productsRoutes } from '@/modules/product/server/routes';
 import { productCategoriesRoutes } from '@/modules/product/server/category.routes';
 import { rentalsRoutes } from '@/modules/rental/server/routes';
+import { taxesRoutes } from '@/modules/tax/server/routes';
+import { uomsRoutes } from '@/modules/uom/server/routes';
 import '@/modules/company/server/listeners';
 import '@/modules/payment/server/listeners';
 
@@ -38,4 +40,6 @@ export const moduleRoutes = new Hono()
 	.route('/payments', paymentsRoutes)
 	.route('/products', productsRoutes)
 	.route('/product-categories', productCategoriesRoutes)
-	.route('/rentals', rentalsRoutes);
+	.route('/rentals', rentalsRoutes)
+	.route('/taxes', taxesRoutes)
+	.route('/uoms', uomsRoutes);

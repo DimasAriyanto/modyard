@@ -8,5 +8,7 @@ import pageBuilderPermissions from '@/modules/page-builder/permissions';
 import paymentPermissions from '@/modules/payment/permissions';
 import productPermissions from '@/modules/product/permissions';
 import rentalPermissions from '@/modules/rental/permissions';
+import taxPermissions from '@/modules/tax/permissions';
+import uomPermissions from '@/modules/uom/permissions';
 
-export const MODULE_PERMISSIONS = [...appointmentPermissions, ...companyPermissions, ...contactPermissions, ...invoicePermissions, ...pageBuilderPermissions, ...paymentPermissions, ...productPermissions, ...rentalPermissions] as const;
+export const MODULE_PERMISSIONS = [...appointmentPermissions, ...companyPermissions, ...contactPermissions, ...invoicePermissions, ...pageBuilderPermissions, ...paymentPermissions, ...productPermissions, ...rentalPermissions, ...taxPermissions, ...uomPermissions] as const;
