@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 
 /** Where the template comes from when `--template` is not given: `owner/repo` or `owner/repo#ref` on GitHub */
-export const DEFAULT_TEMPLATE = 'DimasAriyanto/nextjs-hono-postgres-template';
+export const DEFAULT_TEMPLATE = 'DimasAriyanto/modyard';
 
 // Left out of the new project: dependencies and build output, local files, and things that belong to the template itself
 const SKIP_ANYWHERE = new Set(['node_modules', '.next', '.git']);
@@ -42,7 +42,7 @@ export function parseTemplate(spec) {
 	if (/^(\.|\/|~|[a-zA-Z]:[\\/])/.test(spec)) return { kind: 'folder', dir: path.resolve(spec) };
 	const match = /^([\w.-]+)\/([\w.-]+)(?:#(.+))?$/.exec(spec);
 
-	return match ? { kind: 'github', owner: match[1], repo: match[2], ref: match[3] ?? 'master' } : { kind: 'folder', dir: path.resolve(spec) };
+	return match ? { kind: 'github', owner: match[1], repo: match[2], ref: match[3] ?? 'main' } : { kind: 'folder', dir: path.resolve(spec) };
 }
 
 const appKey = () => `base64:${crypto.randomBytes(32).toString('base64')}`;
@@ -63,7 +63,7 @@ export function makeEnv(example, title) {
 export function makeReadme(title, preset) {
 	return `# ${title}
 
-Built with [Modyard](https://github.com/DimasAriyanto/nextjs-hono-postgres-template).${preset ? ` Started from the \`${preset}\` preset.` : ''}
+Built with [Modyard](https://github.com/DimasAriyanto/modyard).${preset ? ` Started from the \`${preset}\` preset.` : ''}
 
 ## Getting started
 

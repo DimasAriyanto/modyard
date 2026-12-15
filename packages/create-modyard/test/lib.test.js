@@ -25,7 +25,7 @@ test('project names', () => {
 });
 
 test('template sources', () => {
-	assert.deepEqual(parseTemplate('owner/repo'), { kind: 'github', owner: 'owner', repo: 'repo', ref: 'master' });
+	assert.deepEqual(parseTemplate('owner/repo'), { kind: 'github', owner: 'owner', repo: 'repo', ref: 'main' });
 	assert.equal(parseTemplate('owner/repo#v1.2').ref, 'v1.2');
 	assert.equal(parseTemplate('./template').kind, 'folder');
 	assert.equal(parseTemplate('/abs/path/to/template').kind, 'folder');
