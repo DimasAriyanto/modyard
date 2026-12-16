@@ -24,15 +24,14 @@ import { ErrorScreen } from '@/components/error-screen';
 import { cn } from '@/libs/utils';
 import { MODULE_HEADER } from '@/modules/_generated/header';
 
-/** What installed modules add to the right of the header */
-function HeaderItems() {
-	if (MODULE_HEADER.length === 0) return null;
-
+/** The right of the header: what installed modules add, then the user menu */
+function HeaderActions() {
 	return (
 		<div className="ml-auto flex items-center gap-2">
 			{MODULE_HEADER.map((Item, index) => (
 				<Item key={index} />
 			))}
+			<HeaderUserMenu />
 		</div>
 	);
 }
@@ -61,7 +60,7 @@ function AreaHeader({ heading, home, title }: { heading: string; home: string; t
 					</BreadcrumbItem>
 				</BreadcrumbList>
 			</Breadcrumb>
-			<HeaderItems />
+			<HeaderActions />
 		</header>
 	);
 }
@@ -76,10 +75,7 @@ function PortalHeader() {
 				<SiteLogo url={settings?.logo_url} />
 				<span className="truncate text-lg font-bold">{settings?.app_name}</span>
 			</Link>
-			<div className="ml-auto flex items-center gap-2">
-				<HeaderItems />
-				<HeaderUserMenu />
-			</div>
+			<HeaderActions />
 		</header>
 	);
 }
