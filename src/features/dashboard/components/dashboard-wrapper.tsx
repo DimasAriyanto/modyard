@@ -17,8 +17,8 @@ export const AppLauncher = () => {
 	const apps = useApps();
 
 	return (
-		<>
-			<PageHeader breadcrumbs={[{ label: 'Apps' }]} title="Apps" description="Pick what you want to work on." />
+		<div className="mx-auto w-full max-w-6xl">
+			<PageHeader breadcrumbs={[]} title="Apps" description="Pick what you want to work on." />
 			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 				{apps.map(({ key, title, description, icon: Icon, href }) => (
 					<Link
@@ -36,7 +36,7 @@ export const AppLauncher = () => {
 					</Link>
 				))}
 			</div>
-		</>
+		</div>
 	);
 };
 
