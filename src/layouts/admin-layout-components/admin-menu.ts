@@ -26,7 +26,7 @@ export const LAUNCHER_URL = "/gundala-admin/d"
 type MenuGroup = {
   label: string
   area: TAppKey
-  items: (NavItem & { permission: TMenuPermissionKey; replaces?: string })[]
+  items: (NavItem & { permission: TMenuPermissionKey; replaces?: string; borrowed?: boolean })[]
 }
 
 const coreMenuGroups: MenuGroup[] = [
@@ -106,7 +106,7 @@ function useAppMenus() {
 
   return APP_KEYS.flatMap((key) => {
     const groups = visibleGroups.filter((group) => group.area === key)
-    if (groups.length === 0) return []
+    if (!groups.some((group) => group.items.some((item) => !item.borrowed))) return []
 
     if (hasDashboardContent(key, can)) {
       groups.unshift({
@@ -131,11 +131,15 @@ export function useAdminMenu() {
   const pathname = usePathname()
   const apps = useAppMenus()
 
-  for (const app of apps) {
-    const current = app.groups.flatMap((group) => group.items).find((item) => matches(pathname, item.url))
-    if (current) {
-      return { area: { name: app.key, heading: app.title, home: app.home, current }, groups: app.groups }
-    }
+  // The longest address wins: a screen may sit below another entry's address
+  const [match] = apps
+    .flatMap((app) => app.groups.flatMap((group) => group.items).map((current) => ({ app, current })))
+    .filter(({ current }) => matches(pathname, current.url))
+    .sort((a, b) => b.current.url.length - a.current.url.length)
+
+  if (match) {
+    const { app, current } = match
+    return { area: { name: app.key, heading: app.title, home: app.home, current }, groups: app.groups }
   }
 
   return { area: null, groups: [] }

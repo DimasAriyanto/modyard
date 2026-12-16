@@ -23,6 +23,8 @@ interface ProductFormModalProps {
 	onClose: () => void;
 	/** `null` opens the form in create mode */
 	product: TProduct | null;
+	/** A list of one type only creates that type, so the form does not ask */
+	fixedType?: TProductType;
 }
 
 // Radix Select does not allow an empty string as an item value
@@ -31,8 +33,8 @@ const NO_UNIT = 'none';
 // A unit typed before units had their own table and not matching any of them
 const CUSTOM_UNIT = 'custom';
 
-const toFormValues = (product: TProduct | null) => ({
-	type: (product?.type ?? 'product') as TProductType,
+const toFormValues = (product: TProduct | null, fixedType?: TProductType) => ({
+	type: (product?.type ?? fixedType ?? 'product') as TProductType,
 	sku: product?.sku ?? '',
 	name: product?.name ?? '',
 	description: product?.description ?? '',
@@ -43,8 +45,8 @@ const toFormValues = (product: TProduct | null) => ({
 	company_id: product?.company_id ?? null,
 });
 
-export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalProps) {
-	const [values, setValues] = useState(() => toFormValues(product));
+export function ProductFormModal({ isOpen, onClose, product, fixedType }: ProductFormModalProps) {
+	const [values, setValues] = useState(() => toFormValues(product, fixedType));
 	const [error, setError] = useState('');
 
 	const { data: categoriesRes } = useProductCategories();
@@ -61,10 +63,12 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 	if (isOpen !== prevIsOpen) {
 		setPrevIsOpen(isOpen);
 		if (isOpen) {
-			setValues(toFormValues(product));
+			setValues(toFormValues(product, fixedType));
 			setError('');
 		}
 	}
+
+	const noun = fixedType === 'service' ? 'Service' : 'Product';
 
 	const setField = <K extends keyof typeof values>(key: K, value: (typeof values)[K]) => {
 		setValues((prev) => ({ ...prev, [key]: value }));
@@ -94,10 +98,10 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 		try {
 			if (product) {
 				await updateMutation.mutateAsync({ id: product.id, data: parsed.data });
-				toast.success('Product updated');
+				toast.success(`${noun} updated`);
 			} else {
 				await createMutation.mutateAsync(parsed.data);
-				toast.success('Product created');
+				toast.success(`${noun} created`);
 			}
 		} catch (err) {
 			setError(getErrorMessage(err));
@@ -109,7 +113,7 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 		<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
 				<DialogHeader>
-					<DialogTitle>{product ? 'Edit Product' : 'Create Product'}</DialogTitle>
+					<DialogTitle>{product ? `Edit ${noun}` : `Create ${noun}`}</DialogTitle>
 					<DialogDescription>{product ? 'Update this product or service.' : 'Add a new product or service.'}</DialogDescription>
 				</DialogHeader>
 				<form onSubmit={handleSubmit} noValidate>
@@ -119,19 +123,21 @@ export function ProductFormModal({ isOpen, onClose, product }: ProductFormModalP
 							<Input id="name" value={values.name} onChange={(e) => setField('name', e.target.value)} disabled={isLoading} />
 						</div>
 						<div className="grid gap-4 sm:grid-cols-2">
-							<div className="grid gap-2">
-								<Label htmlFor="type">Type</Label>
-								<Select value={values.type} onValueChange={(type) => setField('type', type as TProductType)} disabled={isLoading}>
-									<SelectTrigger id="type">
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{PRODUCT_TYPES.map((type) => (
-											<SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</div>
+							{!fixedType && (
+								<div className="grid gap-2">
+									<Label htmlFor="type">Type</Label>
+									<Select value={values.type} onValueChange={(type) => setField('type', type as TProductType)} disabled={isLoading}>
+										<SelectTrigger id="type">
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											{PRODUCT_TYPES.map((type) => (
+												<SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								</div>
+							)}
 							<div className="grid gap-2">
 								<Label htmlFor="category">Category</Label>
 								<Select value={values.category_id} onValueChange={(id) => setField('category_id', id)} disabled={isLoading}>

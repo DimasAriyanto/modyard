@@ -1,16 +1,19 @@
 import { Context } from 'hono';
+import { productTypeSchema } from '../contracts';
 import { productService } from './service';
 import { response, getPaginationParams } from '@/server/http/response';
 
 export const productsController = {
 	/**
 	 * GET /products
-	 * Get products with pagination and search
+	 * Get products with pagination and search, optionally only one `type`
 	 */
 	async index(c: Context) {
 		const { page, limit, search } = getPaginationParams(c);
 
-		const result = await productService.getAllProducts({ page, limit, search });
+		const type = productTypeSchema.safeParse(c.req.query('type')).data;
+
+		const result = await productService.getAllProducts({ page, limit, search, type });
 
 		return response.paginated(c, result.data, {
 			page: result.meta.page,

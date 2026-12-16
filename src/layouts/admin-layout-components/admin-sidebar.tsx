@@ -77,7 +77,7 @@ export function AppSidebar({
       )}
       <SidebarContent>
         {groups.map((group) => (
-          <NavMain key={group.label} label={group.label} items={group.items} />
+          <NavMain key={group.label} label={group.label} items={group.items} activeUrl={area?.current.url} />
         ))}
       </SidebarContent>
       {/* Everywhere else the user menu is in the header */}

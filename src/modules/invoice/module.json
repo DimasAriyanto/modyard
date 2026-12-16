@@ -21,6 +21,6 @@
 		{
 			"path": "(admin)/gundala-admin/d/invoice",
 			"file": "pages/list"
-		}
+		}, { "path": "(admin)/gundala-admin/d/invoice/products", "file": "pages/products" }
 	]
 }

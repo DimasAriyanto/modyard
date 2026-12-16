@@ -5,5 +5,5 @@
 	"dependsOn": ["company", "contact", "product", "invoice"],
 	"schemas": ["server/schema"],
 	"routes": [{ "path": "/appointments", "file": "server/routes", "export": "appointmentsRoutes" }],
-	"pages": [{ "path": "(admin)/gundala-admin/d/appointment", "file": "pages/list" }]
+	"pages": [{ "path": "(admin)/gundala-admin/d/appointment", "file": "pages/list" }, { "path": "(admin)/gundala-admin/d/appointment/services", "file": "pages/services" }]
 }

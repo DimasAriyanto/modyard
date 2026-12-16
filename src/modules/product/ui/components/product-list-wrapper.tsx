@@ -20,12 +20,21 @@ import {
 import { useProducts, useDeleteProduct } from '@/modules/product/ui/hooks/use-product';
 import { useAuthContext } from '@/contexts/auth-context';
 import { toastDeleteError } from '@/libs/toast';
-import type { TProduct } from '@/modules/product/contracts';
+import type { TProduct, TProductType } from '@/modules/product/contracts';
 import { createProductColumns } from './product-columns';
 import { ProductFormModal } from './product-form-modal';
 import { ManageProductCategoriesDialog } from './manage-product-categories-dialog';
 
-export function ProductListWrapper() {
+interface ProductListWrapperProps {
+	/** Shows and creates this type only */
+	type?: TProductType;
+	/** What the screen is called in the app that shows it */
+	title?: string;
+	description?: string;
+}
+
+export function ProductListWrapper({ type, title = 'Product', description = 'Manage products and services you sell.' }: ProductListWrapperProps) {
+	const noun = type === 'service' ? 'Service' : 'Product';
 	const [showModal, setShowModal] = useState(false);
 	const [editing, setEditing] = useState<TProduct | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<TProduct | null>(null);
@@ -37,7 +46,7 @@ export function ProductListWrapper() {
 	const { role, permissions } = useAuthContext();
 	const canManage = role === 'admin' || (permissions ?? []).includes('menu.product.manage');
 
-	const { data, isLoading, isError } = useProducts({ page, limit, search: keywords ?? undefined });
+	const { data, isLoading, isError } = useProducts({ page, limit, search: keywords ?? undefined, type });
 	const deleteMutation = useDeleteProduct({ onSuccess: () => setDeleteTarget(null) });
 
 	const openModal = (product: TProduct | null) => {
@@ -49,9 +58,9 @@ export function ProductListWrapper() {
 		if (!deleteTarget) return;
 		try {
 			await deleteMutation.mutateAsync(deleteTarget.id);
-			toast.success('Product deleted');
+			toast.success(`${noun} deleted`);
 		} catch {
-			toastDeleteError('product');
+			toastDeleteError(noun.toLowerCase());
 		}
 	};
 
@@ -65,7 +74,7 @@ export function ProductListWrapper() {
 			</Button>
 			<Button onClick={() => openModal(null)} size="sm">
 				<Plus className="w-4 h-4 mr-2" />
-				Add Product
+				Add {noun}
 			</Button>
 		</div>
 	);
@@ -73,13 +82,9 @@ export function ProductListWrapper() {
 	return (
 		<>
 			<PageHeader
-				breadcrumbs={[
-					{ label: 'Dashboard', href: '/gundala-admin/d' },
-					{ label: 'Business' },
-					{ label: 'Product' },
-				]}
-				title="Product"
-				description="Manage products and services you sell."
+				breadcrumbs={[{ label: 'Apps', href: '/gundala-admin/d' }, { label: title }]}
+				title={title}
+				description={description}
 			/>
 
 			<DataTable
@@ -91,13 +96,13 @@ export function ProductListWrapper() {
 				isLoading={isLoading}
 			/>
 
-			<ProductFormModal isOpen={showModal} onClose={() => setShowModal(false)} product={editing} />
+			<ProductFormModal isOpen={showModal} onClose={() => setShowModal(false)} product={editing} fixedType={type} />
 			<ManageProductCategoriesDialog isOpen={showCategories} onClose={() => setShowCategories(false)} />
 
 			<AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Delete Product</AlertDialogTitle>
+						<AlertDialogTitle>Delete {noun}</AlertDialogTitle>
 						<AlertDialogDescription>
 							Are you sure you want to delete &quot;{deleteTarget?.name}&quot;? This action cannot be undone.
 						</AlertDialogDescription>
