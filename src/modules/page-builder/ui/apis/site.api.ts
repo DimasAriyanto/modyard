@@ -12,11 +12,14 @@ import type {
 	TSeoEntry,
 	TSitemapPath,
 	TTheme,
+	TWebsiteSummary,
 	TUpdateMenuGroupRequest,
 } from '@/modules/page-builder/site-contracts';
 
 const menus = () => client.api.v1.menus;
 const site = () => client.api.v1.site;
+
+export const getWebsiteSummary = () => handleResponse<TWebsiteSummary>(site().dashboard.$get());
 
 // The client types path parameters only, so bodies and queries are cast
 type TWithJson<T> = { param: { id: string }; json: T };

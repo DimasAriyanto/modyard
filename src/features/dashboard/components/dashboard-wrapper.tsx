@@ -44,7 +44,7 @@ export const AppLauncher = () => {
 function AppWidgets({ app }: { app: TAppKey }) {
 	const { role, permissions } = useAuthContext();
 	const visible = MODULE_WIDGETS.filter(
-		(widget) => widget.area === app && (role === 'admin' || (permissions ?? []).includes(widget.permission)),
+		(widget) => widget.area === app && (role === 'admin' || [widget.permission].flat().some((key) => (permissions ?? []).includes(key))),
 	).sort((a, b) => a.order - b.order);
 	const stats = visible.filter((widget) => widget.size === 'stat');
 	const panels = visible.filter((widget) => widget.size === 'panel');

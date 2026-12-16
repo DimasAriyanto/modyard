@@ -14,3 +14,7 @@ export const useInformation = () => useQuery({ queryKey: ['site', 'information']
 
 export const useSeoTargets = (type: 'page' | 'post' | null, locale: string) =>
 	useQuery({ queryKey: ['seo', 'targets', type, locale], queryFn: () => siteApi.getSeoTargets(type!, locale), enabled: !!type });
+
+// Content changes on other screens, so the dashboard asks again every time it is opened
+export const useWebsiteSummary = () =>
+	useQuery({ queryKey: ['site', 'dashboard'], queryFn: () => siteApi.getWebsiteSummary(), refetchOnMount: 'always' });

@@ -85,7 +85,7 @@ const matches = (pathname: string, url: string) => pathname === url || pathname.
 
 /** Apps that show a dashboard of their own: the ones whose modules contribute widgets, and Settings */
 const hasDashboardContent = (app: TAppKey, can: (key: TMenuPermissionKey) => boolean) =>
-  app === "settings" || MODULE_WIDGETS.some((widget) => widget.area === app && can(widget.permission))
+  app === "settings" || MODULE_WIDGETS.some((widget) => widget.area === app && [widget.permission].flat().some(can))
 
 function useCan() {
   const { role, permissions } = useAuthContext()

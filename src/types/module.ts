@@ -30,7 +30,8 @@ export type TModuleWidget = {
 	size: 'stat' | 'panel';
 	/** Lower comes first, across all modules */
 	order: number;
-	permission: TMenuPermissionKey;
+	/** With a list, holding any one of them is enough */
+	permission: TMenuPermissionKey | readonly TMenuPermissionKey[];
 	Component: ComponentType;
 };
 

@@ -1,5 +1,9 @@
 import { Context } from 'hono';
+import { AuthError } from '@/server/errors';
 import { response } from '@/server/http/response';
+import { permissionRepository } from '@/server/repositories';
+import { currentCompanyId } from '@/server/request-company';
+import { websiteSummary } from './dashboard-service';
 import {
 	createMenuGroupSchema,
 	informationSchema,
@@ -16,6 +20,21 @@ const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
 const paramId = (c: Context) => c.req.param('id') as string;
 // Parsing again drops unknown keys, as in the other controllers
 const body = async <T>(c: Context, schema: { parse: (value: unknown) => T }) => schema.parse(await c.req.json());
+
+export const dashboardController = {
+	/** Open to anyone who may see pages, posts or media, and shows only those */
+	async summary(c: Context) {
+		const user = c.get('user') as { auid: string; aurl: string | null };
+		const companyId = user.aurl === 'admin' ? null : await currentCompanyId(user.auid, false);
+		const may = async (key: 'menu.page.view' | 'menu.post.view' | 'menu.media.view') =>
+			user.aurl === 'admin' || permissionRepository.userHasPermission(user.auid, key, companyId);
+
+		const [page, post, media] = await Promise.all([may('menu.page.view'), may('menu.post.view'), may('menu.media.view')]);
+		if (!page && !post && !media) throw AuthError.forbidden();
+
+		return response.ok(c, await websiteSummary({ page, post, media }));
+	},
+};
 
 export const menusController = {
 	async index(c: Context) {

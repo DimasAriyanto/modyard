@@ -26,6 +26,8 @@ export function PostListWrapper() {
 	const [showModal, setShowModal] = useState(false);
 	const [editing, setEditing] = useState<TPageEntry | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<TPageEntry | null>(null);
+	// The dashboard links here with `?new=1` to start a new entry
+	const [createRequested, setCreateRequested] = useQueryState('new');
 	const [keywords] = useQueryState('keywords');
 	const [status] = useQueryState('status');
 	const [category] = useQueryState('category');
@@ -145,8 +147,11 @@ export function PostListWrapper() {
 			/>
 
 			<PostFormModal
-				isOpen={showModal}
-				onClose={() => setShowModal(false)}
+				isOpen={showModal || (canManage && !!createRequested)}
+				onClose={() => {
+					setShowModal(false);
+					setCreateRequested(null);
+				}}
 				post={editing}
 				onCreated={(created, openEditor) => openEditor && router.push(`/gundala-admin/d/posts/${created.id}`)}
 			/>
