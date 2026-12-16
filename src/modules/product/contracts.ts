@@ -46,6 +46,8 @@ const productFields = {
 	sku: z.string().trim().max(50).nullable().optional(),
 	name: z.string().trim().min(1, 'Name is required').max(255),
 	description: z.string().trim().max(2000).nullable().optional(),
+	// An uploaded file or a web address; nothing else can end up in an `img` on the public site
+	image_url: z.string().trim().max(500).regex(/^($|https?:\/\/|\/(?!\/))/i, 'Use an address starting with http(s):// or /').nullable().optional(),
 	price: z.number().min(0, 'Price cannot be negative').max(MAX_PRICE, 'Price is too large'),
 	unit: z.string().trim().max(30).nullable().optional(),
 	// A unit from the units table; its name is copied into `unit`
@@ -80,6 +82,7 @@ export const productSchema = z.object({
 	sku: z.string().nullable(),
 	name: z.string(),
 	description: z.string().nullable(),
+	image_url: z.string().nullable(),
 	price: z.number(),
 	unit: z.string().nullable(),
 	unit_id: z.string().nullable(),

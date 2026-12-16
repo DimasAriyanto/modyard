@@ -26,6 +26,7 @@ export const ProductsTable = pgTable(
 	sku: t.varchar('sku', { length: 50 }).unique(),
 	name: t.varchar('name', { length: 255 }).notNull(),
 	description: t.text('description'),
+	image_url: t.varchar('image_url', { length: 500 }),
 	// numeric, never float — this is money
 	price: t.numeric('price', { precision: 15, scale: 2, mode: 'number' }).notNull().default(0),
 	// The name of the unit at the time it was chosen; `unit_id` points to the unit table

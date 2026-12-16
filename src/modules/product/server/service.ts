@@ -40,6 +40,7 @@ export class ProductService {
 			sku,
 			name: data.name.trim(),
 			description: blankToNull(data.description),
+			image_url: blankToNull(data.image_url),
 			price: data.price,
 			...(await this.unitOf(data)),
 			category_id: data.category_id,
@@ -62,6 +63,8 @@ export class ProductService {
 			sku,
 			name: data.name?.trim(),
 			description: blankToNull(data.description),
+			// Left out means unchanged; only an empty value removes the photo
+			image_url: data.image_url === undefined ? undefined : blankToNull(data.image_url),
 			price: data.price,
 			...(await this.unitOf(data)),
 			category_id: data.category_id,

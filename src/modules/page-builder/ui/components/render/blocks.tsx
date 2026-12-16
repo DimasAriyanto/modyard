@@ -2,6 +2,7 @@
 import { cn } from '@/libs/utils';
 import type { TBlockData, TPageBlock } from '@/modules/page-builder/contracts';
 import { CardCarousel, SlideCarousel } from './carousels';
+import { CatalogCards } from './catalog';
 import { AlbumPictures, DownloadList, PostCards } from './content';
 import { Gallery } from './gallery';
 import { ButtonLink, Picture } from './parts';
@@ -116,6 +117,17 @@ export function BlockView({ block, editing, data }: { block: TPageBlock; editing
 				<>
 					<Heading>{block.heading}</Heading>
 					<PostCards posts={posts} columns={block.columns} />
+				</>
+			);
+		}
+		case 'catalog': {
+			const items = data && 'items' in data ? data.items : [];
+			if (items.length === 0) return empty(editing, block.item_ids.length === 0 ? 'Choose the items to list.' : 'None of the chosen items is on offer.');
+
+			return (
+				<>
+					<Heading>{block.heading}</Heading>
+					<CatalogCards block={block} items={items} />
 				</>
 			);
 		}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TCatalogItem } from '@/contracts/catalog';
 import type { TPublicForm } from './form-contracts';
 import type { TSeoFields } from './site-contracts';
 import { CONTENT_LOCALES } from '@/i18n/config';
@@ -151,6 +152,16 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 	block('latest-posts', { heading: text(200), category_id: text(40), limit: z.number().int().min(1).max(12), columns: z.number().int().min(2).max(4) }),
 	block('album', { heading: text(200), album_id: text(40), columns: z.number().int().min(2).max(4), lightbox: z.boolean() }),
 	block('downloads', { heading: text(200), collection_id: text(40) }),
+	// Items another module offers, such as products; only the chosen ones are shown
+	block('catalog', {
+		heading: text(200),
+		source: text(40),
+		item_ids: z.array(z.string().max(40)).max(24),
+		columns: z.number().int().min(2).max(4),
+		showPrice: z.boolean(),
+		buttonLabel: text(100),
+		buttonUrl: linkUrl,
+	}),
 	block('milestones', {
 		heading: text(300),
 		variant: z.enum(['timeline', 'cards']),
@@ -398,7 +409,7 @@ export type TPublicCollectionPage = TPublicCollection & { path: string; alternat
 
 /** What each such block of a document shows, by section ID */
 /** Keyed by the ID of the block's section, or of the form element */
-export type TBlockData = Record<string, { posts: TPostCard[] } | { collection: TPublicCollection } | { form: TPublicForm }>;
+export type TBlockData = Record<string, { posts: TPostCard[] } | { collection: TPublicCollection } | { form: TPublicForm } | { items: TCatalogItem[] }>;
 
 export const blockDataSchema = z.object({ locale: z.enum(CONTENT_LOCALES), document: pageDocumentSchema });
 export type TBlockDataRequest = z.infer<typeof blockDataSchema>;

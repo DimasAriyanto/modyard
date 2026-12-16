@@ -1,7 +1,11 @@
 'use client';
 
+import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ALIGNMENTS, type TPageBlock } from '@/modules/page-builder/contracts';
 import { useCategories, useCollections } from '@/modules/page-builder/ui/hooks/use-content';
+import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { ChoiceField } from './choice-field';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
 
@@ -58,6 +62,66 @@ function CollectionFields({ block, onChange }: { block: TBlockOf<'album' | 'down
 }
 
 /** The settings and content of a block section */
+function CatalogFields({ block, onChange }: { block: TBlockOf<'catalog'>; onChange: (block: TPageBlock) => void }) {
+	const { data, isLoading, isError } = useCatalogSources();
+	const sources = data?.data ?? [];
+	const items = sources.find((source) => source.key === block.source)?.items ?? [];
+	const set = (changes: Partial<TBlockOf<'catalog'>>) => onChange({ ...block, ...changes });
+	const move = (index: number, by: -1 | 1) => {
+		const ids = [...block.item_ids];
+		[ids[index], ids[index + by]] = [ids[index + by], ids[index]];
+		set({ item_ids: ids });
+	};
+	const free = items.filter((item) => !block.item_ids.includes(item.id));
+
+	return (
+		<>
+			<TextField label="Heading" value={block.heading} onChange={(heading) => set({ heading })} />
+			{sources.length > 1 && <ChoiceField label="List from" value={block.source} options={sources.map((source) => [source.key, source.label])} onChange={(source) => set({ source, item_ids: [] })} />}
+			<div className="grid gap-2">
+				<p className="text-sm font-medium">Items</p>
+				{isLoading && <p className="text-sm text-muted-foreground">Loading items…</p>}
+				{isError && <p className="text-sm text-destructive">The items failed to load.</p>}
+				{!isLoading && !isError && items.length === 0 && <p className="text-sm text-muted-foreground">Nothing to list yet. Add active items first.</p>}
+				{block.item_ids.map((itemId, index) => {
+					const label = items.find((item) => item.id === itemId)?.label ?? 'Item no longer on offer';
+
+					return (
+						<div key={itemId} className="flex items-center gap-1 rounded-md border pl-2">
+							<span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+							<Button variant="ghost" size="sm" className="size-7 p-0" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Move ${label} up`}>
+								<ArrowUp className="size-4" />
+							</Button>
+							<Button variant="ghost" size="sm" className="size-7 p-0" disabled={index === block.item_ids.length - 1} onClick={() => move(index, 1)} aria-label={`Move ${label} down`}>
+								<ArrowDown className="size-4" />
+							</Button>
+							<Button variant="ghost" size="sm" className="size-7 p-0" onClick={() => set({ item_ids: block.item_ids.filter((other) => other !== itemId) })} aria-label={`Remove ${label}`}>
+								<X className="size-4" />
+							</Button>
+						</div>
+					);
+				})}
+				{free.length > 0 && block.item_ids.length < 24 && (
+					<Select value="" onValueChange={(itemId) => itemId && set({ item_ids: [...block.item_ids, itemId] })}>
+						<SelectTrigger className="w-full" aria-label="Add an item">
+							<SelectValue placeholder="Add an item…" />
+						</SelectTrigger>
+						<SelectContent>
+							{free.map((item) => (
+								<SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				)}
+			</div>
+			<ChoiceField label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => set({ columns: Number(v) })} />
+			<SwitchField label="Show prices" checked={block.showPrice} onChange={(showPrice) => set({ showPrice })} />
+			<TextField label="Button label" value={block.buttonLabel} onChange={(buttonLabel) => set({ buttonLabel })} hint="Leave empty for no button." />
+			<TextField label="Button link" value={block.buttonUrl} onChange={(buttonUrl) => set({ buttonUrl })} hint="For example /contact, a page with a form." />
+		</>
+	);
+}
+
 export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: (block: TPageBlock) => void }) {
 	// Each case narrows `block`, so the patch is checked against that type
 	const patch = <T extends TPageBlock>(target: T, changes: Partial<T>) => onChange({ ...target, ...changes });
@@ -150,6 +214,8 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 		case 'album':
 		case 'downloads':
 			return <CollectionFields block={block} onChange={onChange} />;
+		case 'catalog':
+			return <CatalogFields block={block} onChange={onChange} />;
 		case 'milestones':
 			return (
 				<>

@@ -31,9 +31,17 @@ export const createProductColumns = ({ onEdit, onDelete, canManage, page, limit 
 			accessorKey: 'name',
 			header: ({ column }) => <DataTableColumnHeader column={column} title="Name" />,
 			cell: ({ row }) => (
-				<div className="max-w-[280px]">
-					<p className="font-medium truncate">{row.original.name}</p>
-					<p className="text-xs text-muted-foreground truncate">{row.original.sku ?? '-'}</p>
+				<div className="flex max-w-[320px] items-center gap-3">
+					{row.original.image_url ? (
+						// eslint-disable-next-line @next/next/no-img-element -- uploads can live on any storage host
+						<img src={row.original.image_url} alt="" className="size-9 shrink-0 rounded-md border object-cover" />
+					) : (
+						<span className="size-9 shrink-0 rounded-md border bg-muted" />
+					)}
+					<div className="min-w-0">
+						<p className="font-medium truncate">{row.original.name}</p>
+						<p className="text-xs text-muted-foreground truncate">{row.original.sku ?? '-'}</p>
+					</div>
 				</div>
 			),
 		},

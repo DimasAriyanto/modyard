@@ -44,6 +44,7 @@ export const BLOCK_LABELS: Record<TBlockType, string> = {
 	album: 'Gallery album',
 	downloads: 'Download center',
 	separator: 'Separator',
+	catalog: 'Products & services',
 };
 
 const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>['content'] } = {
@@ -104,6 +105,7 @@ const DEFAULT_BLOCKS: { [T in TBlockType]: Extract<TPageBlock, { type: T }> } = 
 	downloads: { type: 'downloads', heading: '', collection_id: '' },
 	milestones: { type: 'milestones', heading: '', variant: 'timeline', items: [{ period: '2027', title: 'Milestone', text: '' }] },
 	separator: { type: 'separator', label: '', line: 'solid', align: 'center' },
+	catalog: { type: 'catalog', heading: 'Our services', source: 'product', item_ids: [], columns: 3, showPrice: true, buttonLabel: '', buttonUrl: '' },
 };
 
 export const createElement = (type: TElementType) =>
