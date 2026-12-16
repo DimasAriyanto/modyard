@@ -9,3 +9,5 @@ export { MenuBuilder } from './components/website/menu-builder';
 export { SeoManager } from './components/website/seo-manager';
 export { ThemeSettings } from './components/website/theme-settings';
 export { InformationSettings } from './components/website/information-settings';
+export { FormListWrapper } from './components/forms/form-list-wrapper';
+export { SubmissionListWrapper } from './components/forms/submission-list-wrapper';

@@ -4,6 +4,7 @@ import {
 	Clapperboard,
 	CodeXml,
 	Columns3,
+	ClipboardList,
 	Download,
 	FileText,
 	GalleryHorizontal,
@@ -52,6 +53,7 @@ const ELEMENT_ICONS: Record<TElementType, LucideIcon> = {
 	testimonials: MessagesSquare,
 	'image-collage': Images,
 	'table-of-contents': ListTree,
+	form: ClipboardList,
 };
 
 const BLOCK_ICONS: Record<TBlockType, LucideIcon> = {

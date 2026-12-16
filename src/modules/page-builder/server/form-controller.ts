@@ -1,0 +1,69 @@
+import { z } from 'zod';
+import { Context } from 'hono';
+import { NotFoundError } from '@/server/errors';
+import { response, getPaginationParams } from '@/server/http/response';
+import { formSchema, readStateSchema, submissionSchema } from '../form-contracts';
+import { formService } from './form-service';
+
+const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
+
+function paramId(c: Context) {
+	const id = c.req.param('id') as string;
+	if (!z.string().uuid().safeParse(id).success) throw new NotFoundError('Form');
+
+	return id;
+}
+
+// Parsing drops unknown keys, so a client cannot set other columns
+const formBody = async (c: Context) => formSchema.parse(await c.req.json());
+
+export const formsController = {
+	async index(c: Context) {
+		return response.ok(c, await formService.getAll());
+	},
+
+	async show(c: Context) {
+		return response.ok(c, await formService.getById(paramId(c)));
+	},
+
+	async create(c: Context) {
+		return response.created(c, await formService.create({ ...(await formBody(c)), created_by: userId(c) }), 'Form created');
+	},
+
+	async update(c: Context) {
+		return response.ok(c, await formService.update(paramId(c), { ...(await formBody(c)), updated_by: userId(c) }), 'Form updated');
+	},
+
+	async delete(c: Context) {
+		await formService.delete(paramId(c));
+
+		return response.success(c, 'Form deleted');
+	},
+
+	/** POST /forms/public/:id */
+	async submit(c: Context) {
+		await formService.submit(paramId(c), submissionSchema.parse(await c.req.json()));
+
+		return response.success(c, 'Sent');
+	},
+
+	async submissions(c: Context) {
+		const { page, limit } = getPaginationParams(c);
+		const formId = z.string().uuid().safeParse(c.req.query('form_id')).data;
+		const { rows, total } = await formService.getSubmissions({ page, limit, formId, unread: c.req.query('unread') === 'true' });
+
+		return response.paginated(c, rows, { page, limit, total, totalPages: Math.ceil(total / limit) }, 'OK');
+	},
+
+	async setRead(c: Context) {
+		await formService.setRead(paramId(c), readStateSchema.parse(await c.req.json()).read);
+
+		return response.success(c, 'Submission updated');
+	},
+
+	async deleteSubmission(c: Context) {
+		await formService.deleteSubmission(paramId(c));
+
+		return response.success(c, 'Submission deleted');
+	},
+};

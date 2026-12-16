@@ -1,0 +1,94 @@
+import { ConflictError, NotFoundError, ValidationError } from '@/server/errors';
+import { emailService } from '@/server/services/email.service';
+import { escapeHtml } from '@/libs/escape-html';
+import { checkAnswers, type TFormRequest, type TPublicForm, type TSubmissionRequest } from '../form-contracts';
+import { formRepository } from './form-repository';
+
+type TFormRow = NonNullable<Awaited<ReturnType<typeof formRepository.findById>>>;
+
+const present = <T extends TFormRow>(form: T) => ({ ...form, locale: form.locale as TFormRequest['locale'], notify_email: form.notify_email ?? '' });
+
+export const formService = {
+	async getAll() {
+		return (await formRepository.findAll()).map(present);
+	},
+
+	async getById(id: string) {
+		return present(await this.require(id));
+	},
+
+	/** The form as visitors see it, or nothing when it is switched off or gone */
+	async getPublic(id: string): Promise<TPublicForm | null> {
+		const form = await formRepository.findById(id);
+		if (!form?.is_active) return null;
+
+		const { locale, fields, submit_label, success_message } = present(form);
+
+		return { id, locale, fields, submit_label, success_message };
+	},
+
+	async create(data: TFormRequest & { created_by?: string }) {
+		return present(await formRepository.create({ ...data, notify_email: data.notify_email || null }));
+	},
+
+	async update(id: string, data: TFormRequest & { updated_by?: string }) {
+		await this.require(id);
+
+		return present(await formRepository.update(id, { ...data, notify_email: data.notify_email || null }));
+	},
+
+	async delete(id: string) {
+		await this.require(id);
+		if ((await formRepository.countSubmissions(id)) > 0) {
+			throw new ConflictError('This form has submissions. Switch it off instead, or delete them first.');
+		}
+
+		await formRepository.delete(id);
+	},
+
+	async submit(id: string, data: TSubmissionRequest) {
+		const form = await formRepository.findById(id);
+		if (!form?.is_active) throw new NotFoundError('Form');
+		// A bot fills every field. It is told it worked, and nothing is kept
+		if (data.website) return;
+
+		const { errors, answers } = checkAnswers(form.fields, data.answers);
+		if (Object.keys(errors).length > 0) {
+			throw new ValidationError('Please check the form', Object.fromEntries(Object.entries(errors).map(([field, code]) => [field, [code]])));
+		}
+
+		await formRepository.addSubmission({ form_id: id, answers, page: data.page ?? null });
+		// Not awaited: a slow or broken mail server must not fail or delay the visitor
+		if (form.notify_email) void notify(form.notify_email, form.name, answers);
+	},
+
+	getSubmissions: (options: Parameters<typeof formRepository.findSubmissions>[0]) => formRepository.findSubmissions(options),
+
+	async setRead(id: string, read: boolean) {
+		if (!(await formRepository.setRead(id, read))) throw new NotFoundError('Submission');
+	},
+
+	async deleteSubmission(id: string) {
+		if (!(await formRepository.deleteSubmission(id))) throw new NotFoundError('Submission');
+	},
+
+	async require(id: string) {
+		const form = await formRepository.findById(id);
+		if (!form) throw new NotFoundError('Form');
+
+		return form;
+	},
+};
+
+async function notify(to: string, formName: string, answers: { label: string; value: string }[]) {
+	if (!process.env.MAIL_HOST) return;
+
+	const rows = answers.map(({ label, value }) => `<p><strong>${escapeHtml(label)}</strong><br>${escapeHtml(value || '-').replace(/\n/g, '<br>')}</p>`).join('');
+
+	await emailService.send({
+		to,
+		subject: `New submission: ${formName}`,
+		html: `<h2>${escapeHtml(formName)}</h2>${rows}`,
+		text: answers.map(({ label, value }) => `${label}: ${value || '-'}`).join('\n'),
+	});
+}

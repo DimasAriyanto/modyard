@@ -1,4 +1,4 @@
-import { Download, GalleryHorizontalEnd, Images, Info, ListTree, Menu, Newspaper, Palette, PanelsTopLeft, SearchCheck, Tags } from 'lucide-react';
+import { ClipboardList, Download, GalleryHorizontalEnd, Images, Info, Inbox, ListTree, Menu, Newspaper, Palette, PanelsTopLeft, SearchCheck, Tags } from 'lucide-react';
 import type { TModuleMenuItem } from '@/types/module';
 
 const base = '/gundala-admin/d';
@@ -11,6 +11,8 @@ const menu: TModuleMenuItem[] = [
 	{ ...website, title: 'Posts', url: `${base}/posts`, icon: Newspaper, permission: 'menu.post.view' },
 	{ ...website, title: 'Categories', url: `${base}/post-categories`, icon: Tags, permission: 'menu.post.view' },
 	{ ...website, title: 'Pages', url: `${base}/page-builder`, icon: PanelsTopLeft, permission: 'menu.page.view' },
+	{ ...website, title: 'Forms', url: `${base}/forms`, icon: ClipboardList, permission: 'menu.form.view' },
+	{ ...website, title: 'Submissions', url: `${base}/submissions`, icon: Inbox, permission: 'menu.form.view' },
 	{ ...files, title: 'Media Library', url: `${base}/media`, icon: Images, permission: 'menu.media.view' },
 	{ ...files, title: 'Galleries', url: `${base}/albums`, icon: GalleryHorizontalEnd, permission: 'menu.album.view' },
 	{ ...files, title: 'Download Center', url: `${base}/downloads`, icon: Download, permission: 'menu.download.view' },

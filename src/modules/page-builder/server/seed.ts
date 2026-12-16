@@ -3,6 +3,8 @@ import { CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
 import type { TElementType, TPageBlock, TPageElement, TPageSection } from '../contracts';
 import { categoryRepository } from './content-repository';
 import { albumService, categoryService, downloadService } from './content-service';
+import { formRepository } from './form-repository';
+import { formService } from './form-service';
 import { LEGAL_PAGES } from './legal-content';
 import { pageRepository } from './repository';
 import { pageService, postService } from './service';
@@ -246,12 +248,32 @@ const seedLegalPages = async () => {
 	return created ? `${created} legal pages` : null;
 };
 
+const seedForm = async () => {
+	if ((await formRepository.findAll()).length > 0) return null;
+
+	await formService.create({
+		name: 'Contact us',
+		locale: 'en',
+		fields: [
+			{ id: 'name', type: 'text', label: 'Your name', required: true, options: [] },
+			{ id: 'email', type: 'email', label: 'Email', required: true, options: [] },
+			{ id: 'message', type: 'textarea', label: 'Message', required: true, options: [] },
+		],
+		submit_label: 'Send message',
+		success_message: 'Thank you. We will get back to you soon.',
+		notify_email: '',
+		is_active: true,
+	});
+
+	return 'a contact form';
+};
+
 /** The parts are checked apart, so a site that already has pages still gets the demo posts */
 const seed: TModuleSeed = async () => {
 	const results: string[] = [];
 	if ((await pageRepository.count({ type: 'page' })) === 0) results.push(await seedPages());
 	if ((await categoryRepository.findAll({})).length === 0) results.push(await seedContent());
-	for (const result of [await seedMenus(), await seedLegalPages()]) if (result) results.push(result);
+	for (const result of [await seedForm(), await seedMenus(), await seedLegalPages()]) if (result) results.push(result);
 
 	return results.join('; ') || 'skipped, already has data';
 };

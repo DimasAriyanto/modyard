@@ -3,6 +3,7 @@ import { localizePath, type TContentLocale } from '@/i18n/config';
 import { getDefaultLocale } from './addresses';
 import type { TBlockData, TPageDocument, TPostCard, TPublicCollection } from '../contracts';
 import { categoryRepository, collectionRepository } from './content-repository';
+import { formService } from './form-service';
 import { pageRepository } from './repository';
 import type { CollectionsTable } from './schema';
 
@@ -32,6 +33,17 @@ const isId = (value: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.t
 export async function resolveBlocks(document: TPageDocument, locale: string): Promise<TBlockData> {
 	const data: TBlockData = {};
 	const defaultLocale = await getDefaultLocale();
+	const forms = document.sections
+		.flatMap((section) => section.columns ?? [])
+		.flatMap((column) => column.elements)
+		.filter((element) => element.type === 'form' && isId(element.content.form_id));
+
+	await Promise.all(
+		forms.map(async (element) => {
+			const form = element.type === 'form' ? await formService.getPublic(element.content.form_id) : null;
+			if (form) data[element.id] = { form };
+		}),
+	);
 
 	await Promise.all(
 		document.sections.map(async ({ id, block }) => {

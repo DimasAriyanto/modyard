@@ -2,8 +2,9 @@
 import type { ReactNode } from 'react';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { cn } from '@/libs/utils';
-import type { TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
+import type { TBlockData, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
+import { FormView } from './form-view';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
 
 const anchorId = (elementId: string) => `h-${elementId}`;
@@ -29,7 +30,7 @@ const HEADINGS = {
 };
 
 /** `null` when the element has nothing to show yet */
-export function elementBody(element: TPageElement, document: TPageDocument): ReactNode {
+export function elementBody(element: TPageElement, document: TPageDocument, data?: TBlockData[string], editing?: boolean): ReactNode {
 	const { align } = element.settings;
 
 	switch (element.type) {
@@ -230,6 +231,8 @@ export function elementBody(element: TPageElement, document: TPageDocument): Rea
 				</div>
 			) : null;
 		}
+		case 'form':
+			return data && 'form' in data ? <FormView form={data.form} preview={editing} /> : null;
 		case 'table-of-contents': {
 			const headings = document.sections
 				.flatMap((section) => section.columns.flatMap((column) => column.elements))
