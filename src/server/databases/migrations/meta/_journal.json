@@ -225,6 +225,13 @@
       "when": 1797387441497,
       "tag": "0031_rental_item_product",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797388885309,
+      "tag": "0032_rental_item_from_product",
+      "breakpoints": true
     }
   ]
 }

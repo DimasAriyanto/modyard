@@ -80,7 +80,15 @@ export class ProductService {
 	async deleteProduct(id: string) {
 		await this.getProductById(id);
 
-		if (!(await productRepository.delete(id))) {
+		const deleted = await productRepository.delete(id).catch((error) => {
+			// Another module holds on to the product (a foreign key without cascade)
+			if (error?.code === '23503' || error?.cause?.code === '23503') {
+				throw new ConflictError('This product is in use. Deactivate it instead.');
+			}
+			throw error;
+		});
+
+		if (!deleted) {
 			throw new InternalError('Failed to delete product');
 		}
 	}

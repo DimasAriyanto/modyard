@@ -5,6 +5,7 @@ import { db } from '@/server/databases/client';
 import { daysFromToday, fails, ok } from '../../../../tests/helpers';
 import { RentalUnitsTable } from '../server/schema';
 import upgrade from '../upgrades/2';
+import moveDescriptions from '../upgrades/3';
 
 const item = (body: object) => ({ daily_rate: 1000, quantity: 1, is_active: true, ...body });
 
@@ -30,10 +31,8 @@ test('a rental item is a product, named after it', async () => {
 	const invoice = await ok('GET', `/invoices/${invoiced.invoice.id}`);
 	assert.equal(invoice.items[0].product_id, product.id);
 
-	// Deleting the product keeps the item, with the last name it was saved with
-	await ok('DELETE', `/products/${product.id}`);
-	const [kept] = (await ok('GET', '/rentals/units')).filter((row: { id: string }) => row.id === unit.id);
-	assert.deepEqual([kept.name, kept.product_id], ['Projector', null]);
+	// The product cannot be deleted while it is rented out
+	await fails('DELETE', `/products/${product.id}`, undefined, 400, /in use/);
 });
 
 test('naming an item creates its product, or takes the one of that name', async () => {
@@ -57,4 +56,18 @@ test('the upgrade links items that have no product', async () => {
 	const productOf = async (id: string) => (await db.select().from(RentalUnitsTable).where(eq(RentalUnitsTable.id, id)))[0].product_id;
 	assert.equal(await productOf(matching.id), existing.id);
 	assert.equal((await ok('GET', `/products/${await productOf(alone.id)}`)).name, 'Old scaffold');
+});
+
+test('the upgrade moves an item description to a product without one', async () => {
+	const bare = await ok('POST', '/products', { type: 'product', name: 'Bare ladder', price: 1 });
+	const described = await ok('POST', '/products', { type: 'product', name: 'Described ladder', price: 1, description: 'From the product' });
+	await db.insert(RentalUnitsTable).values([
+		{ product_id: bare.id, description: 'From the item' },
+		{ product_id: described.id, description: 'From the item' },
+	]);
+
+	await db.transaction((tx) => moveDescriptions(tx));
+
+	assert.equal((await ok('GET', `/products/${bare.id}`)).description, 'From the item');
+	assert.equal((await ok('GET', `/products/${described.id}`)).description, 'From the product');
 });

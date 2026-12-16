@@ -12,12 +12,13 @@ const money = (name: string) => t.numeric(name, { precision: 15, scale: 2, mode:
 
 /**
  * A product rented out by the day ("rental item" on screen). `quantity` is how many identical ones are owned.
- * The name shown is the product's; `name` is the copy kept for an item whose product was deleted.
+ * Name and description are the product's. A product in use here cannot be deleted, only deactivated.
  */
 export const RentalUnitsTable = pgTable('rental_units', {
 	id: t.uuid('id').defaultRandom().primaryKey(),
-	product_id: t.uuid('product_id').unique().references(() => ProductsTable.id, { onDelete: 'set null' }),
-	name: t.varchar('name', { length: 150 }).notNull(),
+	product_id: t.uuid('product_id').unique().references(() => ProductsTable.id, { onDelete: 'restrict' }),
+	// Unused since version 3 (the product holds both). Kept so no data is lost; drop in a later version
+	name: t.varchar('name', { length: 150 }),
 	description: t.text('description'),
 	daily_rate: money('daily_rate'),
 	quantity: t.integer('quantity').notNull().default(1),

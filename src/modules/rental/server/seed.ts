@@ -11,7 +11,7 @@ import { RentalsTable } from './schema';
 import { rentalService } from './service';
 
 const UNITS = [
-	{ name: 'Toyota Avanza', description: 'Manual, 7 seats', daily_rate: 350000, quantity: 1 },
+	{ name: 'Toyota Avanza', daily_rate: 350000, quantity: 1 },
 	{ name: 'Automatic Scooter', daily_rate: 90000, quantity: 3 },
 	{ name: '4-Person Tent', daily_rate: 75000, quantity: 5 },
 	{ name: 'Mirrorless Camera', daily_rate: 200000, quantity: 2 },

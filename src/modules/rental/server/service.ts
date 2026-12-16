@@ -306,7 +306,9 @@ export class RentalService {
 		await this.requireCompany(data.company_id);
 		const product = data.product_id ? await this.requireRentableProduct(data.product_id, data.company_id) : await this.productFor(data);
 
-		return rentalRepository.createUnit({ ...data, product_id: product.id, name: product.name, description: blankToNull(data.description) });
+		const created = await rentalRepository.createUnit({ ...data, product_id: product.id, name: null });
+
+		return this.requireUnit(created.id);
 	}
 
 	async updateUnit(id: string, data: TUnitRequest & { updated_by?: string }) {
@@ -317,7 +319,7 @@ export class RentalService {
 		const product = productId ? await this.requireRentableProduct(productId, data.company_id, id) : await this.productFor(data, id);
 		const today = await this.today();
 
-		return rentalRepository.withUnitLock(id, async (tx, unit) => {
+		await rentalRepository.withUnitLock(id, async (tx, unit) => {
 			if (!unit) throw new NotFoundError('Item');
 
 			if (data.quantity < unit.quantity) {
@@ -326,8 +328,10 @@ export class RentalService {
 				if (data.quantity < needed) throw new ConflictError(`Current and future rentals need ${needed} of this item`);
 			}
 
-			return rentalRepository.updateUnit(tx, id, { ...data, product_id: product.id, name: product.name, description: blankToNull(data.description) });
+			await rentalRepository.updateUnit(tx, id, { ...data, product_id: product.id, name: null });
 		});
+
+		return this.requireUnit(id);
 	}
 
 	async deleteUnit(id: string) {
