@@ -27,6 +27,7 @@ import {
 	Pilcrow,
 	Quote,
 	SeparatorHorizontal,
+	ShoppingBag,
 	Table2,
 	Trophy,
 	type LucideIcon,
@@ -66,6 +67,7 @@ const BLOCK_ICONS: Record<TBlockType, LucideIcon> = {
 	album: GalleryVerticalEnd,
 	downloads: Download,
 	separator: SeparatorHorizontal,
+	catalog: ShoppingBag,
 };
 
 export const SECTION_ICON = PanelsTopLeft;

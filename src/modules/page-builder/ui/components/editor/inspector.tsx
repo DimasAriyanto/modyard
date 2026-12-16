@@ -17,6 +17,7 @@ import {
 	type TDragSource,
 	type TNode,
 } from '@/modules/page-builder/ui/document';
+import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { BlockFields } from './block-fields';
 import { ChoiceField } from './choice-field';
 import { ElementFields } from './element-fields';
@@ -48,6 +49,9 @@ interface InspectorProps {
 /** The "Components" tab: what can be added, or the settings of whatever is selected */
 export function Inspector({ document, selectedId, onSelect, onChange, onRemove, paletteDrag }: InspectorProps) {
 	const node = findNode(document, selectedId);
+	// Offered only when an installed module has something to list
+	const { data: catalog } = useCatalogSources();
+	const sectionTools = catalog?.data?.length ? SECTION_TOOLS : SECTION_TOOLS.filter((tool) => tool.id !== 'catalog');
 
 	/** Sections go after the selected one, else at the end. Elements go into the selected column */
 	const add = (source: TDragSource) => {
@@ -66,7 +70,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 					<h3 className="text-sm font-semibold">Start with a section</h3>
 					<p className="text-muted-foreground text-xs leading-relaxed">Sections hold the columns and content. Click to add, or drag onto the page.</p>
 				</div>
-				<ToolGrid label="Page sections" tools={SECTION_TOOLS} onAdd={add} paletteDrag={paletteDrag} />
+				<ToolGrid label="Page sections" tools={sectionTools} onAdd={add} paletteDrag={paletteDrag} />
 				<QuickLayoutGrid onAdd={add} paletteDrag={paletteDrag} />
 			</div>
 		);

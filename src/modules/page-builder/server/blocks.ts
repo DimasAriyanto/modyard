@@ -1,5 +1,6 @@
 /** Fills in the blocks that show content kept elsewhere */
 import { localizePath, type TContentLocale } from '@/i18n/config';
+import { findCatalogSource } from '@/server/catalog';
 import { getDefaultLocale } from './addresses';
 import type { TBlockData, TPageDocument, TPostCard, TPublicCollection } from '../contracts';
 import { categoryRepository, collectionRepository } from './content-repository';
@@ -52,6 +53,16 @@ export async function resolveBlocks(document: TPageDocument, locale: string): Pr
 				const category_id = isId(block.category_id) ? ((await categoryRepository.findInLocale(block.category_id, locale))?.id ?? block.category_id) : undefined;
 				const { rows } = await pageRepository.findPublishedPosts({ locale, category_id, limit: block.limit });
 				data[id] = { posts: rows.map((row) => toPostCard(row, defaultLocale)) };
+				return;
+			}
+
+			if (block?.type === 'catalog') {
+				const ids = block.item_ids.filter(isId);
+				const source = findCatalogSource(block.source);
+				if (!source || ids.length === 0) return;
+
+				const found = new Map((await source.resolve(ids)).map((item) => [item.id, item]));
+				data[id] = { items: ids.flatMap((itemId) => found.get(itemId) ?? []) };
 				return;
 			}
 

@@ -19,6 +19,7 @@ import {
 	updatePostSchema,
 	type TContentStatus,
 } from '../contracts';
+import { listCatalogSources } from '@/server/catalog';
 import { resolveBlocks } from './blocks';
 import { albumService, categoryService, downloadService, mediaService } from './content-service';
 import { listPublicPosts, pageService, postService } from './service';
@@ -90,6 +91,13 @@ const entryController = <TCreate extends { title: string; locale: 'id' | 'en' },
 
 export const pagesController = {
 	...entryController(pageService, 'Page', createPageSchema, updatePageSchema),
+
+	/** What the catalog block can list, from whichever modules offer something */
+	async catalogSources(c: Context) {
+		const sources = await Promise.all(listCatalogSources().map(async ({ key, label, options }) => ({ key, label, items: await options() })));
+
+		return response.ok(c, sources);
+	},
 
 	/** What the editor canvas shows inside blocks that list other content */
 	async blocks(c: Context) {
