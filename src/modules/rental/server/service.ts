@@ -6,6 +6,7 @@ import { companyForNewRecord, findCompany, isUsableBy } from '../../company/serv
 import { findCustomer } from '../../contact/server/public';
 import { computeTotals, MAX_AMOUNT } from '../../invoice/contracts';
 import { createInvoice, deleteInvoice, getCustomerOptions } from '../../invoice/server/public';
+import { createProduct, findProduct, listProducts } from '../../product/server/public';
 import { addDays, bookedOn, daysBetween, peakBooked, type TStay } from '../availability';
 import { EDITABLE_STATUSES, RENTAL_TRANSITIONS, type TRentalAction, type TRentalRequest, type TUnitRequest } from '../contracts';
 import { rentalRepository, type TRentalFilter } from './repository';
@@ -129,8 +130,8 @@ export class RentalService {
 		await this.requireBookableCustomer(data.customer_id, companyId);
 
 		const rental = await rentalRepository.withUnitLock(data.unit_id, async (tx, unit) => {
-			if (!unit || !isUsableBy(companyId, unit.company_id)) throw new NotFoundError('Unit');
-			if (!unit.is_active) throw new ConflictError('Unit is inactive');
+			if (!unit || !isUsableBy(companyId, unit.company_id)) throw new NotFoundError('Item');
+			if (!unit.is_active) throw new ConflictError('Item is inactive');
 
 			const holding = await rentalRepository.findHolding({ unitId: unit.id, before: data.end_date }, tx);
 			const free = freeStock(unit.quantity, holding, data.start_date, data.end_date, today);
@@ -169,8 +170,8 @@ export class RentalService {
 		}
 
 		await rentalRepository.withUnitLock(data.unit_id, async (tx, unit) => {
-			if (!unit || !isUsableBy(existing.company_id, unit.company_id)) throw new NotFoundError('Unit');
-			if (!unit.is_active && unit.id !== existing.unit_id) throw new ConflictError('Unit is inactive');
+			if (!unit || !isUsableBy(existing.company_id, unit.company_id)) throw new NotFoundError('Item');
+			if (!unit.is_active && unit.id !== existing.unit_id) throw new ConflictError('Item is inactive');
 
 			// Only a change to what is held needs room, so old rentals stay editable
 			if (stockChanged) {
@@ -209,7 +210,7 @@ export class RentalService {
 		// Handing over (again) needs the items to be physically there
 		if (action === 'pickup' || action === 'reopen') {
 			await rentalRepository.withUnitLock(existing.unit_id, async (tx, unit) => {
-				if (!unit) throw new NotFoundError('Unit');
+				if (!unit) throw new NotFoundError('Item');
 				const holding = await rentalRepository.findHolding({ unitId: unit.id, excludeId: id }, tx);
 
 				const out = holding.reduce((sum, rental) => (rental.status === 'active' ? sum + rental.quantity : sum), 0);
@@ -246,8 +247,13 @@ export class RentalService {
 			throw new ConflictError(`This rental is priced in ${rental.currency}, but invoices now use ${settings.currency}`);
 		}
 
+		// Points the lines at the product, unless it is gone or belongs to another company by now
+		const unit = await rentalRepository.findUnitById(rental.unit_id);
+		const product = unit?.product_id ? await findProduct(unit.product_id) : undefined;
+		const productId = product && isUsableBy(rental.company_id, product.company_id) ? product.id : null;
+
 		const line = (name: string, description: string, days: number) => ({
-			product_id: null,
+			product_id: productId,
 			name,
 			description,
 			unit: 'day',
@@ -290,29 +296,37 @@ export class RentalService {
 		return rentalRepository.findUnits();
 	}
 
-	async createUnit(data: TUnitRequest & { created_by?: string }) {
-		await this.requireFreeName(data.name);
-		await this.requireCompany(data.company_id);
+	async getProductOptions() {
+		const products = await listProducts(500);
 
-		return rentalRepository.createUnit({ ...data, description: blankToNull(data.description) });
+		return products.map(({ id, name, company_id }) => ({ id, name, company_id })).sort((a, b) => a.name.localeCompare(b.name));
+	}
+
+	async createUnit(data: TUnitRequest & { created_by?: string }) {
+		await this.requireCompany(data.company_id);
+		const product = data.product_id ? await this.requireRentableProduct(data.product_id, data.company_id) : await this.productFor(data);
+
+		return rentalRepository.createUnit({ ...data, product_id: product.id, name: product.name, description: blankToNull(data.description) });
 	}
 
 	async updateUnit(id: string, data: TUnitRequest & { updated_by?: string }) {
-		await this.requireUnit(id);
-		await this.requireFreeName(data.name, id);
+		const current = await this.requireUnit(id);
 		await this.requireCompany(data.company_id);
+		// Without a product in the request the item keeps the one it has
+		const productId = data.product_id ?? current.product_id;
+		const product = productId ? await this.requireRentableProduct(productId, data.company_id, id) : await this.productFor(data, id);
 		const today = await this.today();
 
 		return rentalRepository.withUnitLock(id, async (tx, unit) => {
-			if (!unit) throw new NotFoundError('Unit');
+			if (!unit) throw new NotFoundError('Item');
 
 			if (data.quantity < unit.quantity) {
 				const holding = await rentalRepository.findHolding({ unitId: id }, tx);
 				const needed = peakBooked(holding, today, FOREVER, today);
-				if (data.quantity < needed) throw new ConflictError(`Current and future rentals need ${needed} of this unit`);
+				if (data.quantity < needed) throw new ConflictError(`Current and future rentals need ${needed} of this item`);
 			}
 
-			return rentalRepository.updateUnit(tx, id, { ...data, description: blankToNull(data.description) });
+			return rentalRepository.updateUnit(tx, id, { ...data, product_id: product.id, name: product.name, description: blankToNull(data.description) });
 		});
 	}
 
@@ -320,7 +334,7 @@ export class RentalService {
 		await this.requireUnit(id);
 
 		if ((await rentalRepository.countByUnit(id)) > 0) {
-			throw new ConflictError('This unit has rentals. Deactivate it instead.');
+			throw new ConflictError('This item has rentals. Deactivate it instead.');
 		}
 
 		await rentalRepository.deleteUnit(id);
@@ -364,18 +378,44 @@ export class RentalService {
 		const unit = await rentalRepository.findUnitById(id);
 
 		if (!unit) {
-			throw new NotFoundError('Unit');
+			throw new NotFoundError('Item');
 		}
 
 		return unit;
 	}
 
-	private async requireFreeName(name: string, ownId?: string) {
-		const other = await rentalRepository.findUnitByName(name.trim());
+	/** A product the item's company may rent out, not taken by another item */
+	private async requireRentableProduct(productId: string, companyId: string | null | undefined, ownId?: string) {
+		const product = await findProduct(productId);
+		// A shared item needs a shared product
+		const usable = product && (companyId ? isUsableBy(companyId, product.company_id) : !product.company_id);
+		if (!product || !usable) throw new NotFoundError('Product');
 
-		if (other && other.id !== ownId) {
-			throw new ConflictError('A unit with this name already exists');
-		}
+		const other = await rentalRepository.findUnitByProduct(productId);
+		if (other && other.id !== ownId) throw new ConflictError('This product is already a rental item');
+
+		return product;
+	}
+
+	/** For a request that only names the item: the product of that name, or a new one */
+	private async productFor(data: TUnitRequest & { created_by?: string }, ownId?: string) {
+		const name = data.name!.trim();
+		const other = await rentalRepository.findUnitByName(name);
+		if (other && other.id !== ownId) throw new ConflictError('A rental item with this name already exists');
+
+		const existing = (await listProducts(500)).find(
+			(product) => product.name.toLowerCase() === name.toLowerCase() && product.company_id === (data.company_id ?? null),
+		);
+		if (existing) return existing;
+
+		return createProduct({
+			type: 'product',
+			name,
+			price: 0,
+			is_active: true,
+			company_id: data.company_id ?? null,
+			created_by: data.created_by,
+		} as Parameters<typeof createProduct>[0]);
 	}
 }
 

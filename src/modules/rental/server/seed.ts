@@ -11,10 +11,10 @@ import { RentalsTable } from './schema';
 import { rentalService } from './service';
 
 const UNITS = [
-	{ name: 'Toyota Avanza', description: 'Manual, 7 kursi', daily_rate: 350000, quantity: 1 },
-	{ name: 'Motor Matic', daily_rate: 90000, quantity: 3 },
-	{ name: 'Tenda 4 Orang', daily_rate: 75000, quantity: 5 },
-	{ name: 'Kamera Mirrorless', daily_rate: 200000, quantity: 2 },
+	{ name: 'Toyota Avanza', description: 'Manual, 7 seats', daily_rate: 350000, quantity: 1 },
+	{ name: 'Automatic Scooter', daily_rate: 90000, quantity: 3 },
+	{ name: '4-Person Tent', daily_rate: 75000, quantity: 5 },
+	{ name: 'Mirrorless Camera', daily_rate: 200000, quantity: 2 },
 ];
 
 type TPlan = { unit: number; quantity: number; start: number; end: number; actions: TRentalAction[]; backdate?: number };

@@ -9,7 +9,7 @@ import dayjs from '@/libs/dayjs';
 import { RentalStatus } from '@/modules/rental/ui/components/rental-status';
 import { useRentalSummary } from '@/modules/rental/ui/hooks/use-rental';
 
-const LIST_URL = '/gundala-admin/d/rental?view=list&status=active';
+const LIST_URL = '/gundala-admin/d/rental?status=active';
 const LIST_SIZE = 8;
 
 export function UnitsOutWidget() {

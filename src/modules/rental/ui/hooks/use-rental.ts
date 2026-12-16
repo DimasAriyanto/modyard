@@ -11,6 +11,7 @@ export const rentalKeys = {
 	freeStock: (params: rentalApi.TFreeStockParams | null) => [...rentalKeys.all, 'free-stock', params] as const,
 	summary: () => [...rentalKeys.all, 'summary'] as const,
 	units: () => [...rentalKeys.all, 'units'] as const,
+	products: () => [...rentalKeys.all, 'product-options'] as const,
 	customerOptions: () => [...rentalKeys.all, 'customer-options'] as const,
 };
 
@@ -45,6 +46,10 @@ export function useFreeStock(params: rentalApi.TFreeStockParams | null) {
 
 export function useRentalSummary() {
 	return useQuery({ queryKey: rentalKeys.summary(), queryFn: rentalApi.getRentalSummary });
+}
+
+export function useProductOptions() {
+	return useQuery({ queryKey: rentalKeys.products(), queryFn: rentalApi.getProductOptions });
 }
 
 export function useUnits() {

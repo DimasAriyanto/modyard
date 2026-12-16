@@ -27,7 +27,7 @@ export const createRentalColumns = ({ renderActions, page, limit }: RentalColumn
 	},
 	{
 		accessorKey: 'unit_name',
-		header: ({ column }) => <DataTableColumnHeader column={column} title="Unit" />,
+		header: ({ column }) => <DataTableColumnHeader column={column} title="Item" />,
 		cell: ({ row }) => (
 			<div className="max-w-[240px]">
 				<p className="font-medium truncate">

@@ -150,10 +150,10 @@ function RentalForm({ rental, defaults, onClose }: { rental: TRental | null; def
 
 				<div className="grid gap-4 sm:grid-cols-[1fr_120px]">
 					<div className="grid gap-2">
-						<Label>Unit</Label>
+						<Label>Item</Label>
 						<Select value={unitId} onValueChange={selectUnit} disabled={isLoading || isOut}>
-							<SelectTrigger aria-label="Unit">
-								<SelectValue placeholder={unitOptions.length ? 'Select unit' : 'Add a unit first'} />
+							<SelectTrigger aria-label="Item">
+								<SelectValue placeholder={unitOptions.length ? 'Select item' : 'Add a rental item first'} />
 							</SelectTrigger>
 							<SelectContent>
 								{unitOptions.map((unit) => (
