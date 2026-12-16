@@ -1,9 +1,9 @@
 {
 	"name": "rental",
-	"version": 1,
+	"version": 2,
 	"description": "Rentals by date range, with unit stock, availability and returns",
-	"dependsOn": ["company", "contact", "invoice"],
+	"dependsOn": ["company", "contact", "invoice", "product"],
 	"schemas": ["server/schema"],
 	"routes": [{ "path": "/rentals", "file": "server/routes", "export": "rentalsRoutes" }],
-	"pages": [{ "path": "(admin)/gundala-admin/d/rental", "file": "pages/list" }]
+	"pages": [{ "path": "(admin)/gundala-admin/d/rental", "file": "pages/list" }, { "path": "(admin)/gundala-admin/d/rental/schedule", "file": "pages/schedule" }, { "path": "(admin)/gundala-admin/d/rental/items", "file": "pages/items" }, { "path": "(admin)/gundala-admin/d/rental/products", "file": "pages/products" }]
 }

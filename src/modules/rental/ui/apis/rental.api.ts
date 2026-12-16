@@ -7,6 +7,7 @@ import type {
 	TRentalRequest,
 	TRentalStatus,
 	TRentalSummary,
+	TRentalProductOption,
 	TUnit,
 	TUnitRequest,
 } from '@/modules/rental/contracts';
@@ -58,6 +59,10 @@ export async function applyRentalAction(id: string, action: TRentalAction): Prom
 
 export async function invoiceRental(id: string): Promise<ApiSuccessResponse<TRental>> {
 	return handleResponse<TRental>(rentals()[':id'].invoice.$post({ param: { id } }));
+}
+
+export async function getProductOptions(): Promise<ApiSuccessResponse<TRentalProductOption[]>> {
+	return handleResponse<TRentalProductOption[]>(rentals().lookup.products.$get());
 }
 
 export async function getUnits(): Promise<ApiSuccessResponse<TUnit[]>> {

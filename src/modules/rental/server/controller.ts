@@ -47,7 +47,7 @@ export const rentalsController = {
 		const end = dateQuery(c, 'end');
 
 		if (!unitId || !start || !end || end <= start || daysBetween(start, end) > MAX_DAYS) {
-			throw new ValidationError('A unit and a valid date range are required');
+			throw new ValidationError('An item and a valid date range are required');
 		}
 
 		return response.ok(c, await rentalService.getFreeStock(unitId, start, end, uuidQuery(c, 'exclude')));
@@ -61,6 +61,11 @@ export const rentalsController = {
 	/** GET /rentals/lookup/customers */
 	async customerOptions(c: Context) {
 		return response.ok(c, await rentalService.getCustomerOptions());
+	},
+
+	/** GET /rentals/lookup/products */
+	async productOptions(c: Context) {
+		return response.ok(c, await rentalService.getProductOptions());
 	},
 
 	/** GET /rentals/:id */
@@ -102,18 +107,18 @@ export const rentalsController = {
 
 	/** POST /rentals/units */
 	async createUnit(c: Context) {
-		return response.created(c, await rentalService.createUnit({ ...(await unitBody(c)), created_by: userId(c) }), 'Unit created successfully');
+		return response.created(c, await rentalService.createUnit({ ...(await unitBody(c)), created_by: userId(c) }), 'Item created successfully');
 	},
 
 	/** PUT /rentals/units/:id */
 	async updateUnit(c: Context) {
-		return response.ok(c, await rentalService.updateUnit(param(c), { ...(await unitBody(c)), updated_by: userId(c) }), 'Unit updated successfully');
+		return response.ok(c, await rentalService.updateUnit(param(c), { ...(await unitBody(c)), updated_by: userId(c) }), 'Item updated successfully');
 	},
 
 	/** DELETE /rentals/units/:id — only while unused */
 	async deleteUnit(c: Context) {
 		await rentalService.deleteUnit(param(c));
 
-		return response.success(c, 'Unit deleted successfully');
+		return response.success(c, 'Item deleted successfully');
 	},
 };

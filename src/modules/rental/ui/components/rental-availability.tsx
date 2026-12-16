@@ -44,13 +44,13 @@ export function RentalAvailability({ from, onFromChange, onBook }: RentalAvailab
 			) : isError || !grid ? (
 				<p className="text-sm text-destructive">Failed to load availability.</p>
 			) : grid.units.length === 0 ? (
-				<p className="text-sm text-muted-foreground">No units yet. Add one to start booking.</p>
+				<p className="text-sm text-muted-foreground">No rental items yet. Add one under Items to start booking.</p>
 			) : (
 				<div className="overflow-x-auto rounded-md border">
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead className="sticky left-0 min-w-[160px] bg-background">Unit</TableHead>
+								<TableHead className="sticky left-0 min-w-[160px] bg-background">Item</TableHead>
 								{grid.dates.map((date) => (
 									<TableHead key={date} className="text-center whitespace-nowrap">
 										<span className="block text-xs">{dayjs(date).format('ddd')}</span>

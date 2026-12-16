@@ -2,23 +2,18 @@
 
 import { useState } from 'react';
 import { parseAsInteger, parseAsStringLiteral, useQueryState } from 'nuqs';
-import { Package, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { DataTable } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuthContext } from '@/contexts/auth-context';
 import { RENTAL_STATUSES, RENTAL_STATUS_LABELS, type TRental } from '@/modules/rental/contracts';
 import { useRentals, useUnits } from '@/modules/rental/ui/hooks/use-rental';
 import { useRentalActions } from './rental-actions';
-import { RentalAvailability } from './rental-availability';
 import { createRentalColumns } from './rental-columns';
 import { RentalFormModal, type TRentalDefaults } from './rental-form-modal';
-import { UnitDialog } from './unit-dialog';
 
-const VIEWS = ['availability', 'list'] as const;
-const viewParser = parseAsStringLiteral(VIEWS).withDefault('availability');
 const statusParser = parseAsStringLiteral(RENTAL_STATUSES);
 const ALL = 'all';
 
@@ -54,11 +49,11 @@ function ListFilters() {
 					setPage(null);
 				}}
 			>
-				<SelectTrigger className="h-8 w-[180px]" aria-label="Filter by unit">
+				<SelectTrigger className="h-8 w-[180px]" aria-label="Filter by item">
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value={ALL}>All units</SelectItem>
+					<SelectItem value={ALL}>All items</SelectItem>
 					{units.map((unit) => (
 						<SelectItem key={unit.id} value={unit.id}>{unit.name}</SelectItem>
 					))}
@@ -73,9 +68,6 @@ export function RentalListWrapper() {
 		isOpen: false,
 		rentalId: null,
 	});
-	const [showUnits, setShowUnits] = useState(false);
-	const [view, setView] = useQueryState('view', viewParser);
-	const [from, setFrom] = useQueryState('from');
 	const [keywords] = useQueryState('keywords');
 	const [status] = useQueryState('status', statusParser);
 	const [unitId] = useQueryState('unit');
@@ -97,48 +89,30 @@ export function RentalListWrapper() {
 	const { renderActions, dialog } = useRentalActions((rental: TRental) => setForm({ isOpen: true, rentalId: rental.id }));
 	const columns = createRentalColumns({ renderActions, page, limit });
 
+	const Actions = () => (
+		<Button size="sm" onClick={() => book()}>
+			<Plus className="w-4 h-4 mr-2" />
+			New Rental
+		</Button>
+	);
+
 	return (
 		<>
 			<PageHeader
-				breadcrumbs={[{ label: 'Dashboard', href: '/gundala-admin/d' }, { label: 'Booking' }, { label: 'Rental' }]}
-				title="Rental"
-				description="Rent out rooms, vehicles or equipment by the day."
+				breadcrumbs={[{ label: 'Apps', href: '/gundala-admin/d' }, { label: 'Orders' }]}
+				title="Orders"
+				description="Rentals from booking to return."
 			/>
 
-			<Tabs value={view} onValueChange={(value) => setView(VIEWS.find((candidate) => candidate === value) ?? null)}>
-				<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-					<TabsList>
-						<TabsTrigger value="availability">Availability</TabsTrigger>
-						<TabsTrigger value="list">All rentals</TabsTrigger>
-					</TabsList>
-					{canManage && (
-						<div className="flex items-center gap-2">
-							<Button variant="outline" size="sm" onClick={() => setShowUnits(true)}>
-								<Package className="w-4 h-4 mr-2" />
-								Units
-							</Button>
-							<Button size="sm" onClick={() => book()}>
-								<Plus className="w-4 h-4 mr-2" />
-								New Rental
-							</Button>
-						</div>
-					)}
-				</div>
-
-				<TabsContent value="availability">
-					<RentalAvailability from={from} onFromChange={setFrom} onBook={canManage ? book : undefined} />
-				</TabsContent>
-				<TabsContent value="list">
-					<DataTable
-						columns={columns}
-						data={data?.data ?? []}
-						meta={{ limit, total: data?.meta?.pagination?.total ?? 0 }}
-						FilterComp={ListFilters}
-						isError={isError}
-						isLoading={isLoading}
-					/>
-				</TabsContent>
-			</Tabs>
+			<DataTable
+				columns={columns}
+				data={data?.data ?? []}
+				meta={{ limit, total: data?.meta?.pagination?.total ?? 0 }}
+				FilterComp={ListFilters}
+				CreateComp={canManage ? Actions : undefined}
+				isError={isError}
+				isLoading={isLoading}
+			/>
 
 			<RentalFormModal
 				isOpen={form.isOpen}
@@ -146,7 +120,6 @@ export function RentalListWrapper() {
 				defaults={form.defaults}
 				onClose={() => setForm((current) => ({ ...current, isOpen: false }))}
 			/>
-			<UnitDialog isOpen={showUnits} onClose={() => setShowUnits(false)} />
 			{dialog}
 		</>
 	);

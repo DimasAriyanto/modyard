@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, lt, ne, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import { companyScope } from '../../company/server/public';
 import { ContactsTable } from '../../contact/server/public';
 import { InvoicesTable } from '../../invoice/server/public';
+import { ProductsTable } from '../../product/server/public';
 import type { TRentalStatus } from '../contracts';
 import { RentalsTable, RentalUnitsTable, type TInsertRental, type TInsertUnit, type TSelectRental, type TSelectUnit } from './schema';
 
@@ -13,6 +14,10 @@ export type TRentalFilter = { search?: string; status?: TRentalStatus; unitId?: 
 
 /** Statuses that hold stock; returned and cancelled rentals do not */
 const HOLDING: TRentalStatus[] = ['pending', 'confirmed', 'active'];
+
+/** The product's name, or the item's own copy once the product is gone */
+const itemName = sql<string>`coalesce(${ProductsTable.name}, ${RentalUnitsTable.name})`;
+const unitColumns = () => ({ ...getTableColumns(RentalUnitsTable), name: itemName });
 
 const now = () => new Date().toISOString();
 
@@ -27,7 +32,7 @@ async function buildFilter({ search, status, unitId }: TRentalFilter) {
 		await rentalScope(),
 		status ? eq(RentalsTable.status, status) : undefined,
 		unitId ? eq(RentalsTable.unit_id, unitId) : undefined,
-		keyword ? or(ilike(ContactsTable.name, keyword), ilike(RentalUnitsTable.name, keyword)) : undefined,
+		keyword ? or(ilike(ContactsTable.name, keyword), ilike(itemName, keyword)) : undefined,
 	);
 }
 
@@ -35,7 +40,7 @@ const selection = () =>
 	db
 		.select({
 			...getTableColumns(RentalsTable),
-			unit_name: RentalUnitsTable.name,
+			unit_name: itemName,
 			customer_name: ContactsTable.name,
 			customer_phone: ContactsTable.phone,
 			invoice_number: InvoicesTable.number,
@@ -44,6 +49,7 @@ const selection = () =>
 		.from(RentalsTable)
 		.innerJoin(RentalUnitsTable, eq(RentalUnitsTable.id, RentalsTable.unit_id))
 		.innerJoin(ContactsTable, eq(ContactsTable.id, RentalsTable.customer_id))
+		.leftJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
 		.leftJoin(InvoicesTable, eq(InvoicesTable.id, RentalsTable.invoice_id));
 
 export class RentalRepository {
@@ -61,6 +67,7 @@ export class RentalRepository {
 			.from(RentalsTable)
 			.innerJoin(RentalUnitsTable, eq(RentalUnitsTable.id, RentalsTable.unit_id))
 			.innerJoin(ContactsTable, eq(ContactsTable.id, RentalsTable.customer_id))
+			.leftJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
 			.where(await buildFilter(filter));
 
 		return result.total;
@@ -99,6 +106,11 @@ export class RentalRepository {
 	async withUnitLock<T>(unitId: string, work: (tx: TTransaction, unit: TSelectUnit | undefined) => Promise<T>) {
 		return db.transaction(async (tx) => {
 			const [unit] = await tx.select().from(RentalUnitsTable).where(eq(RentalUnitsTable.id, unitId)).for('update');
+
+			if (unit?.product_id) {
+				const [product] = await tx.select({ name: ProductsTable.name }).from(ProductsTable).where(eq(ProductsTable.id, unit.product_id));
+				if (product) unit.name = product.name;
+			}
 
 			return work(tx, unit);
 		});
@@ -140,18 +152,29 @@ export class RentalRepository {
 
 	// Units
 
+	private units() {
+		return db.select(unitColumns()).from(RentalUnitsTable).leftJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id));
+	}
+
 	async findUnits() {
-		return db.select().from(RentalUnitsTable).where(await unitScope()).orderBy(asc(RentalUnitsTable.name));
+		return this.units().where(await unitScope()).orderBy(asc(itemName));
 	}
 
 	async findUnitById(id: string) {
-		const [unit] = await db.select().from(RentalUnitsTable).where(and(eq(RentalUnitsTable.id, id), await unitScope())).limit(1);
+		const [unit] = await this.units().where(and(eq(RentalUnitsTable.id, id), await unitScope())).limit(1);
 
 		return unit;
 	}
 
+	/** In any company: names and products are taken once */
 	async findUnitByName(name: string) {
-		const [unit] = await db.select().from(RentalUnitsTable).where(eq(RentalUnitsTable.name, name)).limit(1);
+		const [unit] = await this.units().where(ilike(itemName, name.replace(/[\\%_]/g, '\\$&'))).limit(1);
+
+		return unit;
+	}
+
+	async findUnitByProduct(productId: string) {
+		const [unit] = await db.select().from(RentalUnitsTable).where(eq(RentalUnitsTable.product_id, productId)).limit(1);
 
 		return unit;
 	}

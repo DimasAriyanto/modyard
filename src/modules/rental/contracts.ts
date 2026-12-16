@@ -65,14 +65,16 @@ export type TRentalRequest = z.infer<typeof rentalRequestSchema>;
 export const rentalActionSchema = z.object({ action: z.enum(RENTAL_ACTIONS) });
 
 export const unitRequestSchema = z.object({
-	name: z.string().trim().min(1, 'Name is required').max(100),
+	/** The product rented out. Without it, `name` is used to find or create one */
+	product_id: z.string().uuid('Select a product').nullable().optional(),
+	name: z.string().trim().max(150).optional(),
 	description: z.string().trim().max(500).nullable().optional(),
 	daily_rate: rate,
 	quantity: count('Stock'),
 	is_active: z.boolean(),
 	// Empty means every company can rent it out
 	company_id: z.string().uuid('Invalid company ID').nullable().optional(),
-});
+}).refine((data) => data.product_id || data.name, { message: 'Name is required', path: ['name'] });
 
 export type TUnitRequest = z.infer<typeof unitRequestSchema>;
 
@@ -82,6 +84,7 @@ export type TUnitRequest = z.infer<typeof unitRequestSchema>;
 
 export type TUnit = {
 	id: string;
+	product_id: string | null;
 	name: string;
 	description: string | null;
 	daily_rate: number;
@@ -128,5 +131,7 @@ export type TRentalSummary = {
 	/** Out and due today or earlier, the longest overdue first */
 	returns_due: TRental[];
 };
+
+export type TRentalProductOption = { id: string; name: string; company_id: string | null };
 
 export type TRentalCustomerOption = { id: string; name: string; company: string | null; email: string | null };

@@ -4,15 +4,20 @@ import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 import { CompaniesTable } from '../../company/server/schema';
 import { ContactsTable } from '../../contact/server/schema';
 import { InvoicesTable } from '../../invoice/server/schema';
+import { ProductsTable } from '../../product/server/schema';
 
 export const rentalStatusEnum = pgEnum('rental_status', ['pending', 'confirmed', 'active', 'returned', 'cancelled']);
 
 const money = (name: string) => t.numeric(name, { precision: 15, scale: 2, mode: 'number' }).notNull().default(0);
 
-/** Something rented out by the day. `quantity` is how many identical ones are owned */
+/**
+ * A product rented out by the day ("rental item" on screen). `quantity` is how many identical ones are owned.
+ * The name shown is the product's; `name` is the copy kept for an item whose product was deleted.
+ */
 export const RentalUnitsTable = pgTable('rental_units', {
 	id: t.uuid('id').defaultRandom().primaryKey(),
-	name: t.varchar('name', { length: 100 }).unique().notNull(),
+	product_id: t.uuid('product_id').unique().references(() => ProductsTable.id, { onDelete: 'set null' }),
+	name: t.varchar('name', { length: 150 }).notNull(),
 	description: t.text('description'),
 	daily_rate: money('daily_rate'),
 	quantity: t.integer('quantity').notNull().default(1),

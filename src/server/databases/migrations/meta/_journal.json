@@ -218,6 +218,13 @@
       "when": 1797312772507,
       "tag": "0030_tax_and_units",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797387441497,
+      "tag": "0031_rental_item_product",
+      "breakpoints": true
     }
   ]
 }
