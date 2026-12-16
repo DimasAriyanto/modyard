@@ -28,7 +28,7 @@ export function PageHeader({ breadcrumbs, title, description }: PageHeaderProps)
 
 	return (
 		<div className="mb-6">
-			<Breadcrumb className={inArea ? 'hidden' : 'mb-3'}>
+			<Breadcrumb className={inArea || breadcrumbs.length === 0 ? 'hidden' : 'mb-3'}>
 				<BreadcrumbList>
 					{breadcrumbs.map((item, index) => {
 						const isLast = index === breadcrumbs.length - 1;

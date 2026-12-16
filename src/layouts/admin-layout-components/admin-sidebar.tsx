@@ -2,11 +2,12 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowLeft, Sprout } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 
 import { useAdminMenu } from "@/layouts/admin-layout-components/admin-menu"
 import { NavMain } from "@/layouts/admin-layout-components/nav-main"
 import { NavUser } from "@/layouts/admin-layout-components/nav-user"
+import { SiteLogo } from "@/layouts/admin-layout-components/site-logo"
 import {
   Sidebar,
   SidebarContent,
@@ -18,7 +19,6 @@ import {
   SidebarRail,
   SidebarSeparator,
 } from "@/components/ui/sidebar"
-import { useAuthContext } from "@/contexts/auth-context"
 import type { TWorkspace } from "@/contexts/admin-layout-context"
 import { useSettings } from "@/features/setting/hooks/use-setting"
 
@@ -33,14 +33,7 @@ function AreaHeader({ home, workspace }: { home: string; workspace: TWorkspace |
         <SidebarMenuItem>
           <SidebarMenuButton size="lg" asChild>
             <Link href={home} className="text-primary">
-              <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
-                {settings?.logo_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- the logo may live on any storage host
-                  <img src={settings.logo_url} alt="" className="size-full object-contain" />
-                ) : (
-                  <Sprout className="size-5" />
-                )}
-              </div>
+              <SiteLogo url={settings?.logo_url} />
               <span className="truncate text-lg font-bold group-data-[collapsible=icon]:hidden">{name}</span>
             </Link>
           </SidebarMenuButton>
@@ -73,17 +66,10 @@ export function AppSidebar({
   workspace = null,
   ...props
 }: React.ComponentProps<typeof Sidebar> & { workspace?: TWorkspace | null }) {
-  const { user } = useAuthContext()
   const { area, groups } = useAdminMenu()
 
-  const userData = {
-    name: user?.name ?? "Admin",
-    email: user?.email ?? "admin@example.com",
-    avatar: user?.avatar_url ?? "",
-  }
-
   return (
-    <Sidebar variant={area ? "floating" : "sidebar"} collapsible="icon" {...props}>
+    <Sidebar variant="floating" collapsible="icon" {...props}>
       {area && (
         <SidebarHeader>
           <AreaHeader home={area.home} workspace={workspace} />
@@ -95,7 +81,7 @@ export function AppSidebar({
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={userData} />
+        <NavUser />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

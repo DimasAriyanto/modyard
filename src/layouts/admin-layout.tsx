@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { useMemo, useState, type PropsWithChildren } from 'react';
 import { AppSidebar } from '@/layouts/admin-layout-components/admin-sidebar';
-import { useAdminMenu } from '@/layouts/admin-layout-components/admin-menu';
+import { LAUNCHER_URL, useAdminMenu } from '@/layouts/admin-layout-components/admin-menu';
+import { HeaderUserMenu } from '@/layouts/admin-layout-components/nav-user';
+import { SiteLogo } from '@/layouts/admin-layout-components/site-logo';
+import { useSettings } from '@/features/setting/hooks/use-setting';
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -63,6 +66,24 @@ function AreaHeader({ heading, home, title }: { heading: string; home: string; t
 	);
 }
 
+/** Outside an app there is no sidebar: the header leads back to the launcher and holds the user menu */
+function PortalHeader() {
+	const settings = useSettings().data?.data;
+
+	return (
+		<header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+			<Link href={LAUNCHER_URL} className="flex min-w-0 items-center gap-2 text-primary">
+				<SiteLogo url={settings?.logo_url} />
+				<span className="truncate text-lg font-bold">{settings?.app_name}</span>
+			</Link>
+			<div className="ml-auto flex items-center gap-2">
+				<HeaderItems />
+				<HeaderUserMenu />
+			</div>
+		</header>
+	);
+}
+
 export const AdminLayout = ({ children }: PropsWithChildren) => {
 	const { area } = useAdminMenu();
 	const [open, setOpen] = useState(true);
@@ -79,23 +100,16 @@ export const AdminLayout = ({ children }: PropsWithChildren) => {
 					onOpenChange={workspace ? () => {} : setOpen}
 					className={cn(workspace && 'h-dvh min-h-0 overflow-hidden')}
 				>
-					<AppSidebar workspace={workspace} />
+					{area && <AppSidebar workspace={workspace} />}
 					<SidebarInset className={cn('min-w-0', workspace && 'min-h-0 overflow-hidden')}>
 						{!workspace &&
 							(area ? (
 								<AreaHeader heading={area.heading} home={area.home} title={area.current.title} />
 							) : (
-								<header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-									<div className="flex items-center gap-2 px-4">
-										<SidebarTrigger className="-ml-1" />
-									</div>
-									<div className="ml-auto pr-4">
-										<HeaderItems />
-									</div>
-								</header>
+								<PortalHeader />
 							))}
 						{/* A workspace lays its own panels side by side */}
-						<div className={cn('flex flex-1', workspace ? 'min-h-0' : cn('flex-col gap-4', area ? 'px-4 py-8' : 'p-4 pt-0'))}>
+						<div className={cn('flex flex-1', workspace ? 'min-h-0' : 'flex-col gap-4 px-4 py-8')}>
 							<ErrorBoundaries ErrorContent={ErrorContent}>{children}</ErrorBoundaries>
 						</div>
 					</SidebarInset>
