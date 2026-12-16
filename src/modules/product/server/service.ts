@@ -1,3 +1,4 @@
+import type { TProductType } from '../contracts';
 import { NotFoundError, ConflictError, InternalError } from '@/server/errors';
 import { productRepository } from './repository';
 import { productCategoryRepository } from './category.repository';
@@ -7,12 +8,12 @@ import { blankToNull } from '@/libs/string';
 import type { TCreateProductRequest, TUpdateProductRequest } from '../contracts';
 
 export class ProductService {
-	async getAllProducts(options?: { page?: number; limit?: number; search?: string }) {
-		const { page = 1, limit = 10, search } = options || {};
+	async getAllProducts(options?: { page?: number; limit?: number; search?: string; type?: TProductType }) {
+		const { page = 1, limit = 10, search, type } = options || {};
 
 		const [products, total] = await Promise.all([
-			productRepository.findAll({ page, limit, search }),
-			productRepository.count(search),
+			productRepository.findAll({ page, limit, search, type }),
+			productRepository.count(search, type),
 		]);
 
 		return { data: products, meta: { page, limit, total, pages: Math.ceil(total / limit) } };

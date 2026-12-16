@@ -42,3 +42,13 @@ test('a product takes its unit from the units table', async () => {
 	await ok('DELETE', `/uoms/${unit.id}`);
 	assert.deepEqual([(await ok('GET', `/products/${again.id}`)).unit, (await ok('GET', `/products/${again.id}`)).unit_id], ['Carton', null]);
 });
+
+test('the list can be narrowed to one type', async () => {
+	await ok('POST', '/products', { type: 'service', name: 'Filtered haircut', price: 1 });
+	await ok('POST', '/products', { type: 'product', name: 'Filtered shampoo', price: 1 });
+
+	const services = await ok('GET', '/products?search=filtered&type=service');
+	assert.deepEqual(services.map((product: { name: string }) => product.name), ['Filtered haircut']);
+	// An unknown type is ignored
+	assert.equal((await ok('GET', '/products?search=filtered&type=nothing')).length, 2);
+});

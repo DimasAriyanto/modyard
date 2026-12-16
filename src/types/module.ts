@@ -15,6 +15,8 @@ export type TModuleMenuItem = {
 	url: string;
 	icon: LucideIcon;
 	permission: TMenuPermissionKey;
+	/** A screen of another module's data. It is listed, but does not open the app for someone who sees nothing else in it */
+	borrowed?: boolean;
 	/** Address of a core entry this screen includes, hidden for whoever sees this one */
 	replaces?: string;
 };

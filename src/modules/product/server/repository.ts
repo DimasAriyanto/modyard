@@ -2,27 +2,28 @@ import { and, count, eq, ilike, or } from 'drizzle-orm';
 import { recordAudit } from '@/server/audit';
 import { companyScope } from '@/modules/company/server/public';
 import { db } from '@/server/databases/client';
+import type { TProductType } from '../contracts';
 import { ProductsTable, type TSelectProduct, type TInsertProduct } from './schema';
 
 // Products of the company being worked in, plus the shared ones (no company)
 const scope = async () => companyScope(ProductsTable.company_id, { shared: true });
 
-async function buildFilter(search?: string) {
+async function buildFilter(search?: string, type?: TProductType) {
 	const keyword = search ? `%${search}%` : undefined;
 	const match = keyword ? or(ilike(ProductsTable.name, keyword), ilike(ProductsTable.sku, keyword)) : undefined;
 
-	return and(await scope(), match);
+	return and(await scope(), match, type ? eq(ProductsTable.type, type) : undefined);
 }
 
 export class ProductRepository {
 	/**
 	 * Find all products with pagination and search, newest first
 	 */
-	async findAll(options?: { page?: number; limit?: number; search?: string }) {
-		const { page = 1, limit = 10, search } = options || {};
+	async findAll(options?: { page?: number; limit?: number; search?: string; type?: TProductType }) {
+		const { page = 1, limit = 10, search, type } = options || {};
 
 		return db.query.ProductsTable.findMany({
-			where: await buildFilter(search),
+			where: await buildFilter(search, type),
 			with: { category: true },
 			orderBy: (products, { desc }) => [desc(products.created_at)],
 			limit,
@@ -75,8 +76,8 @@ export class ProductRepository {
 		});
 	}
 
-	async count(search?: string): Promise<number> {
-		const [result] = await db.select({ total: count() }).from(ProductsTable).where(await buildFilter(search));
+	async count(search?: string, type?: TProductType): Promise<number> {
+		const [result] = await db.select({ total: count() }).from(ProductsTable).where(await buildFilter(search, type));
 
 		return result.total;
 	}

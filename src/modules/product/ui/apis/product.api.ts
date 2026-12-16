@@ -2,7 +2,7 @@ import { client, handleResponse } from '@/libs/api';
 import type { TProduct, TProductUnitOption, TCreateProductRequest, TUpdateProductRequest } from '@/modules/product/contracts';
 import type { ApiSuccessResponse } from '@/types/api-response';
 
-export async function getProducts(params?: { page?: number; limit?: number; search?: string }): Promise<ApiSuccessResponse<TProduct[]>> {
+export async function getProducts(params?: { page?: number; limit?: number; search?: string; type?: string }): Promise<ApiSuccessResponse<TProduct[]>> {
 	return handleResponse<TProduct[]>(client.api.v1.products.$get({ query: params as Record<string, string> }));
 }
 

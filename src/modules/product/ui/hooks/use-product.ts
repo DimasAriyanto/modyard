@@ -5,10 +5,10 @@ import type { TCreateProductRequest, TUpdateProductRequest } from '@/modules/pro
 export const productKeys = {
 	all: ['products'] as const,
 	unitOptions: () => [...productKeys.all, 'unit-options'] as const,
-	list: (params?: { page?: number; limit?: number; search?: string }) => [...productKeys.all, 'list', params] as const,
+	list: (params?: { page?: number; limit?: number; search?: string; type?: string }) => [...productKeys.all, 'list', params] as const,
 };
 
-export function useProducts(params?: { page?: number; limit?: number; search?: string }) {
+export function useProducts(params?: { page?: number; limit?: number; search?: string; type?: string }) {
 	return useQuery({
 		queryKey: productKeys.list(params),
 		queryFn: () => productApi.getProducts(params),
