@@ -80,9 +80,12 @@ export function AppSidebar({
           <NavMain key={group.label} label={group.label} items={group.items} />
         ))}
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser />
-      </SidebarFooter>
+      {/* Everywhere else the user menu is in the header */}
+      {workspace && (
+        <SidebarFooter>
+          <NavUser />
+        </SidebarFooter>
+      )}
       <SidebarRail />
     </Sidebar>
   )

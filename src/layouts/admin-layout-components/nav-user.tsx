@@ -3,9 +3,7 @@
 import {
   BadgeCheck,
   ChevronsUpDown,
-  CreditCard,
   LogOut,
-  Sparkles,
 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -89,10 +87,6 @@ function UserMenuItems({ user }: { user: User }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <Sparkles />
-                Upgrade to Pro
-              </DropdownMenuItem>
               <ThemeMenuSub />
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -102,10 +96,6 @@ function UserMenuItems({ user }: { user: User }) {
                   <BadgeCheck />
                   Account
                 </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCard />
-                Billing
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -117,7 +107,7 @@ function UserMenuItems({ user }: { user: User }) {
   )
 }
 
-/** The user menu at the foot of an app's sidebar */
+/** The user menu at the foot of the sidebar, for workspaces, which have no header */
 export function NavUser() {
   const { isMobile } = useSidebar()
   const user = useMenuUser()
@@ -153,7 +143,7 @@ export function NavUser() {
   )
 }
 
-/** The same menu as an avatar in the header, for pages without a sidebar */
+/** The same menu as an avatar at the right of the header */
 export function HeaderUserMenu() {
   const user = useMenuUser()
 
