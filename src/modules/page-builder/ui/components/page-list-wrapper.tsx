@@ -31,6 +31,8 @@ export function PageListWrapper() {
 	const [showModal, setShowModal] = useState(false);
 	const [editing, setEditing] = useState<TPageEntry | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<TPageEntry | null>(null);
+	// The dashboard links here with `?new=1` to start a new entry
+	const [createRequested, setCreateRequested] = useQueryState('new');
 	const [keywords] = useQueryState('keywords');
 	const [page] = useQueryState('page', parseAsInteger.withDefault(1));
 	const [limit] = useQueryState('limit', parseAsInteger.withDefault(10));
@@ -111,8 +113,11 @@ export function PageListWrapper() {
 			/>
 
 			<PageFormModal
-				isOpen={showModal}
-				onClose={() => setShowModal(false)}
+				isOpen={showModal || (canManage && !!createRequested)}
+				onClose={() => {
+					setShowModal(false);
+					setCreateRequested(null);
+				}}
 				page={editing}
 				onCreated={(created) => router.push(`/gundala-admin/d/page-builder/${created.id}`)}
 			/>

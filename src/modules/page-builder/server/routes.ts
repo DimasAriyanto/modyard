@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { albumsController, categoriesController, downloadsController, mediaController, pagesController, postsController } from './controller';
-import { menusController, seoController, siteController } from './site-controller';
+import { dashboardController, menusController, seoController, siteController } from './site-controller';
 import { auth } from '@/server/http/middlewares/auth';
 import { checkPermission } from '@/server/http/middlewares/permission';
 import {
@@ -61,6 +61,7 @@ export const seoRoutes = new Hono()
 export const siteRoutes = new Hono()
 	.get('/public', siteQuery, siteController.publicChrome)
 	.get('/public/sitemap', siteController.sitemap)
+	.get('/dashboard', auth, dashboardController.summary)
 	.get('/theme', auth, appearance.view, siteController.theme)
 	.put('/theme', auth, appearance.manage, themeRequest, siteController.saveTheme)
 	.get('/information', auth, appearance.view, siteController.information)
