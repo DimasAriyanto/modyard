@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import { companyScope } from '../../company/server/public';
 import { ContactsTable } from '../../contact/server/public';
@@ -15,9 +15,16 @@ export type TRentalFilter = { search?: string; status?: TRentalStatus; unitId?: 
 /** Statuses that hold stock; returned and cancelled rentals do not */
 const HOLDING: TRentalStatus[] = ['pending', 'confirmed', 'active'];
 
-/** The product's name, or the item's own copy once the product is gone */
-const itemName = sql<string>`coalesce(${ProductsTable.name}, ${RentalUnitsTable.name})`;
-const unitColumns = () => ({ ...getTableColumns(RentalUnitsTable), name: itemName });
+/** An item with the name of its product */
+export type TItem = Omit<TSelectUnit, 'name' | 'description'> & { name: string };
+
+// The item's own `name` and `description` columns are no longer read
+const unitColumns = () => {
+	const { id, product_id, daily_rate, quantity, is_active, company_id, created_at, created_by, updated_at, updated_by } =
+		getTableColumns(RentalUnitsTable);
+
+	return { id, product_id, daily_rate, quantity, is_active, company_id, created_at, created_by, updated_at, updated_by, name: ProductsTable.name };
+};
 
 const now = () => new Date().toISOString();
 
@@ -32,7 +39,7 @@ async function buildFilter({ search, status, unitId }: TRentalFilter) {
 		await rentalScope(),
 		status ? eq(RentalsTable.status, status) : undefined,
 		unitId ? eq(RentalsTable.unit_id, unitId) : undefined,
-		keyword ? or(ilike(ContactsTable.name, keyword), ilike(itemName, keyword)) : undefined,
+		keyword ? or(ilike(ContactsTable.name, keyword), ilike(ProductsTable.name, keyword)) : undefined,
 	);
 }
 
@@ -40,7 +47,7 @@ const selection = () =>
 	db
 		.select({
 			...getTableColumns(RentalsTable),
-			unit_name: itemName,
+			unit_name: ProductsTable.name,
 			customer_name: ContactsTable.name,
 			customer_phone: ContactsTable.phone,
 			invoice_number: InvoicesTable.number,
@@ -49,7 +56,7 @@ const selection = () =>
 		.from(RentalsTable)
 		.innerJoin(RentalUnitsTable, eq(RentalUnitsTable.id, RentalsTable.unit_id))
 		.innerJoin(ContactsTable, eq(ContactsTable.id, RentalsTable.customer_id))
-		.leftJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
+		.innerJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
 		.leftJoin(InvoicesTable, eq(InvoicesTable.id, RentalsTable.invoice_id));
 
 export class RentalRepository {
@@ -67,7 +74,7 @@ export class RentalRepository {
 			.from(RentalsTable)
 			.innerJoin(RentalUnitsTable, eq(RentalUnitsTable.id, RentalsTable.unit_id))
 			.innerJoin(ContactsTable, eq(ContactsTable.id, RentalsTable.customer_id))
-			.leftJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
+			.innerJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
 			.where(await buildFilter(filter));
 
 		return result.total;
@@ -103,14 +110,15 @@ export class RentalRepository {
 	 * Runs `work` with the unit row locked, so concurrent bookings of the same unit wait for
 	 * each other and cannot both take the last item. `work` aborts the change by throwing.
 	 */
-	async withUnitLock<T>(unitId: string, work: (tx: TTransaction, unit: TSelectUnit | undefined) => Promise<T>) {
+	async withUnitLock<T>(unitId: string, work: (tx: TTransaction, unit: TItem | undefined) => Promise<T>) {
 		return db.transaction(async (tx) => {
-			const [unit] = await tx.select().from(RentalUnitsTable).where(eq(RentalUnitsTable.id, unitId)).for('update');
-
-			if (unit?.product_id) {
-				const [product] = await tx.select({ name: ProductsTable.name }).from(ProductsTable).where(eq(ProductsTable.id, unit.product_id));
-				if (product) unit.name = product.name;
-			}
+			// Locks the item only; the product stays free to edit
+			await tx.select({ id: RentalUnitsTable.id }).from(RentalUnitsTable).where(eq(RentalUnitsTable.id, unitId)).for('update');
+			const [unit] = await tx
+				.select(unitColumns())
+				.from(RentalUnitsTable)
+				.innerJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
+				.where(eq(RentalUnitsTable.id, unitId));
 
 			return work(tx, unit);
 		});
@@ -153,11 +161,11 @@ export class RentalRepository {
 	// Units
 
 	private units() {
-		return db.select(unitColumns()).from(RentalUnitsTable).leftJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id));
+		return db.select(unitColumns()).from(RentalUnitsTable).innerJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id));
 	}
 
 	async findUnits() {
-		return this.units().where(await unitScope()).orderBy(asc(itemName));
+		return this.units().where(await unitScope()).orderBy(asc(ProductsTable.name));
 	}
 
 	async findUnitById(id: string) {
@@ -168,7 +176,7 @@ export class RentalRepository {
 
 	/** In any company: names and products are taken once */
 	async findUnitByName(name: string) {
-		const [unit] = await this.units().where(ilike(itemName, name.replace(/[\\%_]/g, '\\$&'))).limit(1);
+		const [unit] = await this.units().where(ilike(ProductsTable.name, name.replace(/[\\%_]/g, '\\$&'))).limit(1);
 
 		return unit;
 	}

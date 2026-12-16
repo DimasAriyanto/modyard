@@ -8,7 +8,7 @@ import type { TModuleUpgrade } from '@/types/module';
  */
 const upgrade: TModuleUpgrade = async (tx) => {
 	const rows = await tx.execute<{ id: string; name: string; company_id: string | null }>(
-		sql`SELECT id, name, company_id FROM rental_units WHERE product_id IS NULL ORDER BY created_at`,
+		sql`SELECT id, name, company_id FROM rental_units WHERE product_id IS NULL AND name IS NOT NULL ORDER BY created_at`,
 	);
 
 	for (const unit of rows) {

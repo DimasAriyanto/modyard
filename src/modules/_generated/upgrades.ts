@@ -6,6 +6,7 @@ import productUpgrade2 from '@/modules/product/upgrades/2';
 import invoiceUpgrade2 from '@/modules/invoice/upgrades/2';
 import paymentUpgrade2 from '@/modules/payment/upgrades/2';
 import rentalUpgrade2 from '@/modules/rental/upgrades/2';
+import rentalUpgrade3 from '@/modules/rental/upgrades/3';
 
 /** Dependencies first */
 export const MODULE_UPGRADES: TModuleUpgrades[] = [
@@ -18,5 +19,5 @@ export const MODULE_UPGRADES: TModuleUpgrades[] = [
 	{ module: 'appointment', version: 1, upgrades: {} },
 	{ module: 'page-builder', version: 1, upgrades: {} },
 	{ module: 'payment', version: 2, upgrades: { 2: paymentUpgrade2 } },
-	{ module: 'rental', version: 2, upgrades: { 2: rentalUpgrade2 } },
+	{ module: 'rental', version: 3, upgrades: { 2: rentalUpgrade2, 3: rentalUpgrade3 } },
 ];

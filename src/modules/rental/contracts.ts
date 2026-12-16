@@ -68,7 +68,6 @@ export const unitRequestSchema = z.object({
 	/** The product rented out. Without it, `name` is used to find or create one */
 	product_id: z.string().uuid('Select a product').nullable().optional(),
 	name: z.string().trim().max(150).optional(),
-	description: z.string().trim().max(500).nullable().optional(),
 	daily_rate: rate,
 	quantity: count('Stock'),
 	is_active: z.boolean(),
@@ -86,7 +85,6 @@ export type TUnit = {
 	id: string;
 	product_id: string | null;
 	name: string;
-	description: string | null;
 	daily_rate: number;
 	quantity: number;
 	is_active: boolean;

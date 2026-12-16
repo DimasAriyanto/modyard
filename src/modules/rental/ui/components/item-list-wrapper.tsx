@@ -151,7 +151,6 @@ function ItemForm({ unit, takenProductIds, onClose }: { unit: TUnit | null; take
 	const products = useProductOptions().data?.data ?? [];
 	const productChoices = products.filter((product) => product.id === unit?.product_id || !takenProductIds.includes(product.id));
 	const isNewProduct = productId === NEW_PRODUCT;
-	const [description, setDescription] = useState(unit?.description ?? '');
 	const [dailyRate, setDailyRate] = useState<number | null>(unit?.daily_rate ?? null);
 	const [quantity, setQuantity] = useState<number | null>(unit?.quantity ?? 1);
 	const [isActive, setIsActive] = useState(unit?.is_active ?? true);
@@ -166,7 +165,7 @@ function ItemForm({ unit, takenProductIds, onClose }: { unit: TUnit | null; take
 		const parsed = unitRequestSchema.safeParse({
 			product_id: isNewProduct ? null : productId,
 			name: isNewProduct ? name : undefined,
-			description, daily_rate: dailyRate ?? 0, quantity: quantity ?? 0, is_active: isActive, company_id: companyId });
+ daily_rate: dailyRate ?? 0, quantity: quantity ?? 0, is_active: isActive, company_id: companyId });
 		if (!parsed.success) {
 			setError(parsed.error.issues[0].message);
 			return;
@@ -203,10 +202,6 @@ function ItemForm({ unit, takenProductIds, onClose }: { unit: TUnit | null; take
 					<Input id="unit_name" placeholder="e.g. Deluxe Room, Avanza B 1234, Tent 4P" value={name} onChange={(e) => { setName(e.target.value); setError(''); }} disabled={isLoading} />
 				</div>
 			)}
-			<div className="grid gap-2">
-				<Label htmlFor="unit_description">Description</Label>
-				<Input id="unit_description" value={description} onChange={(e) => setDescription(e.target.value)} disabled={isLoading} />
-			</div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="grid gap-2">
 					<Label htmlFor="unit_rate">Rate per day ({getAppCurrency()})</Label>
