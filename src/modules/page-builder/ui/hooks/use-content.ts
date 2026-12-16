@@ -28,7 +28,7 @@ export const useAssets = (params: { page?: number; limit?: number; search?: stri
 export const useFolders = () => useQuery({ queryKey: contentKeys.folders, queryFn: () => contentApi.getFolders() });
 
 /** A write that refreshes everything under `key` */
-export function useContentMutation<TInput, TResult>(key: 'post-categories' | 'collections' | 'media' | 'menus' | 'seo' | 'site', mutationFn: (input: TInput) => Promise<TResult>) {
+export function useContentMutation<TInput, TResult>(key: 'post-categories' | 'collections' | 'media' | 'menus' | 'seo' | 'site' | 'forms', mutationFn: (input: TInput) => Promise<TResult>) {
 	const queryClient = useQueryClient();
 
 	return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: [key] }) });

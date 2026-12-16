@@ -2,10 +2,30 @@
 
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { IMAGE_SHAPES, type TPageElement } from '@/modules/page-builder/contracts';
+import { useForms } from '@/modules/page-builder/ui/hooks/use-form';
 import { ChoiceField } from './choice-field';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
 
 const COLUMN_CHOICES: [string, string][] = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
+
+/** Forms are made on the Forms screen; a page only names one */
+function FormPicker({ value, onChange }: { value: string; onChange: (formId: string) => void }) {
+	const { data, isLoading, isError } = useForms();
+	const forms = data?.data ?? [];
+
+	if (isLoading) return <p className="text-sm text-muted-foreground">Loading forms…</p>;
+	if (isError) return <p className="text-sm text-destructive">You cannot see the forms, or they failed to load.</p>;
+	if (forms.length === 0) return <p className="text-sm text-muted-foreground">No forms yet. Make one under Website, Forms.</p>;
+
+	return (
+		<ChoiceField
+			label="Form"
+			value={value}
+			options={forms.map((form) => [form.id, `${form.name} (${form.locale.toUpperCase()})${form.is_active ? '' : ', switched off'}`])}
+			onChange={onChange}
+		/>
+	);
+}
 
 interface ElementFieldsProps {
 	element: TPageElement;
@@ -195,6 +215,8 @@ export function ElementFields({ element, onChange }: ElementFieldsProps) {
 					onChange={(items) => patch(element, { items })}
 				/>
 			);
+		case 'form':
+			return <FormPicker value={element.content.form_id} onChange={(form_id) => patch(element, { form_id })} />;
 		case 'table-of-contents':
 			return (
 				<>

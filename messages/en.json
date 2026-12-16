@@ -141,5 +141,15 @@
 				}
 			}
 		}
+	},
+	"forms": {
+		"required": "This field is required.",
+		"email": "Enter a valid email address.",
+		"number": "Enter a number.",
+		"date": "Enter a valid date.",
+		"option": "Choose one of the options.",
+		"too_long": "This text is too long.",
+		"choose": "Choose…",
+		"failed": "Your message could not be sent. Please try again later."
 	}
 }

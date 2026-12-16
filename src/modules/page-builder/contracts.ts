@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TPublicForm } from './form-contracts';
 import type { TSeoFields } from './site-contracts';
 import { CONTENT_LOCALES } from '@/i18n/config';
 
@@ -83,6 +84,8 @@ export const pageElementSchema = z.discriminatedUnion('type', [
 	element('testimonials', { items: items({ quote: text(2000), name: text(150), role: text(150), imageUrl: sourceUrl }) }),
 	element('image-collage', { items: items({ url: sourceUrl, alt: text(300) }, 8) }),
 	element('table-of-contents', { title: text(150) }),
+	// Kept on the Forms screen; an empty ID means nothing is chosen yet
+	element('form', { form_id: text(40) }),
 ]);
 
 export type TPageElement = z.infer<typeof pageElementSchema>;
@@ -394,7 +397,8 @@ export type TPublicCollection = Omit<TCollectionEntry, 'status' | 'updated_at'>;
 export type TPublicCollectionPage = TPublicCollection & { path: string; alternates: TAddress[] };
 
 /** What each such block of a document shows, by section ID */
-export type TBlockData = Record<string, { posts: TPostCard[] } | { collection: TPublicCollection }>;
+/** Keyed by the ID of the block's section, or of the form element */
+export type TBlockData = Record<string, { posts: TPostCard[] } | { collection: TPublicCollection } | { form: TPublicForm }>;
 
 export const blockDataSchema = z.object({ locale: z.enum(CONTENT_LOCALES), document: pageDocumentSchema });
 export type TBlockDataRequest = z.infer<typeof blockDataSchema>;

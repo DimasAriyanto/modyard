@@ -29,9 +29,13 @@ export function usePage(type: TEntryType, id: string) {
 
 /** What the blocks of a document list. Asked again only when one of those blocks changes */
 export function useBlockData(document: TPageDocument, locale: string): TBlockData | undefined {
-	const listing = document.sections.filter(({ block }) => block && ['latest-posts', 'album', 'downloads'].includes(block.type));
+	const listing = document.sections.filter(
+		({ block, columns }) =>
+			(block && ['latest-posts', 'album', 'downloads'].includes(block.type)) ||
+			columns?.some((column) => column.elements.some((element) => element.type === 'form')),
+	);
 	const { data } = useQuery({
-		queryKey: [...pageKeys.all, 'blocks', locale, listing.map(({ id, block }) => [id, block])],
+		queryKey: [...pageKeys.all, 'blocks', locale, listing.map(({ id, block, columns }) => [id, block ?? columns.flatMap((column) => column.elements.filter((element) => element.type === 'form'))])],
 		queryFn: () => pageApi.getBlockData({ locale: locale as TContentLocale, document: { sections: listing } }),
 		enabled: listing.length > 0,
 		placeholderData: (previous) => previous,

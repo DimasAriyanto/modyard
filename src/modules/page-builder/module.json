@@ -38,6 +38,11 @@
 			"export": "mediaRoutes"
 		},
 		{
+			"path": "/forms",
+			"file": "server/form-routes",
+			"export": "formsRoutes"
+		},
+		{
 			"path": "/menus",
 			"file": "server/routes",
 			"export": "menusRoutes"
@@ -73,6 +78,14 @@
 		{
 			"path": "(admin)/gundala-admin/d/post-categories",
 			"file": "pages/categories"
+		},
+		{
+			"path": "(admin)/gundala-admin/d/forms",
+			"file": "pages/forms"
+		},
+		{
+			"path": "(admin)/gundala-admin/d/submissions",
+			"file": "pages/submissions"
 		},
 		{
 			"path": "(admin)/gundala-admin/d/media",

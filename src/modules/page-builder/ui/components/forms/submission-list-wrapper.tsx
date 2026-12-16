@@ -1,0 +1,149 @@
+'use client';
+
+import { useState } from 'react';
+import { parseAsBoolean, parseAsInteger, useQueryState } from 'nuqs';
+import { Eye, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { DataTable } from '@/components/data-table';
+import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
+import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import dayjs from '@/libs/dayjs';
+import { toastMutationError } from '@/libs/toast';
+import type { TSubmission } from '@/modules/page-builder/form-contracts';
+import * as formApi from '@/modules/page-builder/ui/apis/form.api';
+import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
+import { useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
+import { DeleteDialog } from '../shared';
+
+const when = (value: string) => dayjs(value).format('D MMM YYYY HH:mm');
+/** The first answers stand for the submission in the list */
+const summary = (submission: TSubmission) => submission.answers.map((answer) => answer.value).filter(Boolean).slice(0, 2).join(' · ');
+
+export function SubmissionListWrapper() {
+	const [open, setOpen] = useState<TSubmission | null>(null);
+	const [deleting, setDeleting] = useState<TSubmission | null>(null);
+	const [unread, setUnread] = useQueryState('unread', parseAsBoolean.withDefault(false));
+	const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1));
+	const [limit] = useQueryState('limit', parseAsInteger.withDefault(10));
+	const canManage = useCan('menu.form.manage');
+	const { data, isLoading, isError } = useSubmissions({ page, limit, ...(unread ? { unread: 'true' } : {}) });
+	const markRead = useContentMutation('forms', (input: { id: string; read: boolean }) => formApi.setSubmissionRead(input.id, input.read));
+	const remove = useContentMutation('forms', formApi.deleteSubmission);
+
+	const view = (submission: TSubmission) => {
+		setOpen(submission);
+		if (canManage && !submission.read_at) markRead.mutate({ id: submission.id, read: true });
+	};
+
+	const columns: Parameters<typeof DataTable<TSubmission, unknown>>[0]['columns'] = [
+		{
+			accessorKey: 'form_name',
+			header: ({ column }) => <DataTableColumnHeader column={column} title="Form" />,
+			cell: ({ row }) => (
+				<div className="max-w-[360px]">
+					<p className="flex items-center gap-2 font-medium">
+						{row.original.form_name}
+						{!row.original.read_at && <Badge>New</Badge>}
+					</p>
+					<p className="truncate text-xs text-muted-foreground">{summary(row.original)}</p>
+				</div>
+			),
+		},
+		{
+			accessorKey: 'created_at',
+			header: ({ column }) => <DataTableColumnHeader column={column} title="Sent" />,
+			cell: ({ row }) => <span className="text-sm whitespace-nowrap">{when(row.original.created_at)}</span>,
+		},
+		{
+			id: 'actions',
+			header: 'Actions',
+			enableSorting: false,
+			cell: ({ row }) => (
+				<div className="flex items-center gap-1">
+					<Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => view(row.original)} aria-label="Read submission">
+						<Eye className="size-4" />
+					</Button>
+					{canManage && (
+						<Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:text-destructive/80" onClick={() => setDeleting(row.original)} aria-label="Delete submission">
+							<Trash2 className="size-4" />
+						</Button>
+					)}
+				</div>
+			),
+		},
+	];
+
+	const Filters = () => (
+		<Label className="flex items-center gap-2 font-normal">
+			<Switch
+				checked={unread}
+				onCheckedChange={(next) => {
+					setUnread(next || null);
+					setPage(null);
+				}}
+			/>
+			Unread only
+		</Label>
+	);
+
+	return (
+		<>
+			<PageHeader
+				breadcrumbs={[{ label: 'Apps', href: '/gundala-admin/d' }, { label: 'Submissions' }]}
+				title="Submissions"
+				description="What visitors sent through your forms."
+			/>
+			<DataTable
+				columns={columns}
+				data={data?.data ?? []}
+				meta={{ limit, total: data?.meta?.pagination?.total ?? 0 }}
+				FilterComp={Filters}
+				isError={isError}
+				isLoading={isLoading}
+			/>
+			<Dialog open={!!open} onOpenChange={(next) => !next && setOpen(null)}>
+				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
+					<DialogHeader>
+						<DialogTitle>{open?.form_name}</DialogTitle>
+					</DialogHeader>
+					{open && (
+						<div className="grid gap-3">
+							<p className="text-xs text-muted-foreground">
+								{when(open.created_at)}
+								{open.page && ` · from ${open.page}`}
+							</p>
+							{/* Always as text: this is whatever a visitor typed */}
+							{open.answers.map((answer) => (
+								<div key={answer.id}>
+									<p className="text-sm font-medium">{answer.label}</p>
+									<p className="text-sm break-words whitespace-pre-line text-muted-foreground">{answer.value || '-'}</p>
+								</div>
+							))}
+						</div>
+					)}
+				</DialogContent>
+			</Dialog>
+			<DeleteDialog
+				title="Delete submission"
+				target={deleting?.id ?? null}
+				description="Delete this submission? This cannot be undone."
+				busy={remove.isPending}
+				onClose={() => setDeleting(null)}
+				onConfirm={() =>
+					remove.mutate(deleting!.id, {
+						onSuccess: () => {
+							toast.success('Submission deleted');
+							setDeleting(null);
+						},
+						onError: (err) => toastMutationError(err),
+					})
+				}
+			/>
+		</>
+	);
+}

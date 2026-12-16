@@ -85,9 +85,9 @@ function grip(editor: TRendererEditor | undefined, position = '-top-2.5') {
 
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
 
-type TColumnProps = { column: TPageColumn; document: TPageDocument; editor?: TRendererEditor };
+type TColumnProps = { column: TPageColumn; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
 
-function Column({ column, document, editor }: TColumnProps) {
+function Column({ column, document, data, editor }: TColumnProps) {
 	return (
 		<div
 			{...editorProps(editor, column.id)}
@@ -100,13 +100,13 @@ function Column({ column, document, editor }: TColumnProps) {
 			)}
 		>
 			{column.elements.map((element) => {
-				const body = elementBody(element, document);
+				const body = elementBody(element, document, data?.[element.id], !!editor);
 				if (!body && !editor) return null;
 
 				return (
 					<div key={element.id} {...editorProps(editor, element.id)} className={cn(ALIGNS[element.settings.align], outline(editor, element.id))}>
 						{/* An iframe or player would swallow the click that selects the element */}
-						<div className={cn(editor && element.type === 'video' && 'pointer-events-none')}>
+						<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
 							{body ?? placeholder(`Empty ${element.type}`)}
 						</div>
 						{grip(editor)}
@@ -138,7 +138,7 @@ function Section({ section, document, data, editor }: TSectionProps) {
 			) : (
 				<div className={cn('grid grid-cols-12 gap-6', container)}>
 					{section.columns.map((column) => (
-						<Column key={column.id} column={column} document={document} editor={editor} />
+						<Column key={column.id} column={column} document={document} data={data} editor={editor} />
 					))}
 				</div>
 			)}

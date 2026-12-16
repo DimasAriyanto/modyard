@@ -1,6 +1,6 @@
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ENTITIES[char]);
+export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ENTITIES[char]);
 
 /**
  * Returns a copy of `data` with every string HTML-escaped, however deeply nested. For templates

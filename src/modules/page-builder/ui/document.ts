@@ -31,6 +31,7 @@ export const ELEMENT_LABELS: Record<TElementType, string> = {
 	testimonials: 'Testimonials',
 	'image-collage': 'Collage',
 	'table-of-contents': 'Contents',
+	form: 'Form',
 };
 
 export const BLOCK_LABELS: Record<TBlockType, string> = {
@@ -64,6 +65,7 @@ const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>
 	testimonials: { items: [{ quote: 'What a customer said', name: 'Name', role: '', imageUrl: '' }] },
 	'image-collage': { items: [] },
 	'table-of-contents': { title: 'Contents' },
+	form: { form_id: '' },
 };
 
 const DEFAULT_BLOCKS: { [T in TBlockType]: Extract<TPageBlock, { type: T }> } = {

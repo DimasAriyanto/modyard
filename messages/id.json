@@ -141,5 +141,15 @@
 				}
 			}
 		}
+	},
+	"forms": {
+		"required": "Kolom ini wajib diisi.",
+		"email": "Masukkan alamat email yang benar.",
+		"number": "Masukkan angka.",
+		"date": "Masukkan tanggal yang benar.",
+		"option": "Pilih salah satu.",
+		"too_long": "Teks terlalu panjang.",
+		"choose": "Pilih…",
+		"failed": "Pesan gagal dikirim. Silakan coba lagi nanti."
 	}
 }

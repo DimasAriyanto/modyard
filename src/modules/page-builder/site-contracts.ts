@@ -247,6 +247,7 @@ export type TWebsiteSummary = {
 	published_posts: number | null;
 	drafts: number;
 	media: number | null;
+	unread_submissions: number | null;
 	/** Drafts, the last edited first */
 	continue_editing: TDashboardEntry[];
 	recently_published: TDashboardEntry[];

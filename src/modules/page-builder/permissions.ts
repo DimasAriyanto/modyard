@@ -15,4 +15,6 @@ export default [
 	{ key: 'menu.seo.manage', menu: 'Seo', action: 'manage' },
 	{ key: 'menu.appearance.view', menu: 'Appearance', action: 'view' },
 	{ key: 'menu.appearance.manage', menu: 'Appearance', action: 'manage' },
+	{ key: 'menu.form.view', menu: 'Form', action: 'view' },
+	{ key: 'menu.form.manage', menu: 'Form', action: 'manage' },
 ] as const;

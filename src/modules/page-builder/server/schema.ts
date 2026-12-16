@@ -3,6 +3,7 @@ import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 import type { TCollectionItem, TPageDocument } from '../contracts';
 import type { TMenuItem, TSeoFields } from '../site-contracts';
+import type { TAnswer, TFormField } from '../form-contracts';
 
 export const pageStatusEnum = pgEnum('page_status', ['draft', 'published', 'archived']);
 export const pageTypeEnum = pgEnum('page_type', ['page', 'post']);
@@ -178,3 +179,31 @@ export const SiteSettingsTable = pgTable('site_settings', {
 	value: t.jsonb('value').notNull(),
 	...stamps,
 });
+
+// ---------- forms ----------
+
+export const FormsTable = pgTable('forms', {
+	id: t.uuid('id').defaultRandom().primaryKey(),
+	name: t.varchar('name', { length: 150 }).notNull(),
+	locale: t.varchar('locale', { length: 10 }).notNull(),
+	fields: t.jsonb('fields').$type<TFormField[]>().notNull(),
+	submit_label: t.varchar('submit_label', { length: 60 }).notNull(),
+	success_message: t.varchar('success_message', { length: 500 }).notNull(),
+	notify_email: t.varchar('notify_email', { length: 255 }),
+	is_active: t.boolean('is_active').notNull().default(true),
+	...stamps,
+});
+
+/** What visitors sent. A form with submissions cannot be deleted, only switched off */
+export const FormSubmissionsTable = pgTable(
+	'form_submissions',
+	{
+		id: t.uuid('id').defaultRandom().primaryKey(),
+		form_id: t.uuid('form_id').notNull().references(() => FormsTable.id, { onDelete: 'restrict' }),
+		answers: t.jsonb('answers').$type<TAnswer[]>().notNull(),
+		page: t.varchar('page', { length: 300 }),
+		read_at: t.timestamp('read_at', { mode: 'string' }),
+		created_at: t.timestamp('created_at', { mode: 'string' }).notNull().defaultNow(),
+	},
+	(table) => [t.index('form_submissions_form_id_idx').on(table.form_id), t.index('form_submissions_created_at_idx').on(table.created_at)],
+);
