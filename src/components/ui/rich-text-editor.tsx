@@ -48,6 +48,8 @@ export function richTextExtensions(linkClass = 'text-primary hover:text-primary/
   return [
     StarterKit.configure({
       hardBreak: false, // Disable default hard break to avoid conflicts
+      // Would add an empty paragraph after a text that ends in a heading, and so a blank line on the page
+      trailingNode: false,
       paragraph: {
         HTMLAttributes: {
           class: 'editor-paragraph'

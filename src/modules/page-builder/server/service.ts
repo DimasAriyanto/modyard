@@ -30,6 +30,9 @@ type TCreateEntry = Partial<TCreatePageRequest> &
 	Partial<TCreatePostRequest> & { title: string; locale: TCreatePageRequest['locale']; document?: TPageDocument; created_by?: string };
 type TUpdateEntry = TUpdatePageRequest & TUpdatePostRequest & { updated_by?: string };
 
+/** Empty paragraphs at the end of a text were added by the editor, not typed, and show as blank space */
+const dropTrailingEmptyParagraphs = (html: string) => html.replace(/(<p[^>]*>(\s|<br\s*\/?>)*<\/p>\s*)+$/, '');
+
 /** Text is the only HTML in a document; strip anything the editor cannot produce. Older kinds of text are saved as Text */
 function sanitizeDocument(input: TPageDocument): TPageDocument {
 	const document = convertDocumentText(input);
@@ -40,7 +43,7 @@ function sanitizeDocument(input: TPageDocument): TPageDocument {
 			columns: section.columns.map((column) => ({
 				...column,
 				elements: column.elements.map((element) =>
-					element.type === 'text' ? { ...element, content: { html: sanitizeHtml(element.content.html) } } : element,
+					element.type === 'text' ? { ...element, content: { html: dropTrailingEmptyParagraphs(sanitizeHtml(element.content.html)) } } : element,
 				),
 			})),
 		})),
