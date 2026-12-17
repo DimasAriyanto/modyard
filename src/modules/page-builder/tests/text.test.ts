@@ -90,3 +90,13 @@ test('a paragraph keeps its own alignment when the page is saved', async () => {
 	assert.match(result, /<p style="text-align:\s*center">Tengah<\/p>/);
 	assert.match(result, /<p>Biasa<\/p>/);
 });
+
+test('empty paragraphs at the end of a text are dropped, and the ones in between stay', async () => {
+	const page = await ok('POST', '/pages', { title: 'Paragraf kosong', locale: 'id', is_home: false });
+	const saved = await ok('PUT', `/pages/${page.id}/document`, {
+		revision: page.revision,
+		document: document(legacy('text', { html: '<h3>Aman</h3><p></p><p>Isi</p><p></p><p><br></p>' })),
+	});
+
+	assert.equal(html(saved.document.sections[0].columns[0].elements[0]), '<h3>Aman</h3><p></p><p>Isi</p>');
+});
