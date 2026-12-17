@@ -269,7 +269,11 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 						onSelect: select,
 						onText: (id, text) => {
 							const node = findNode(document, id);
-							if (node?.kind === 'element' && 'text' in node.element.content) change(updateElement(document, { ...node.element, content: { ...node.element.content, text } } as typeof node.element), id);
+							if (node?.kind !== 'element') return;
+
+							// The words of a rich text are its markup
+							const field = 'html' in node.element.content ? 'html' : 'text';
+							if (field in node.element.content) change(updateElement(document, { ...node.element, content: { ...node.element.content, [field]: text } } as typeof node.element), id);
 						},
 						dragProps: drag.nodeProps,
 						drop: drag.indicator,

@@ -5,6 +5,7 @@ import { cn } from '@/libs/utils';
 import type { TBlockData, TElementSettings, TElementType, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { FormView } from './form-view';
+import { InlineRichText } from './inline-rich-text';
 import { InlineText } from './inline-text';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
 
@@ -20,7 +21,7 @@ const IMAGE_SHAPE_CLASSES = {
 export const ALIGNS = { left: 'text-left', center: 'text-center', right: 'text-right' };
 const JUSTIFY = { left: 'justify-start', center: 'justify-center', right: 'justify-end' };
 
-const RICH_TEXT =
+export const RICH_TEXT =
 	'[&_a]:underline [&_h1]:mt-4 [&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_img]:my-4 [&_img]:rounded-md [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-5';
 
 /** Elements that hold running text, and so can change size */
@@ -92,6 +93,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 
 			return element.content.text ? <p className="leading-relaxed whitespace-pre-line">{element.content.text}</p> : null;
 		case 'rich-text':
+			if (inline) return <InlineRichText html={element.content.html} className={RICH_TEXT} active={inline.active} onCommit={inline.onText} />;
+
 			return element.content.html.replace(/<p[^>]*><\/p>/g, '') ? (
 				<div className={RICH_TEXT} dangerouslySetInnerHTML={{ __html: sanitizeHtml(element.content.html) }} />
 			) : null;
