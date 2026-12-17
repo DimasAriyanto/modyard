@@ -200,17 +200,25 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			);
 		}
 		case 'accordion': {
-			const items = element.content.items.filter((item) => item.title.trim());
+			const items = inline ? element.content.items : element.content.items.filter((item) => item.title.trim());
 			if (!items.length) return null;
 			return (
 				<div className="divide-y divide-current/15 rounded-lg border border-current/15 text-left">
-					{items.map((item, index) => (
-						// <details> keeps this working without any script
-						<details key={index} className="group px-4 py-3">
-							<summary className="cursor-pointer font-medium">{item.title}</summary>
-							<p className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80">{item.text}</p>
-						</details>
-					))}
+					{items.map((item, index) =>
+						inline ? (
+							// Open and without the toggle, so both the question and the answer can be typed into
+							<div key={index} className="px-4 py-3">
+								<InlineText as="p" single value={item.title} placeholder="Question" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-medium" />
+								<InlineText as="p" value={item.text} placeholder="Answer" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80" />
+							</div>
+						) : (
+							// <details> keeps this working without any script
+							<details key={index} className="group px-4 py-3">
+								<summary className="cursor-pointer font-medium">{item.title}</summary>
+								<p className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80">{item.text}</p>
+							</details>
+						),
+					)}
 				</div>
 			);
 		}
@@ -221,31 +229,41 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			return element.content.text ? <span className={look}>{element.content.text}</span> : null;
 		}
 		case 'preformatted':
+			if (inline) return <InlineText as="pre" value={element.content.text} placeholder="Code or fixed text" active={inline.active} onCommit={(text) => inline.onText('text', text)} className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm" />;
+
 			return element.content.text ? (
 				<pre className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm">{element.content.text}</pre>
 			) : null;
 		case 'table': {
-			const rows = element.content.rows.filter((row) => row.some((cell) => cell.trim()));
+			// On the canvas every row is shown, so a cell is found by the position it has in the content
+			const all = element.content.rows.map((row, rowIndex) => ({ row, rowIndex }));
+			const rows = inline ? all : all.filter(({ row }) => row.some((cell) => cell.trim()));
 			if (!rows.length) return null;
 			const head = element.content.header ? rows[0] : null;
+			const cell = (value: string, rowIndex: number, index: number) =>
+				inline ? <InlineText as="span" single value={value} placeholder="Cell" active={inline.active} onCommit={(text) => inline.onText(`rows.${rowIndex}.${index}`, text)} /> : value;
 			return (
 				<div className="overflow-x-auto">
 					<table className="w-full border-collapse text-left text-sm">
-						{element.content.caption && <caption className="mb-2 text-left opacity-70">{element.content.caption}</caption>}
+						{inline && (element.content.caption || inline.active) ? (
+							<InlineText as="caption" single value={element.content.caption} placeholder="Add a caption" active={inline.active} onCommit={(text) => inline.onText('caption', text)} className="mb-2 text-left opacity-70" />
+						) : (
+							!inline && element.content.caption && <caption className="mb-2 text-left opacity-70">{element.content.caption}</caption>
+						)}
 						{head && (
 							<thead>
 								<tr>
-									{head.map((cell, index) => (
-										<th key={index} className="border border-current/15 bg-current/5 px-3 py-2 font-semibold">{cell}</th>
+									{head.row.map((value, index) => (
+										<th key={index} className="border border-current/15 bg-current/5 px-3 py-2 font-semibold">{cell(value, head.rowIndex, index)}</th>
 									))}
 								</tr>
 							</thead>
 						)}
 						<tbody>
-							{rows.slice(head ? 1 : 0).map((row, rowIndex) => (
+							{rows.slice(head ? 1 : 0).map(({ row, rowIndex }) => (
 								<tr key={rowIndex}>
-									{row.map((cell, index) => (
-										<td key={index} className="border border-current/15 px-3 py-2">{cell}</td>
+									{row.map((value, index) => (
+										<td key={index} className="border border-current/15 px-3 py-2">{cell(value, rowIndex, index)}</td>
 									))}
 								</tr>
 							))}
@@ -255,30 +273,39 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			);
 		}
 		case 'info-grid': {
-			const entries = element.content.items.filter((item) => item.label.trim() || item.value.trim());
+			const entries = inline ? element.content.items : element.content.items.filter((item) => item.label.trim() || item.value.trim());
 			return entries.length ? (
 				<dl className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[element.content.columns])}>
 					{entries.map((item, index) => (
 						<div key={index} className="rounded-lg border border-current/15 p-4">
-							<dt className="text-sm opacity-70">{item.label}</dt>
-							<dd className="mt-1 text-xl font-semibold">{item.value}</dd>
+							{inline ? (
+								<>
+									<InlineText as="dt" single value={item.label} placeholder="Label" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.label`, text)} className="text-sm opacity-70" />
+									<InlineText as="dd" single value={item.value} placeholder="Value" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.value`, text)} className="mt-1 text-xl font-semibold" />
+								</>
+							) : (
+								<>
+									<dt className="text-sm opacity-70">{item.label}</dt>
+									<dd className="mt-1 text-xl font-semibold">{item.value}</dd>
+								</>
+							)}
 						</div>
 					))}
 				</dl>
 			) : null;
 		}
 		case 'card-grid': {
-			const cards = element.content.items.filter((item) => item.title.trim() || item.imageUrl);
+			const cards = inline ? element.content.items : element.content.items.filter((item) => item.title.trim() || item.imageUrl);
 			return cards.length ? (
 				<div className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[element.content.columns])}>
 					{cards.map((item, index) => (
-						<Card key={index} {...item} />
+						<Card key={index} {...item} inline={inline && { active: inline.active, onText: (field, text) => inline.onText(`items.${index}.${field}`, text) }} />
 					))}
 				</div>
 			) : null;
 		}
 		case 'pipeline': {
-			const steps = element.content.items.filter((item) => item.title.trim());
+			const steps = inline ? element.content.items : element.content.items.filter((item) => item.title.trim());
 			const horizontal = element.content.direction === 'horizontal';
 			return steps.length ? (
 				<ol className={cn('flex flex-col gap-4 text-left', horizontal && '@2xl:flex-row')}>
@@ -286,8 +313,19 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						<li key={index} className={cn('flex flex-1 gap-3', horizontal && '@2xl:flex-col')}>
 							<span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-current/30 text-sm font-semibold">{index + 1}</span>
 							<div>
-								<p className="font-semibold">{step.title}</p>
-								{step.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{step.text}</p>}
+								{inline ? (
+									<>
+										<InlineText as="p" single value={step.title} placeholder="Step" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-semibold" />
+										{(step.text || inline.active) && (
+											<InlineText as="p" value={step.text} placeholder="Description" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="mt-1 text-sm whitespace-pre-line opacity-80" />
+										)}
+									</>
+								) : (
+									<>
+										<p className="font-semibold">{step.title}</p>
+										{step.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{step.text}</p>}
+									</>
+								)}
 							</div>
 						</li>
 					))}
@@ -295,17 +333,29 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			) : null;
 		}
 		case 'testimonials': {
-			const entries = element.content.items.filter((item) => item.quote.trim());
+			const entries = inline ? element.content.items : element.content.items.filter((item) => item.quote.trim());
 			return entries.length ? (
 				<div className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[Math.min(entries.length, 3)])}>
 					{entries.map((item, index) => (
 						<figure key={index} className="flex flex-col gap-4 rounded-lg border border-current/15 p-5 text-left">
-							<blockquote className="flex-1 whitespace-pre-line">“{item.quote}”</blockquote>
+							<blockquote className="flex-1 whitespace-pre-line">
+								“
+								{inline ? <InlineText as="span" value={item.quote} placeholder="What they said" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.quote`, text)} /> : item.quote}”
+							</blockquote>
 							<figcaption className="flex items-center gap-3">
 								{item.imageUrl && <Picture src={item.imageUrl} alt="" className="size-10 rounded-full object-cover" />}
 								<div className="text-sm">
-									<p className="font-semibold">{item.name}</p>
-									<p className="opacity-70">{item.role}</p>
+									{inline ? (
+										<>
+											<InlineText as="p" single value={item.name} placeholder="Name" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.name`, text)} className="font-semibold" />
+											<InlineText as="p" single value={item.role} placeholder="Role" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.role`, text)} className="opacity-70" />
+										</>
+									) : (
+										<>
+											<p className="font-semibold">{item.name}</p>
+											<p className="opacity-70">{item.role}</p>
+										</>
+									)}
 								</div>
 							</figcaption>
 						</figure>
