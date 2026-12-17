@@ -5,7 +5,7 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
 
 | Level | Owns | Does not own |
 |---|---|---|
-| **Section** | The band across the page: background, height, space between bands, page width, animation, hide on | What is inside it |
+| **Section** | The band across the page: background colour or picture with a dark overlay, minimum height and content position, top and bottom border, space between bands, page width, animation, hide on | What is inside it |
 | **Column** | The box: width per device, background, border, corners, shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
 | **Element** | One piece of content: alignment, space to its neighbours, content width, hide on, and what is specific to its type | Boxes, animation |
 | **Text** (words inside a text element) | Style, bold, italic, colour, link | Layout |

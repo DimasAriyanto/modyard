@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Plus, Tr
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/libs/utils';
-import { SECTION_BACKGROUNDS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
+import { type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
 import {
 	addColumn,
 	dropNode,
@@ -21,18 +21,16 @@ import {
 } from '@/modules/page-builder/ui/document';
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { BlockFields } from './block-fields';
-import { ChoiceField } from './choice-field';
 import { ColumnLayout, ColumnStyle } from './column-settings';
 import { ElementLayout, ElementStyle, hasStyle } from './element-appearance';
 import { ElementFields } from './element-fields';
+import { SectionLayout, SectionStyle } from './section-settings';
 import { QuickLayoutGrid, ToolGrid, type TPaletteDrag } from './tool-grid';
 import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, SECTION_ICON } from './tools';
 
-const titled = (values: readonly string[]): [string, string][] => values.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)]);
-const PADDING_LABELS: Record<TPageSection['settings']['padding'], string> = { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' };
 const SECTION_TOOLS = [{ id: 'section', label: 'Section', icon: SECTION_ICON, source: { columns: 1 } }, ...BLOCK_TOOLS];
 const DESCRIPTIONS = {
-	section: 'Background, spacing and width of this section.',
+	section: 'The band across the page: background, size and where it shows.',
 	column: 'How wide the column is on each screen.',
 	element: 'Content and appearance of this element.',
 };
@@ -87,8 +85,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 	];
 	const sideways = node.kind === 'column';
 
-	const setSection = (settings: Partial<TPageSection['settings']>) =>
-		onChange(updateSection(document, node.section.id, (section) => ({ ...section, settings: { ...section.settings, ...settings } })));
+	const setSection = (settings: TPageSection['settings']) => onChange(updateSection(document, node.section.id, (section) => ({ ...section, settings })));
 
 	return (
 		<div className="grid gap-5">
@@ -118,18 +115,34 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 			</div>
 
 			{node.kind === 'section' && (
-				<>
-					{!block && (
-						<Button variant="outline" size="sm" disabled={node.section.columns.length >= 6} onClick={() => onChange(addColumn(document, node.section.id))}>
-							<Plus className="mr-1 size-4" />
-							Add column
-						</Button>
-					)}
-					{block && <BlockFields block={block} onChange={(next) => onChange(updateBlock(document, node.section.id, next), node.section.id)} />}
-					<ChoiceField label="Background" value={node.section.settings.background} options={titled(SECTION_BACKGROUNDS)} onChange={(v) => setSection({ background: v as TPageSection['settings']['background'] })} />
-					<ChoiceField label="Vertical space" value={node.section.settings.padding} options={SECTION_PADDINGS.map((v) => [v, PADDING_LABELS[v]])} onChange={(v) => setSection({ padding: v as TPageSection['settings']['padding'] })} />
-					<ChoiceField label="Page width" value={node.section.settings.width} options={titled(SECTION_WIDTHS)} onChange={(v) => setSection({ width: v as TPageSection['settings']['width'] })} />
-				</>
+				<Tabs key={node.section.id} defaultValue="content" className="grid gap-4">
+					<TabsList className="grid w-full grid-cols-3">
+						<TabsTrigger value="content" className="text-xs">
+							Content
+						</TabsTrigger>
+						<TabsTrigger value="style" className="text-xs">
+							Style
+						</TabsTrigger>
+						<TabsTrigger value="layout" className="text-xs">
+							Layout
+						</TabsTrigger>
+					</TabsList>
+					<TabsContent value="content" className="mt-0 grid gap-4">
+						{!block && (
+							<Button variant="outline" size="sm" disabled={node.section.columns.length >= 6} onClick={() => onChange(addColumn(document, node.section.id))}>
+								<Plus className="mr-1 size-4" />
+								Add column
+							</Button>
+						)}
+						{block && <BlockFields block={block} onChange={(next) => onChange(updateBlock(document, node.section.id, next), node.section.id)} />}
+					</TabsContent>
+					<TabsContent value="style" className="mt-0">
+						<SectionStyle section={node.section} onChange={setSection} />
+					</TabsContent>
+					<TabsContent value="layout" className="mt-0">
+						<SectionLayout section={node.section} onChange={setSection} />
+					</TabsContent>
+				</Tabs>
 			)}
 
 			{node.kind === 'column' && (

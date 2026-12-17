@@ -359,3 +359,19 @@ test('a column keeps the settings of its box, and a column without them stays va
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);
 	}
 });
+
+test('a section keeps its picture, size and edges, and refuses unsafe or unknown values', async () => {
+	const extra = { image: '/uploads/hero.jpg', overlay: 'medium', minHeight: 'lg', align: 'center', borderTop: 'thin', borderBottom: 'thick', animation: 'fade', hideOn: ['mobile'] };
+	const banded = section(element('paragraph', { text: 'On a picture' }));
+	banded.settings = { ...banded.settings, ...extra } as typeof banded.settings;
+	const page = await save(await create('Gaya section'), banded, heading('Plain'));
+
+	assert.deepEqual(page.document.sections[0].settings, { ...banded.settings });
+	assert.equal(page.document.sections[1].settings.image, undefined);
+
+	for (const bad of [{ image: 'javascript:alert(1)' }, { image: '//evil.test/a.jpg' }, { overlay: 'black' }, { minHeight: 'huge' }, { animation: 'spin' }, { hideOn: ['tv'] }]) {
+		const broken = section(element('paragraph', { text: 'x' }));
+		broken.settings = { ...broken.settings, ...bad } as typeof broken.settings;
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);
+	}
+});
