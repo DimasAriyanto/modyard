@@ -1,13 +1,14 @@
 import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { registerCatalogSource } from '@/server/catalog';
 import { db } from '@/server/databases/client';
+import type { TProductType } from '../contracts';
 import { productRepository } from './repository';
 import { ProductsTable } from './schema';
 
 const MAX_OPTIONS = 500;
 
 /** Active and switched on for the website; anything else stays out of public reach */
-const shown = (where: SQL) =>
+const shown = (where: SQL, type?: TProductType) =>
 	db
 		.select({
 			id: ProductsTable.id,
@@ -18,21 +19,25 @@ const shown = (where: SQL) =>
 			image_url: ProductsTable.image_url,
 		})
 		.from(ProductsTable)
-		.where(and(where, eq(ProductsTable.is_active, true), eq(ProductsTable.show_on_website, true)));
+		.where(and(where, eq(ProductsTable.is_active, true), eq(ProductsTable.show_on_website, true), type ? eq(ProductsTable.type, type) : undefined));
 
-registerCatalogSource({
-	key: 'product',
-	label: 'Products and services',
-	async options() {
-		const products = await productRepository.findAll({ limit: MAX_OPTIONS });
+// Only the columns above reach the public site: no SKU, company or audit fields
+const offer = (key: string, label: string, type?: TProductType) =>
+	registerCatalogSource({
+		key,
+		label,
+		async options() {
+			const products = await productRepository.findAll({ limit: MAX_OPTIONS, type });
 
-		return products.filter((product) => product.is_active && product.show_on_website).map((product) => ({ id: product.id, label: product.name }));
-	},
-	// Only these columns reach the public site: no SKU, company or audit fields
-	resolve: (ids) => shown(inArray(ProductsTable.id, ids)),
-	async find(id) {
-		const [item] = await shown(eq(ProductsTable.id, id));
+			return products.filter((product) => product.is_active && product.show_on_website).map((product) => ({ id: product.id, label: product.name }));
+		},
+		resolve: (ids) => shown(inArray(ProductsTable.id, ids), type),
+		async find(id) {
+			const [item] = await shown(eq(ProductsTable.id, id), type);
 
-		return item ?? null;
-	},
-});
+			return item ?? null;
+		},
+	});
+
+offer('product', 'Products and services');
+offer('service', 'Services', 'service');

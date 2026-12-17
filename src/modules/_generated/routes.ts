@@ -24,6 +24,7 @@ import { uomsRoutes } from '@/modules/uom/server/routes';
 import '@/modules/company/server/listeners';
 import '@/modules/product/server/listeners';
 import '@/modules/payment/server/listeners';
+import '@/modules/rental/server/listeners';
 
 export const moduleRoutes = new Hono()
 	.route('/appointments', appointmentsRoutes)
