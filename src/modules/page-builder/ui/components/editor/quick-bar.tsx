@@ -1,0 +1,85 @@
+'use client';
+
+import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import type { TPageDocument } from '@/modules/page-builder/contracts';
+import { duplicateNode, findNode, moveNode, updateElement } from '@/modules/page-builder/ui/document';
+import { nodeLabel } from './tools';
+
+const ALIGN_BUTTONS = [
+	{ align: 'left', label: 'Align left', icon: AlignLeft },
+	{ align: 'center', label: 'Align center', icon: AlignCenter },
+	{ align: 'right', label: 'Align right', icon: AlignRight },
+] as const;
+
+interface QuickBarProps {
+	document: TPageDocument;
+	id: string;
+	onChange: (document: TPageDocument) => void;
+	onRemove: (id: string) => void;
+}
+
+/** Shortcuts for the selected node, floating over it on the canvas. The side panel has the same actions */
+export function QuickBar({ document, id, onChange, onRemove }: QuickBarProps) {
+	const node = findNode(document, id);
+	if (!node) return null;
+
+	const sideways = node.kind === 'column';
+	const name = nodeLabel(node).toLowerCase();
+	const button = 'size-7 p-0';
+
+	return (
+		// Clicks and drags here belong to the bar, not to the page underneath
+		<div
+			role="toolbar"
+			aria-label={`Actions for ${name}`}
+			className="bg-background text-foreground flex items-center gap-0.5 rounded-md border p-0.5 shadow-md"
+			onClick={(event) => event.stopPropagation()}
+			onMouseDown={(event) => event.stopPropagation()}
+			draggable={false}
+		>
+			{node.kind === 'element' && (
+				<>
+					{ALIGN_BUTTONS.map(({ align, label, icon: Icon }) => (
+						<Button
+							key={align}
+							variant={node.element.settings.align === align ? 'secondary' : 'ghost'}
+							size="sm"
+							className={button}
+							aria-label={label}
+							aria-pressed={node.element.settings.align === align}
+							title={label}
+							onClick={() => onChange(updateElement(document, { ...node.element, settings: { ...node.element.settings, align } }))}
+						>
+							<Icon className="size-4" />
+						</Button>
+					))}
+					<Separator orientation="vertical" className="mx-0.5 h-4!" />
+				</>
+			)}
+			<Button variant="ghost" size="sm" className={button} disabled={node.index === 0} aria-label={sideways ? 'Move left' : 'Move up'} title={sideways ? 'Move left' : 'Move up'} onClick={() => onChange(moveNode(document, id, -1))}>
+				{sideways ? <ArrowLeft className="size-4" /> : <ArrowUp className="size-4" />}
+			</Button>
+			<Button variant="ghost" size="sm" className={button} disabled={node.index === node.count - 1} aria-label={sideways ? 'Move right' : 'Move down'} title={sideways ? 'Move right' : 'Move down'} onClick={() => onChange(moveNode(document, id, 1))}>
+				{sideways ? <ArrowRight className="size-4" /> : <ArrowDown className="size-4" />}
+			</Button>
+			{node.kind !== 'column' && (
+				<Button variant="ghost" size="sm" className={button} aria-label="Duplicate" title="Duplicate" onClick={() => onChange(duplicateNode(document, id))}>
+					<Copy className="size-4" />
+				</Button>
+			)}
+			<Button
+				variant="ghost"
+				size="sm"
+				className={`${button} text-destructive hover:text-destructive`}
+				disabled={node.kind === 'column' && node.count === 1}
+				aria-label={`Delete ${name}`}
+				title={`Delete ${name}`}
+				onClick={() => onRemove(id)}
+			>
+				<Trash2 className="size-4" />
+			</Button>
+		</div>
+	);
+}
