@@ -41,49 +41,54 @@ interface RichTextEditorProps {
   className?: string
 }
 
+/** The formats a rich text can hold. Shared by the form editor and the one typed in place on the page */
+export function richTextExtensions(linkClass = 'text-primary hover:text-primary/80 underline') {
+  return [
+    StarterKit.configure({
+      hardBreak: false, // Disable default hard break to avoid conflicts
+      paragraph: {
+        HTMLAttributes: {
+          class: 'editor-paragraph'
+        }
+      }
+    }),
+    HardBreak.extend({
+      addKeyboardShortcuts() {
+        return {
+          'Shift-Enter': () => this.editor.commands.setHardBreak(),
+        }
+      }
+    }),
+    Bold,
+    Italic,
+    Underline,
+    Strike,
+    Heading.configure({
+      levels: [1, 2, 3]
+    }),
+    BulletList,
+    OrderedList,
+    ListItem,
+    Link.configure({
+      openOnClick: false,
+      HTMLAttributes: {
+        class: linkClass
+      }
+    }),
+    TextAlign.configure({
+      types: ['heading', 'paragraph']
+    }),
+    Image.configure({
+      HTMLAttributes: {
+        class: 'max-w-full h-auto rounded-lg'
+      }
+    })
+  ]
+}
+
 export function RichTextEditor({ content, onChange, placeholder, className }: RichTextEditorProps) {
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        hardBreak: false, // Disable default hard break to avoid conflicts
-        paragraph: {
-          HTMLAttributes: {
-            class: 'editor-paragraph'
-          }
-        }
-      }),
-      HardBreak.extend({
-        addKeyboardShortcuts() {
-          return {
-            'Shift-Enter': () => this.editor.commands.setHardBreak(),
-          }
-        }
-      }),
-      Bold,
-      Italic,
-      Underline,
-      Strike,
-      Heading.configure({
-        levels: [1, 2, 3]
-      }),
-      BulletList,
-      OrderedList,
-      ListItem,
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: {
-          class: 'text-primary hover:text-primary/80 underline'
-        }
-      }),
-      TextAlign.configure({
-        types: ['heading', 'paragraph']
-      }),
-      Image.configure({
-        HTMLAttributes: {
-          class: 'max-w-full h-auto rounded-lg'
-        }
-      })
-    ],
+    extensions: richTextExtensions(),
     content,
     immediatelyRender: false,
     editorProps: {

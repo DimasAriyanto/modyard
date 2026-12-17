@@ -91,7 +91,7 @@ function selectedBar(editor: TRendererEditor | undefined, id: string, position =
 	return <div className={cn('absolute z-30', position)}>{editor.toolbar(id)}</div>;
 }
 
-const INLINE_TYPES = ['heading', 'paragraph', 'quote', 'badge'];
+const INLINE_TYPES = ['heading', 'paragraph', 'quote', 'badge', 'rich-text'];
 
 /** Whether the text of this element is typed in place on the canvas */
 function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement): TInlineEdit | undefined {
