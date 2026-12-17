@@ -45,7 +45,7 @@ export function SectionLayout({ section, onChange }: TProps) {
 	return (
 		<div className="grid gap-4">
 			<ChoiceField label="Page width" value={settings.width} options={WIDTHS} onChange={(v) => set({ width: v as TSettings['width'] })} />
-			<ChoiceField label="Space between sections" value={settings.padding} options={PADDINGS} onChange={(v) => set({ padding: v as TSettings['padding'] })} />
+			<ChoiceField label="Space above and below" value={settings.padding} options={PADDINGS} onChange={(v) => set({ padding: v as TSettings['padding'] })} />
 			<ChoiceField label="Minimum height" value={minHeight} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TSettings['minHeight'] })} />
 			{minHeight !== 'auto' && <ChoiceField label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TSettings['align'] })} />}
 			<div className="grid gap-2">

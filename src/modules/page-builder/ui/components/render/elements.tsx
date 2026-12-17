@@ -32,6 +32,8 @@ export const TEXT_SIZE_CLASSES: Record<TElementSettings['textSize'] & string, st
 export const TEXT_COLOR_CLASSES: Record<TElementSettings['color'] & string, string> = { default: '', muted: 'text-muted-foreground', primary: 'text-primary', destructive: 'text-destructive' };
 const SPACE_BEFORE = { none: '', sm: 'mt-2', md: 'mt-4', lg: 'mt-8' };
 const SPACE_AFTER = { none: '', sm: 'mb-2', md: 'mb-4', lg: 'mb-8' };
+/** What an element leaves below it until told otherwise. The last one leaves none, as nothing follows it */
+export const DEFAULT_SPACE_AFTER = 'mb-4 last:mb-0';
 export const HIDE_ON = { mobile: '@max-2xl:hidden', tablet: '@2xl:@max-5xl:hidden', desktop: '@5xl:hidden' };
 const WIDTH_CLASSES = {
 	auto: '',
@@ -42,13 +44,13 @@ const WIDTH_CLASSES = {
 
 /** The classes the settings of an element put on the box around it. `editing` keeps hidden elements visible, dimmed */
 export function elementClasses(element: TPageElement, editing: boolean) {
-	const { align, spaceBefore = 'none', spaceAfter = 'none', width = 'auto', textSize, color = 'default', hideOn = [] } = element.settings;
+	const { align, spaceBefore = 'none', spaceAfter, width = 'auto', textSize, color = 'default', hideOn = [] } = element.settings;
 	const sized = textSize && SIZED_TYPES.includes(element.type);
 
 	return cn(
 		ALIGNS[align],
 		SPACE_BEFORE[spaceBefore],
-		SPACE_AFTER[spaceAfter],
+		spaceAfter ? SPACE_AFTER[spaceAfter] : DEFAULT_SPACE_AFTER,
 		width === 'narrow' ? WIDTH_CLASSES.narrow[align] : WIDTH_CLASSES[width],
 		sized && TEXT_SIZE_CLASSES[textSize],
 		COLORED_TYPES.includes(element.type) && TEXT_COLOR_CLASSES[color],
