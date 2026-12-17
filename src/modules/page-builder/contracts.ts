@@ -16,6 +16,7 @@ export const RESERVED_SLUGS = [
 	'api',
 	'articles',
 	'auth',
+	'catalog',
 	'contact',
 	'downloads',
 	'email-verified',
@@ -159,6 +160,8 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		item_ids: z.array(z.string().max(40)).max(24),
 		columns: z.number().int().min(2).max(4),
 		showPrice: z.boolean(),
+		/** Cards open the item's own page */
+		detail: z.boolean().default(false),
 		buttonLabel: text(100),
 		buttonUrl: linkUrl,
 	}),

@@ -28,6 +28,8 @@ export const formFieldSchema = z
 		required: z.boolean(),
 		/** Only for the choice types */
 		options: z.array(z.string().trim().min(1).max(150)).max(50),
+		/** Filled with `?item=` from the address, when someone arrives from a listed item */
+		prefill: z.literal('item').optional(),
 	})
 	.refine((field) => !CHOICE_TYPES.includes(field.type) || field.options.length > 0, { message: 'A choice field needs at least one option', path: ['options'] });
 

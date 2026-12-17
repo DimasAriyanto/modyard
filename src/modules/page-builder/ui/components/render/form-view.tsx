@@ -1,7 +1,7 @@
 'use client';
 
 /** A form as visitors use it. Its messages are in the form's language, not the app's */
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,6 +28,19 @@ export function FormView({ form, preview }: { form: TPublicForm; preview?: boole
 	const [state, setState] = useState<'filling' | 'sending' | 'sent' | 'failed'>('filling');
 	const token = useRef('');
 	const widget = useRef<{ reset: () => void } | null>(null);
+
+	// The item a visitor came from. Read after the page loads, so server and browser start with the same markup
+	useEffect(() => {
+		if (preview) return;
+		const item = new URLSearchParams(window.location.search).get('item')?.trim().slice(0, 150);
+		if (!item) return;
+
+		const filled = Object.fromEntries(
+			form.fields.filter((field) => field.prefill === 'item' && (field.type !== 'select' || field.options.includes(item))).map((field) => [field.id, item]),
+		);
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
+		if (Object.keys(filled).length > 0) setValues((previous) => ({ ...filled, ...previous }));
+	}, [form.fields, preview]);
 
 	if (state === 'sent') return <p className="rounded-md border p-4 text-center" role="status">{form.success_message}</p>;
 

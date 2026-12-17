@@ -46,6 +46,7 @@ export class ProductService {
 			category_id: data.category_id,
 			company_id: data.company_id,
 			is_active: data.is_active,
+			show_on_website: data.show_on_website,
 			created_by: data.created_by,
 		});
 	}
@@ -70,6 +71,7 @@ export class ProductService {
 			category_id: data.category_id,
 			company_id: data.company_id,
 			is_active: data.is_active,
+			show_on_website: data.show_on_website,
 			updated_by: data.updated_by,
 		});
 

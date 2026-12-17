@@ -105,7 +105,7 @@ const DEFAULT_BLOCKS: { [T in TBlockType]: Extract<TPageBlock, { type: T }> } = 
 	downloads: { type: 'downloads', heading: '', collection_id: '' },
 	milestones: { type: 'milestones', heading: '', variant: 'timeline', items: [{ period: '2027', title: 'Milestone', text: '' }] },
 	separator: { type: 'separator', label: '', line: 'solid', align: 'center' },
-	catalog: { type: 'catalog', heading: 'Our services', source: 'product', item_ids: [], columns: 3, showPrice: true, buttonLabel: '', buttonUrl: '' },
+	catalog: { type: 'catalog', heading: 'Our services', source: 'product', item_ids: [], columns: 3, showPrice: true, detail: true, buttonLabel: '', buttonUrl: '' },
 };
 
 export const createElement = (type: TElementType) =>

@@ -116,7 +116,8 @@ function CatalogFields({ block, onChange }: { block: TBlockOf<'catalog'>; onChan
 			</div>
 			<ChoiceField label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => set({ columns: Number(v) })} />
 			<SwitchField label="Show prices" checked={block.showPrice} onChange={(showPrice) => set({ showPrice })} />
-			<TextField label="Button label" value={block.buttonLabel} onChange={(buttonLabel) => set({ buttonLabel })} hint="Leave empty for no button." />
+			<SwitchField label="Cards open the item's page" checked={block.detail} onChange={(detail) => set({ detail })} />
+			<TextField label="Button label" value={block.buttonLabel} onChange={(buttonLabel) => set({ buttonLabel })} hint="Leave empty for no button. On the item's page it also becomes a button, and a form there can fill in the item's name." />
 			<TextField label="Button link" value={block.buttonUrl} onChange={(buttonUrl) => set({ buttonUrl })} hint="For example /contact, a page with a form." />
 		</>
 	);

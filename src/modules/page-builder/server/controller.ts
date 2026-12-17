@@ -19,8 +19,8 @@ import {
 	updatePostSchema,
 	type TContentStatus,
 } from '../contracts';
-import { listCatalogSources } from '@/server/catalog';
-import { resolveBlocks } from './blocks';
+import { findCatalogSource, listCatalogSources } from '@/server/catalog';
+import { isId, resolveBlocks } from './blocks';
 import { albumService, categoryService, downloadService, mediaService } from './content-service';
 import { listPublicPosts, pageService, postService } from './service';
 
@@ -97,6 +97,15 @@ export const pagesController = {
 		const sources = await Promise.all(listCatalogSources().map(async ({ key, label, options }) => ({ key, label, items: await options() })));
 
 		return response.ok(c, sources);
+	},
+
+	/** One listed item for its own page; anything not on offer is simply not found */
+	async publicCatalogItem(c: Context) {
+		const id = c.req.param('id') as string;
+		const item = isId(id) ? await findCatalogSource(c.req.param('source') as string)?.find(id) : null;
+		if (!item) throw new NotFoundError('Item');
+
+		return response.ok(c, item);
 	},
 
 	/** What the editor canvas shows inside blocks that list other content */

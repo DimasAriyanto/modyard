@@ -28,7 +28,7 @@ export const toPublicCollection = (row: typeof CollectionsTable.$inferSelect): T
 	items: row.items,
 });
 
-const isId = (value: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+export const isId = (value: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
 
 /** Only published content, whoever asks: the editor shows what visitors will get */
 export async function resolveBlocks(document: TPageDocument, locale: string): Promise<TBlockData> {
