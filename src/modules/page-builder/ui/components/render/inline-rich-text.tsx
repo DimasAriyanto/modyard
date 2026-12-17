@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { Bold, Italic, Link as LinkIcon, List, ListOrdered, Underline as UnderlineIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,13 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 		onBlur: ({ editor: current }) => current.view.dom.closest('[draggable]')?.setAttribute('draggable', 'true'),
 	});
 
+	// The slot in the bar of the selected element, where the format tools go
+	const box = useRef<HTMLDivElement>(null);
+	const [slot, setSlot] = useState<HTMLElement | null>(null);
+	useEffect(() => {
+		setSlot(active ? (box.current?.closest('[data-node]')?.querySelector<HTMLElement>('[data-format-slot]') ?? null) : null);
+	}, [active]);
+
 	useEffect(() => {
 		editor?.setEditable(active);
 	}, [editor, active]);
@@ -52,6 +60,8 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 		if (url.trim()) editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
 		else editor.chain().focus().extendMarkRange('link').unsetLink().run();
 	};
+	// Only words that are selected get the format tools; a blinking cursor leaves the bar of actions as it is
+	const formatting = active && !editor.state.selection.empty;
 	const block = [1, 2, 3, 4].find((level) => editor.isActive('heading', { level }));
 	const setBlock = (value: string) => {
 		const chain = editor.chain().focus();
@@ -68,7 +78,7 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 	];
 
 	return (
-		<div className="relative">
+		<div ref={box} className="relative">
 			<EditorContent
 				editor={editor}
 				className={cn(className, active && 'cursor-text')}
@@ -77,28 +87,32 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 				}}
 			/>
 			{isEmpty(html) && <p className="pointer-events-none absolute top-0 left-0 opacity-50">Write something</p>}
-			{active && (
-				// Buttons keep the text selection: pressing them must not move focus out of the text
-				<div className="border-border bg-background text-foreground absolute top-full left-0 z-40 mt-1 flex gap-0.5 rounded-md border p-0.5 shadow-md" onMouseDown={(event) => event.preventDefault()}>
-					<Select value={block ? String(block) : 'p'} onValueChange={setBlock}>
-						<SelectTrigger className="h-7 w-28 border-0 text-xs shadow-none" aria-label="Text style">
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="p">Paragraph</SelectItem>
-							<SelectItem value="1">Heading 1</SelectItem>
-							<SelectItem value="2">Heading 2</SelectItem>
-							<SelectItem value="3">Heading 3</SelectItem>
-							<SelectItem value="4">Heading 4</SelectItem>
-						</SelectContent>
-					</Select>
-					{tools.map(({ label, icon: Icon, on, run }) => (
-						<Button key={label} type="button" size="sm" variant={editor.isActive(on) ? 'secondary' : 'ghost'} className="size-7 p-0" aria-label={label} title={label} onClick={run}>
-							<Icon className="size-4" />
-						</Button>
-					))}
-				</div>
-			)}
+			{/* With words selected, the format tools take the place of the actions in the bar of the element */}
+			{formatting &&
+				slot &&
+				createPortal(
+					// Pressing a button must not move focus out of the text, or the selection is lost
+					<div className="flex items-center gap-0.5" onMouseDown={(event) => event.preventDefault()}>
+						<Select value={block ? String(block) : 'p'} onValueChange={setBlock}>
+							<SelectTrigger className="h-7 w-28 border-0 text-xs shadow-none" aria-label="Text style">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="p">Paragraph</SelectItem>
+								<SelectItem value="1">Heading 1</SelectItem>
+								<SelectItem value="2">Heading 2</SelectItem>
+								<SelectItem value="3">Heading 3</SelectItem>
+								<SelectItem value="4">Heading 4</SelectItem>
+							</SelectContent>
+						</Select>
+						{tools.map(({ label, icon: Icon, on, run }) => (
+							<Button key={label} type="button" size="sm" variant={editor.isActive(on) ? 'secondary' : 'ghost'} className="size-7 p-0" aria-label={label} title={label} onClick={run}>
+								<Icon className="size-4" />
+							</Button>
+						))}
+					</div>,
+					slot,
+				)}
 		</div>
 	);
 }
