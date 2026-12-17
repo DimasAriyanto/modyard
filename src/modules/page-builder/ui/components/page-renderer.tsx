@@ -63,8 +63,10 @@ function outline(editor: TRendererEditor | undefined, id: string, axis: 'vertica
 		'relative cursor-pointer outline-offset-2 hover:outline-1 hover:outline-dashed hover:outline-primary/60',
 		// Only the innermost node under the pointer shows its handle
 		'[&:hover:not(:has([data-node]:hover))>[data-grip]]:opacity-100',
-		editor.guides && 'outline-1 outline-dashed outline-border',
-		editor.selectedId === id && 'outline-2 outline-solid outline-primary hover:outline-2 hover:outline-solid hover:outline-primary [&>[data-grip]]:opacity-100',
+		editor.guides && 'z-1 outline-1 outline-dashed outline-border',
+		// Raised, so the outline, which is drawn outside the box, is not covered by the sections around it
+		'hover:z-10',
+		editor.selectedId === id && 'z-10 outline-2 outline-solid outline-primary hover:outline-2 hover:outline-solid hover:outline-primary [&>[data-grip]]:opacity-100',
 		editor.drop?.id === id && (editor.drop.after ? DROP_AFTER : DROP_BEFORE)[axis],
 	);
 }
