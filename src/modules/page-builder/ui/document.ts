@@ -26,8 +26,9 @@ export const ELEMENT_LABELS: Record<TElementType, string> = {
 	badge: 'Badge',
 	preformatted: 'Preformatted',
 	table: 'Table',
-	'info-grid': 'Info grid',
-	'card-grid': 'Card grid',
+	// "Grid" is the name of a section layout, so these two are named after what they show
+	'info-grid': 'Key facts',
+	'card-grid': 'Cards',
 	pipeline: 'Pipeline',
 	testimonials: 'Testimonials',
 	'image-collage': 'Collage',
