@@ -113,12 +113,35 @@ export const pageElementSchema = z.discriminatedUnion('type', [
 export type TPageElement = z.infer<typeof pageElementSchema>;
 export type TElementType = TPageElement['type'];
 
+export const COLUMN_BACKGROUNDS = ['none', 'muted', 'card', 'primary', 'dark'] as const;
+export const COLUMN_BORDERS = ['none', 'thin', 'thick'] as const;
+export const COLUMN_RADII = ['none', 'md', 'lg', 'xl'] as const;
+export const COLUMN_SHADOWS = ['none', 'sm', 'md', 'lg'] as const;
+export const COLUMN_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
+export const COLUMN_ALIGNS = ['top', 'center', 'bottom'] as const;
+export const ANIMATIONS = ['none', 'fade', 'up', 'left', 'right', 'zoom'] as const;
+
+/** The box around a column's content. All optional: a column saved before these existed looks as it did */
+export const columnSettingsSchema = z.object({
+	background: z.enum(COLUMN_BACKGROUNDS).optional(),
+	border: z.enum(COLUMN_BORDERS).optional(),
+	radius: z.enum(COLUMN_RADII).optional(),
+	shadow: z.enum(COLUMN_SHADOWS).optional(),
+	padding: z.enum(COLUMN_PADDINGS).optional(),
+	align: z.enum(COLUMN_ALIGNS).optional(),
+	animation: z.enum(ANIMATIONS).optional(),
+	hideOn: z.array(z.enum(DEVICES)).max(3).optional(),
+});
+
+export type TColumnSettings = z.infer<typeof columnSettingsSchema>;
+
 /** Share of a 12 column row */
 const width = z.number().int().min(1).max(12);
 
 export const pageColumnSchema = z.object({
 	id: nodeId,
 	width: z.object({ desktop: width, tablet: width, mobile: width }),
+	settings: columnSettingsSchema.optional(),
 	elements: z.array(pageElementSchema).max(50),
 });
 

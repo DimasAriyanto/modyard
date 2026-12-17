@@ -31,6 +31,7 @@ Postgres. `npm run db:seed` creates the first admin user (`admin@gmail.com`).
 Step-by-step recipes (new module, schema change, cross-module references, tests) and known pitfalls are in
 [`docs/recipes.md`](docs/recipes.md): read it before adding a module or changing a table. `src/modules/tax` is the model
 module to copy. How companies, numbering, audit, taxes and units work is in [`docs/architecture.md`](docs/architecture.md).
+Which page builder setting belongs to which level is in [`docs/page-settings.md`](docs/page-settings.md): read it before adding one.
 
 ## Stack and layout
 
