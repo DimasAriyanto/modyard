@@ -20,7 +20,7 @@ import { useWorkspace } from '@/contexts/admin-layout-context';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toastMutationError } from '@/libs/toast';
 import { pageDocumentSchema, type TPage, type TEntryType, type TPageDocument } from '@/modules/page-builder/contracts';
-import { dropNode, findNode, removeNode, setContentText, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
+import { dropNode, findNode, removeNode, setBlockText, setContentText, updateBlock, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
 import { createHistory, record, redo, replacePresent, undo } from '@/modules/page-builder/ui/history';
 import { useBlockData, usePage, usePublishPage, useSavePageDocument } from '@/modules/page-builder/ui/hooks/use-page';
 import { PageFormModal } from '@/modules/page-builder/ui/components/page-form-modal';
@@ -270,6 +270,8 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 						onText: (id, path, text) => {
 							const node = findNode(document, id);
 							if (node?.kind === 'element') change(updateElement(document, setContentText(node.element, path, text)), `${id}:${path}`);
+							// The texts of a block, such as its heading, belong to the section that holds it
+							if (node?.kind === 'section' && node.section.block) change(updateBlock(document, id, setBlockText(node.section.block, path, text)), `${id}:${path}`);
 						},
 						dragProps: drag.nodeProps,
 						drop: drag.indicator,

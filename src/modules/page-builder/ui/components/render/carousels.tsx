@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import { cn } from '@/libs/utils';
 import type { TPageBlock } from '@/modules/page-builder/contracts';
+import type { TInlineEdit } from './elements';
+import { InlineText } from './inline-text';
 import { ButtonLink, Card, Picture } from './parts';
 
 type TBlockOf<T extends TPageBlock['type']> = Extract<TPageBlock, { type: T }>;
@@ -11,7 +13,7 @@ type TBlockOf<T extends TPageBlock['type']> = Extract<TPageBlock, { type: T }>;
 const PER_VIEW = ['', '', '@2xl:basis-1/2', '@2xl:basis-1/2 @5xl:basis-1/3', '@2xl:basis-1/2 @5xl:basis-1/4'];
 
 /** In the editor a carousel must not move by itself, nor fight the drag that reorders sections */
-export function SlideCarousel({ block, editing }: { block: TBlockOf<'carousel'>; editing: boolean }) {
+export function SlideCarousel({ block, editing, inline }: { block: TBlockOf<'carousel'>; editing: boolean; inline?: TInlineEdit }) {
 	const [api, setApi] = useState<CarouselApi>();
 	const [selected, setSelected] = useState(0);
 	const [paused, setPaused] = useState(false);
@@ -57,10 +59,25 @@ export function SlideCarousel({ block, editing }: { block: TBlockOf<'carousel'>;
 								</>
 							)}
 							<div className="relative flex max-w-2xl flex-col items-center gap-3">
-								{slide.subtitle && <p className="text-sm font-semibold uppercase opacity-80">{slide.subtitle}</p>}
-								{slide.title && <h2 className="text-3xl font-bold tracking-tight @2xl:text-5xl">{slide.title}</h2>}
-								{slide.text && <p className="whitespace-pre-line opacity-90">{slide.text}</p>}
-								{slide.linkLabel && <ButtonLink label={slide.linkLabel} url={slide.linkUrl} />}
+								{inline ? (
+									<>
+										{(slide.subtitle || inline.active) && <InlineText as="p" single value={slide.subtitle} placeholder="Subtitle" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.subtitle`, text)} className="text-sm font-semibold uppercase opacity-80" />}
+										<InlineText as="h2" single value={slide.title} placeholder="Title" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="text-3xl font-bold tracking-tight @2xl:text-5xl" />
+										{(slide.text || inline.active) && <InlineText as="p" value={slide.text} placeholder="Description" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="whitespace-pre-line opacity-90" />}
+										{(slide.linkLabel || inline.active) && (
+											<ButtonLink label={slide.linkLabel} url={slide.linkUrl}>
+												<InlineText as="span" single value={slide.linkLabel} placeholder="Button" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.linkLabel`, text)} />
+											</ButtonLink>
+										)}
+									</>
+								) : (
+									<>
+										{slide.subtitle && <p className="text-sm font-semibold uppercase opacity-80">{slide.subtitle}</p>}
+										{slide.title && <h2 className="text-3xl font-bold tracking-tight @2xl:text-5xl">{slide.title}</h2>}
+										{slide.text && <p className="whitespace-pre-line opacity-90">{slide.text}</p>}
+										{slide.linkLabel && <ButtonLink label={slide.linkLabel} url={slide.linkUrl} />}
+									</>
+								)}
 							</div>
 						</div>
 					</CarouselItem>
@@ -91,13 +108,13 @@ export function SlideCarousel({ block, editing }: { block: TBlockOf<'carousel'>;
 	);
 }
 
-export function CardCarousel({ block, editing }: { block: TBlockOf<'card-carousel'>; editing: boolean }) {
+export function CardCarousel({ block, editing, inline }: { block: TBlockOf<'card-carousel'>; editing: boolean; inline?: TInlineEdit }) {
 	return (
 		<Carousel opts={{ align: 'start', watchDrag: !editing }} className="px-12">
 			<CarouselContent>
 				{block.items.map((item, index) => (
 					<CarouselItem key={index} className={PER_VIEW[block.perView]}>
-						<Card {...item} />
+						<Card {...item} inline={inline && { active: inline.active, onText: (field, text) => inline.onText(`items.${index}.${field}`, text) }} />
 					</CarouselItem>
 				))}
 			</CarouselContent>

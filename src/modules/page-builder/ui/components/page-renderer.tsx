@@ -168,7 +168,12 @@ function Section({ section, document, data, editor }: TSectionProps) {
 			)}
 			{section.block ? (
 				<div className={cn(container, 'w-full')}>
-					<BlockView block={section.block} data={data?.[section.id]} editing={!!editor} />
+					<BlockView
+						block={section.block}
+						data={data?.[section.id]}
+						editing={!!editor}
+						inline={editor?.onText ? { active: editor.selectedId === section.id, onText: (path, text) => editor.onText?.(section.id, path, text) } : undefined}
+					/>
 				</div>
 			) : (
 				<div className={cn('grid w-full grid-cols-12 gap-6', container)}>

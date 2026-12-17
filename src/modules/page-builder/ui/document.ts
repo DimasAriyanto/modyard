@@ -248,8 +248,8 @@ export const updateColumn = (document: TPageDocument, id: string, edit: (column:
 	})),
 });
 
-/** Sets one text inside the content of an element, found by its path: `label`, `items.2` or `items.2.title`. A path that is not a text of that element changes nothing */
-export function setContentText(element: TPageElement, path: string, value: string): TPageElement {
+/** Sets one text inside a value, found by its path: `label`, `items.2` or `items.2.title`. A path that is not a text changes nothing */
+function setTextAt<T>(root: T, path: string, value: string): T {
 	const set = (node: unknown, keys: string[]): unknown => {
 		const [key, ...rest] = keys;
 		if (Array.isArray(node)) {
@@ -268,8 +268,14 @@ export function setContentText(element: TPageElement, path: string, value: strin
 		return node;
 	};
 
-	return { ...element, content: set(element.content, path.split('.')) } as TPageElement;
+	return set(root, path.split('.')) as T;
 }
+
+/** Sets one text of an element, found by its path in the content of the element */
+export const setContentText = (element: TPageElement, path: string, value: string): TPageElement => ({ ...element, content: setTextAt(element.content, path, value) }) as TPageElement;
+
+/** Sets one text of a block, found by its path in the block, such as `heading` or `items.1.title` */
+export const setBlockText = (block: TPageBlock, path: string, value: string): TPageBlock => setTextAt(block, path, value);
 
 export const updateElement = (document: TPageDocument, element: TPageElement): TPageDocument => ({
 	sections: document.sections.map((section) => ({
