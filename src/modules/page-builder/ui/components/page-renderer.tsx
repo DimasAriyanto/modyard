@@ -10,9 +10,11 @@ import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
 import type { TBlockData, TPageColumn, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import { BlockView } from './render/blocks';
+import { Picture } from './render/parts';
 import { columnClasses } from './render/column-style';
 import { elementBody, elementClasses } from './render/elements';
 import { RevealOnScroll } from './render/reveal';
+import { OVERLAYS, sectionClasses } from './render/section-style';
 
 /** Present only in the editor, where nodes can be clicked to select them */
 export type TRendererEditor = {
@@ -33,13 +35,6 @@ const SPAN_MOBILE = ['', 'col-span-1', 'col-span-2', 'col-span-3', 'col-span-4',
 const SPAN_TABLET = ['', '@2xl:col-span-1', '@2xl:col-span-2', '@2xl:col-span-3', '@2xl:col-span-4', '@2xl:col-span-5', '@2xl:col-span-6', '@2xl:col-span-7', '@2xl:col-span-8', '@2xl:col-span-9', '@2xl:col-span-10', '@2xl:col-span-11', '@2xl:col-span-12'];
 const SPAN_DESKTOP = ['', '@5xl:col-span-1', '@5xl:col-span-2', '@5xl:col-span-3', '@5xl:col-span-4', '@5xl:col-span-5', '@5xl:col-span-6', '@5xl:col-span-7', '@5xl:col-span-8', '@5xl:col-span-9', '@5xl:col-span-10', '@5xl:col-span-11', '@5xl:col-span-12'];
 
-const BACKGROUNDS = {
-	none: '',
-	muted: 'bg-muted',
-	primary: 'bg-primary text-primary-foreground',
-	dark: 'bg-foreground text-background',
-};
-const PADDINGS = { none: 'py-0', sm: 'py-6', md: 'py-12', lg: 'py-20' };
 /** Click handling, dragging and outline for a node in the editor */
 function editorProps(editor: TRendererEditor | undefined, id: string) {
 	if (!editor) return {};
@@ -139,21 +134,28 @@ function Column({ column, document, data, editor }: TColumnProps) {
 type TSectionProps = { section: TPageSection; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
 
 function Section({ section, document, data, editor }: TSectionProps) {
-	const { background, padding, width } = section.settings;
+	const { background, width, image, overlay = 'none', animation } = section.settings;
 	const container = width === 'contained' && 'mx-auto max-w-7xl px-4 @2xl:px-6';
 
 	return (
 		<section
 			{...editorProps(editor, section.id)}
 			data-background={background}
-			className={cn(BACKGROUNDS[background], PADDINGS[padding], outline(editor, section.id))}
+			data-animate={!editor && animation && animation !== 'none' ? animation : undefined}
+			className={cn(sectionClasses(section.settings, !!editor), outline(editor, section.id))}
 		>
+			{image && (
+				<>
+					<Picture src={image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+					{overlay !== 'none' && <div aria-hidden className={cn('absolute inset-0 -z-10', OVERLAYS[overlay])} />}
+				</>
+			)}
 			{section.block ? (
-				<div className={cn(container)}>
+				<div className={cn(container, 'w-full')}>
 					<BlockView block={section.block} data={data?.[section.id]} editing={!!editor} />
 				</div>
 			) : (
-				<div className={cn('grid grid-cols-12 gap-6', container)}>
+				<div className={cn('grid w-full grid-cols-12 gap-6', container)}>
 					{section.columns.map((column) => (
 						<Column key={column.id} column={column} document={document} data={data} editor={editor} />
 					))}

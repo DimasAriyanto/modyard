@@ -1,0 +1,64 @@
+'use client';
+
+import { ANIMATIONS, DEVICES, SECTION_ALIGNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
+import { ChoiceField } from './choice-field';
+import { ImageField, SwitchField } from './fields';
+
+const label = <T extends string>(values: readonly T[], names: Record<T, string>): [string, string][] => values.map((value) => [value, names[value]]);
+
+const BACKGROUNDS = label(SECTION_BACKGROUNDS, { none: 'None', muted: 'Muted', primary: 'Primary', dark: 'Dark' });
+const OVERLAYS = label(SECTION_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong' });
+const BORDERS = label(SECTION_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
+const PADDINGS = label(SECTION_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
+const WIDTHS = label(SECTION_WIDTHS, { contained: 'Contained', full: 'Full' });
+const HEIGHTS = label(SECTION_HEIGHTS, { auto: 'Fit content', md: 'Medium', lg: 'Large', screen: 'Full screen' });
+const ALIGNS = label(SECTION_ALIGNS, { top: 'Top', center: 'Middle', bottom: 'Bottom' });
+const ANIMATION_LABELS = label(ANIMATIONS, { none: 'None', fade: 'Fade in', up: 'Rise up', left: 'Slide from left', right: 'Slide from right', zoom: 'Zoom in' });
+
+type TSettings = TPageSection['settings'];
+type TProps = { section: TPageSection; onChange: (settings: TSettings) => void };
+
+/** The band's looks: background, picture, edges and entrance */
+export function SectionStyle({ section, onChange }: TProps) {
+	const settings = section.settings;
+	const set = (changes: Partial<TSettings>) => onChange({ ...settings, ...changes });
+
+	return (
+		<div className="grid gap-4">
+			<ChoiceField label="Background" value={settings.background} options={BACKGROUNDS} onChange={(v) => set({ background: v as TSettings['background'] })} />
+			<ImageField label="Background image" value={settings.image ?? ''} onChange={(image) => set({ image: image || undefined })} />
+			{settings.image && <ChoiceField label="Dark overlay" value={settings.overlay ?? 'none'} options={OVERLAYS} onChange={(v) => set({ overlay: v as TSettings['overlay'] })} />}
+			<ChoiceField label="Top border" value={settings.borderTop ?? 'none'} options={BORDERS} onChange={(v) => set({ borderTop: v as TSettings['borderTop'] })} />
+			<ChoiceField label="Bottom border" value={settings.borderBottom ?? 'none'} options={BORDERS} onChange={(v) => set({ borderBottom: v as TSettings['borderBottom'] })} />
+			<ChoiceField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_LABELS} onChange={(v) => set({ animation: v as TSettings['animation'] })} />
+		</div>
+	);
+}
+
+/** The band's size and place on the page, and the devices it shows on */
+export function SectionLayout({ section, onChange }: TProps) {
+	const settings = section.settings;
+	const set = (changes: Partial<TSettings>) => onChange({ ...settings, ...changes });
+	const hidden = settings.hideOn ?? [];
+	const minHeight = settings.minHeight ?? 'auto';
+
+	return (
+		<div className="grid gap-4">
+			<ChoiceField label="Page width" value={settings.width} options={WIDTHS} onChange={(v) => set({ width: v as TSettings['width'] })} />
+			<ChoiceField label="Space between sections" value={settings.padding} options={PADDINGS} onChange={(v) => set({ padding: v as TSettings['padding'] })} />
+			<ChoiceField label="Minimum height" value={minHeight} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TSettings['minHeight'] })} />
+			{minHeight !== 'auto' && <ChoiceField label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TSettings['align'] })} />}
+			<div className="grid gap-2">
+				<p className="text-sm font-medium">Hide on</p>
+				{DEVICES.map((device) => (
+					<SwitchField
+						key={device}
+						label={device.charAt(0).toUpperCase() + device.slice(1)}
+						checked={hidden.includes(device)}
+						onChange={(on) => set({ hideOn: on ? [...hidden, device] : hidden.filter((other) => other !== device) })}
+					/>
+				))}
+			</div>
+		</div>
+	);
+}

@@ -221,6 +221,10 @@ export type TBlockType = TPageBlock['type'];
 export const SECTION_BACKGROUNDS = ['none', 'muted', 'primary', 'dark'] as const;
 export const SECTION_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
 export const SECTION_WIDTHS = ['contained', 'full'] as const;
+export const SECTION_OVERLAYS = ['none', 'light', 'medium', 'strong'] as const;
+export const SECTION_HEIGHTS = ['auto', 'md', 'lg', 'screen'] as const;
+export const SECTION_BORDERS = ['none', 'thin', 'thick'] as const;
+export const SECTION_ALIGNS = ['top', 'center', 'bottom'] as const;
 
 export const pageSectionSchema = z
 	.object({
@@ -229,6 +233,15 @@ export const pageSectionSchema = z
 			background: z.enum(SECTION_BACKGROUNDS),
 			padding: z.enum(SECTION_PADDINGS),
 			width: z.enum(SECTION_WIDTHS),
+			// Everything below is optional, so sections saved before it existed stay valid and look the same
+			image: sourceUrl.optional(),
+			overlay: z.enum(SECTION_OVERLAYS).optional(),
+			minHeight: z.enum(SECTION_HEIGHTS).optional(),
+			align: z.enum(SECTION_ALIGNS).optional(),
+			borderTop: z.enum(SECTION_BORDERS).optional(),
+			borderBottom: z.enum(SECTION_BORDERS).optional(),
+			animation: z.enum(ANIMATIONS).optional(),
+			hideOn: z.array(z.enum(DEVICES)).max(3).optional(),
 		}),
 		/** Present on a block section, which then has no columns */
 		block: pageBlockSchema.optional(),
