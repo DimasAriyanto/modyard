@@ -248,6 +248,29 @@ export const updateColumn = (document: TPageDocument, id: string, edit: (column:
 	})),
 });
 
+/** Sets one text inside the content of an element, found by its path: `label`, `items.2` or `items.2.title`. A path that is not a text of that element changes nothing */
+export function setContentText(element: TPageElement, path: string, value: string): TPageElement {
+	const set = (node: unknown, keys: string[]): unknown => {
+		const [key, ...rest] = keys;
+		if (Array.isArray(node)) {
+			const index = Number(key);
+			if (!Number.isInteger(index) || index < 0 || index >= node.length) return node;
+
+			return node.map((item, at) => (at === index ? (rest.length ? set(item, rest) : typeof item === 'string' ? value : item) : item));
+		}
+		if (node && typeof node === 'object' && key in node) {
+			const current = (node as Record<string, unknown>)[key];
+			const next = rest.length ? set(current, rest) : typeof current === 'string' ? value : current;
+
+			return { ...node, [key]: next };
+		}
+
+		return node;
+	};
+
+	return { ...element, content: set(element.content, path.split('.')) } as TPageElement;
+}
+
 export const updateElement = (document: TPageDocument, element: TPageElement): TPageDocument => ({
 	sections: document.sections.map((section) => ({
 		...section,

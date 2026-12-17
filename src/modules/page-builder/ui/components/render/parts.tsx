@@ -24,10 +24,11 @@ interface ButtonLinkProps {
 	newTab?: boolean;
 }
 
-export function ButtonLink({ label, url, variant = 'primary', newTab }: ButtonLinkProps) {
+export function ButtonLink({ label, url, variant = 'primary', newTab, children }: ButtonLinkProps & { children?: React.ReactNode }) {
 	return (
 		<a
-			href={url || undefined}
+			// With its own content the label is typed in place on the canvas, so the button must not be a working link
+			href={children ? undefined : url || undefined}
 			target={newTab ? '_blank' : undefined}
 			rel={newTab ? 'noopener noreferrer' : undefined}
 			className={cn(
@@ -38,7 +39,7 @@ export function ButtonLink({ label, url, variant = 'primary', newTab }: ButtonLi
 					: 'border border-current',
 			)}
 		>
-			{label}
+			{children ?? label}
 		</a>
 	);
 }

@@ -27,7 +27,7 @@ export type TRendererEditor = {
 	/** Dashed borders around every section, column and element */
 	guides?: boolean;
 	/** Called with the new text of an element typed over on the canvas */
-	onText?: (id: string, text: string) => void;
+	onText?: (id: string, path: string, text: string) => void;
 	/** Shortcuts floating over the selected node */
 	toolbar?: (id: string) => React.ReactNode;
 };
@@ -93,13 +93,13 @@ function selectedBar(editor: TRendererEditor | undefined, id: string, position =
 	return <div className={cn('absolute z-30', position)}>{editor.toolbar(id)}</div>;
 }
 
-const INLINE_TYPES = ['text', 'heading', 'paragraph', 'quote', 'badge', 'rich-text'];
+const INLINE_TYPES = ['text', 'heading', 'paragraph', 'quote', 'badge', 'rich-text', 'button', 'list', 'image', 'table-of-contents'];
 
 /** Whether the text of this element is typed in place on the canvas */
 function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement): TInlineEdit | undefined {
 	if (!editor?.onText || !INLINE_TYPES.includes(element.type)) return undefined;
 
-	return { active: editor.selectedId === element.id, onText: (text) => editor.onText?.(element.id, text) };
+	return { active: editor.selectedId === element.id, onText: (path, text) => editor.onText?.(element.id, path, text) };
 }
 
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
