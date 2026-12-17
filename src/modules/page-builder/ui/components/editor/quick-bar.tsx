@@ -39,47 +39,51 @@ export function QuickBar({ document, id, onChange, onRemove }: QuickBarProps) {
 			onMouseDown={(event) => event.stopPropagation()}
 			draggable={false}
 		>
-			{node.kind === 'element' && (
-				<>
-					{ALIGN_BUTTONS.map(({ align, label, icon: Icon }) => (
-						<Button
-							key={align}
-							variant={node.element.settings.align === align ? 'secondary' : 'ghost'}
-							size="sm"
-							className={button}
-							aria-label={label}
-							aria-pressed={node.element.settings.align === align}
-							title={label}
-							onClick={() => onChange(updateElement(document, { ...node.element, settings: { ...node.element.settings, align } }))}
-						>
-							<Icon className="size-4" />
-						</Button>
-					))}
-					<Separator orientation="vertical" className="mx-0.5 h-4!" />
-				</>
-			)}
-			<Button variant="ghost" size="sm" className={button} disabled={node.index === 0} aria-label={sideways ? 'Move left' : 'Move up'} title={sideways ? 'Move left' : 'Move up'} onClick={() => onChange(moveNode(document, id, -1))}>
-				{sideways ? <ArrowLeft className="size-4" /> : <ArrowUp className="size-4" />}
-			</Button>
-			<Button variant="ghost" size="sm" className={button} disabled={node.index === node.count - 1} aria-label={sideways ? 'Move right' : 'Move down'} title={sideways ? 'Move right' : 'Move down'} onClick={() => onChange(moveNode(document, id, 1))}>
-				{sideways ? <ArrowRight className="size-4" /> : <ArrowDown className="size-4" />}
-			</Button>
-			{node.kind !== 'column' && (
-				<Button variant="ghost" size="sm" className={button} aria-label="Duplicate" title="Duplicate" onClick={() => onChange(duplicateNode(document, id))}>
-					<Copy className="size-4" />
+			{/* Format tools of a text with words selected go here, and hide the actions below (see globals.css) */}
+			<div data-format-slot className="flex items-center gap-0.5 empty:hidden" />
+			<div data-actions className="flex items-center gap-0.5">
+				{node.kind === 'element' && (
+					<>
+						{ALIGN_BUTTONS.map(({ align, label, icon: Icon }) => (
+							<Button
+								key={align}
+								variant={node.element.settings.align === align ? 'secondary' : 'ghost'}
+								size="sm"
+								className={button}
+								aria-label={label}
+								aria-pressed={node.element.settings.align === align}
+								title={label}
+								onClick={() => onChange(updateElement(document, { ...node.element, settings: { ...node.element.settings, align } }))}
+							>
+								<Icon className="size-4" />
+							</Button>
+						))}
+						<Separator orientation="vertical" className="mx-0.5 h-4!" />
+					</>
+				)}
+				<Button variant="ghost" size="sm" className={button} disabled={node.index === 0} aria-label={sideways ? 'Move left' : 'Move up'} title={sideways ? 'Move left' : 'Move up'} onClick={() => onChange(moveNode(document, id, -1))}>
+					{sideways ? <ArrowLeft className="size-4" /> : <ArrowUp className="size-4" />}
 				</Button>
-			)}
-			<Button
-				variant="ghost"
-				size="sm"
-				className={`${button} text-destructive hover:text-destructive`}
-				disabled={node.kind === 'column' && node.count === 1}
-				aria-label={`Delete ${name}`}
-				title={`Delete ${name}`}
-				onClick={() => onRemove(id)}
-			>
-				<Trash2 className="size-4" />
-			</Button>
+				<Button variant="ghost" size="sm" className={button} disabled={node.index === node.count - 1} aria-label={sideways ? 'Move right' : 'Move down'} title={sideways ? 'Move right' : 'Move down'} onClick={() => onChange(moveNode(document, id, 1))}>
+					{sideways ? <ArrowRight className="size-4" /> : <ArrowDown className="size-4" />}
+				</Button>
+				{node.kind !== 'column' && (
+					<Button variant="ghost" size="sm" className={button} aria-label="Duplicate" title="Duplicate" onClick={() => onChange(duplicateNode(document, id))}>
+						<Copy className="size-4" />
+					</Button>
+				)}
+				<Button
+					variant="ghost"
+					size="sm"
+					className={`${button} text-destructive hover:text-destructive`}
+					disabled={node.kind === 'column' && node.count === 1}
+					aria-label={`Delete ${name}`}
+					title={`Delete ${name}`}
+					onClick={() => onRemove(id)}
+				>
+					<Trash2 className="size-4" />
+				</Button>
+			</div>
 		</div>
 	);
 }

@@ -78,3 +78,15 @@ test('the data upgrade rewrites pages and their earlier versions, and a second r
 	await db.transaction((tx) => upgradeToTwo(tx));
 	assert.deepEqual(await converted(), first);
 });
+
+test('a paragraph keeps its own alignment when the page is saved', async () => {
+	const page = await ok('POST', '/pages', { title: 'Rata per baris', locale: 'id', is_home: false });
+	const saved = await ok('PUT', `/pages/${page.id}/document`, {
+		revision: page.revision,
+		document: document(legacy('text', { html: '<h3>Judul</h3><p style="text-align: center">Tengah</p><p>Biasa</p>' })),
+	});
+
+	const result = html(saved.document.sections[0].columns[0].elements[0])!;
+	assert.match(result, /<p style="text-align:\s*center">Tengah<\/p>/);
+	assert.match(result, /<p>Biasa<\/p>/);
+});

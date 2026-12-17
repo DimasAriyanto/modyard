@@ -203,3 +203,8 @@
 [data-reveal-armed] [data-animate='zoom']:not([data-revealed]) {
   transform: scale(0.95);
 }
+
+/* On the editor canvas, a text with words selected shows its format tools in the bar of the element instead of the element's actions */
+[role='toolbar']:has([data-format-slot]:not(:empty)) [data-actions] {
+  display: none;
+}
