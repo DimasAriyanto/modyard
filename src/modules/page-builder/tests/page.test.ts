@@ -13,6 +13,7 @@ import {
 	findNode,
 	moveNode,
 	removeNode,
+	setBlockText,
 	setContentText,
 	updateColumn,
 } from '@/modules/page-builder/ui/document';
@@ -399,4 +400,20 @@ test('a text typed on the canvas is set by its path in the content, and nothing 
 	// A path that leads nowhere, or to something that is not a text, leaves the element as it was
 	for (const path of ['nothing', 'items.9', 'items.x', 'ordered', 'items']) assert.deepEqual(setContentText(list, path, 'x'), list);
 	assert.deepEqual(setContentText(button, 'newTab', 'x'), button);
+});
+
+test('a text typed in a block is set by its path in the block, and nothing else changes', () => {
+	const hero = createBlockSection('hero').block as Extract<NonNullable<ReturnType<typeof createBlockSection>['block']>, { type: 'hero' }>;
+	const edited = setBlockText(hero, 'heading', 'Welcome') as typeof hero;
+	assert.equal(edited.heading, 'Welcome');
+	assert.equal(edited.primaryLabel, hero.primaryLabel);
+	assert.notEqual(hero.heading, 'Welcome'); // the original is not touched
+
+	const slides = createBlockSection('carousel').block as Extract<NonNullable<ReturnType<typeof createBlockSection>['block']>, { type: 'carousel' }>;
+	const second = setBlockText({ ...slides, items: [...slides.items, { ...slides.items[0], title: 'Second' }] }, 'items.1.title', 'Changed') as typeof slides;
+	assert.deepEqual(second.items.map((item) => item.title), [slides.items[0].title, 'Changed']);
+
+	// Something that is not a text is left alone
+	assert.deepEqual(setBlockText(hero, 'minHeight', 'x'), hero);
+	assert.deepEqual(setBlockText(slides, 'showArrows', 'x'), slides);
 });
