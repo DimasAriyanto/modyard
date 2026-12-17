@@ -127,7 +127,7 @@ export function BlockView({ block, editing, data }: { block: TPageBlock; editing
 			return (
 				<>
 					<Heading>{block.heading}</Heading>
-					<CatalogCards block={block} items={items} />
+					<CatalogCards block={block} items={items} editing={editing} />
 				</>
 			);
 		}

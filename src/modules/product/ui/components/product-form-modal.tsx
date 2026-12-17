@@ -45,6 +45,7 @@ const toFormValues = (product: TProduct | null, fixedType?: TProductType) => ({
 	unit_id: product?.unit_id ?? (product?.unit ? CUSTOM_UNIT : NO_UNIT),
 	category_id: product?.category_id ?? UNCATEGORIZED,
 	is_active: product?.is_active ?? true,
+	show_on_website: product?.show_on_website ?? false,
 	company_id: product?.company_id ?? null,
 });
 
@@ -207,6 +208,13 @@ export function ProductFormModal({ isOpen, onClose, product, fixedType }: Produc
 						<div className="flex items-center justify-between">
 							<Label htmlFor="is_active">Active</Label>
 							<Switch id="is_active" checked={values.is_active} onCheckedChange={(checked) => setField('is_active', checked)} disabled={isLoading} />
+						</div>
+						<div className="flex items-start justify-between gap-4">
+							<div className="grid gap-1">
+								<Label htmlFor="show_on_website">Show on website</Label>
+								<p className="text-xs text-muted-foreground">Lets website pages list this item and gives it its own page. Name, description, price and photo become public.</p>
+							</div>
+							<Switch id="show_on_website" checked={values.show_on_website} onCheckedChange={(checked) => setField('show_on_website', checked)} disabled={isLoading} />
 						</div>
 						<CompanyScopeSwitch value={values.company_id} onChange={(id) => setField('company_id', id)} disabled={isLoading} />
 						{error && <p className="text-sm text-destructive">{error}</p>}

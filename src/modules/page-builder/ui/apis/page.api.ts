@@ -14,7 +14,7 @@ import type {
 	TUpdatePostRequest,
 } from '@/modules/page-builder/contracts';
 import type { TContentLocale } from '@/contracts';
-import type { TCatalogSourceOptions } from '@/contracts/catalog';
+import type { TCatalogItem, TCatalogSourceOptions } from '@/contracts/catalog';
 import type { ApiSuccessResponse } from '@/types/api-response';
 
 const pages = () => client.api.v1.pages;
@@ -115,3 +115,9 @@ export async function getPublicPost(slug: string, locale?: TContentLocale): Prom
 }
 
 export const getCatalogSources = () => handleResponse<TCatalogSourceOptions[]>(pages()['catalog-sources'].$get());
+
+export async function getPublicCatalogItem(source: string, id: string): Promise<TCatalogItem | null> {
+	const args = { param: { source, id } } as { param: { source: string; id: string } };
+
+	return orNull(handleResponse<TCatalogItem>(pages().public.catalog[':source'][':id'].$get(args)));
+}

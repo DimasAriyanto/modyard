@@ -53,6 +53,12 @@ function FieldEditor({ field, index, total, onChange, onMove, onRemove }: {
 			{CHOICE_TYPES.includes(field.type) && (
 				<Textarea aria-label={`Options of ${name}, one per line`} placeholder="One option per line" rows={3} value={field.options.join('\n')} onChange={(e) => onChange({ ...field, options: e.target.value.split('\n') })} />
 			)}
+			{['text', 'textarea', 'select'].includes(field.type) && (
+				<Label className="flex items-center gap-2 font-normal">
+					<Switch checked={field.prefill === 'item'} onCheckedChange={(on) => onChange({ ...field, prefill: on ? 'item' : undefined })} />
+					Fill with the item the visitor came from
+				</Label>
+			)}
 			<div className="flex items-center justify-between gap-2">
 				<Label className="flex items-center gap-2 font-normal">
 					<Switch checked={field.required} onCheckedChange={(required) => onChange({ ...field, required })} />

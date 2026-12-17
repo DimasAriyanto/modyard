@@ -144,6 +144,10 @@
 			"file": "pages/public-gallery"
 		},
 		{
+			"path": "(landing)/catalog/[source]/[id]",
+			"file": "pages/public-catalog-item"
+		},
+		{
 			"path": "(landing)/downloads",
 			"file": "pages/public-downloads"
 		},

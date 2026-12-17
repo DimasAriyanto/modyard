@@ -246,6 +246,13 @@
       "when": 1797414556641,
       "tag": "0034_product_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797476338454,
+      "tag": "0035_product_show_on_website",
+      "breakpoints": true
     }
   ]
 }

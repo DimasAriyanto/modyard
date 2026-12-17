@@ -7,10 +7,12 @@ import type { TCatalogItem } from '@/contracts/catalog';
 export type TCatalogSource = {
 	key: string;
 	label: string;
-	/** What an editor can choose from */
+	/** What an editor can choose from. Only what is switched on for the website */
 	options: () => Promise<{ id: string; label: string }[]>;
 	/** Public data of the chosen items. Items no longer on offer are left out */
 	resolve: (ids: string[]) => Promise<TCatalogItem[]>;
+	/** One item for its own page, under the same rule as `resolve` */
+	find: (id: string) => Promise<TCatalogItem | null>;
 };
 
 const sources = new Map<string, TCatalogSource>();

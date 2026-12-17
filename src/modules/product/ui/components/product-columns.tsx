@@ -56,6 +56,11 @@ export const createProductColumns = ({ onEdit, onDelete, canManage, page, limit 
 			cell: ({ row }) => <span className="text-sm">{row.original.category?.name ?? 'Uncategorized'}</span>,
 		},
 		{
+			accessorKey: 'show_on_website',
+			header: ({ column }) => <DataTableColumnHeader column={column} title="Website" />,
+			cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.original.show_on_website ? 'Shown' : '-'}</span>,
+		},
+		{
 			accessorKey: 'price',
 			header: ({ column }) => <DataTableColumnHeader column={column} title="Price" />,
 			cell: ({ row }) => (
