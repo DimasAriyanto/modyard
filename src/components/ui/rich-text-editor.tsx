@@ -23,6 +23,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  Heading4,
   List,
   ListOrdered,
   Link as LinkIcon,
@@ -64,7 +65,7 @@ export function richTextExtensions(linkClass = 'text-primary hover:text-primary/
     Underline,
     Strike,
     Heading.configure({
-      levels: [1, 2, 3]
+      levels: [1, 2, 3, 4]
     }),
     BulletList,
     OrderedList,
@@ -196,6 +197,16 @@ export function RichTextEditor({ content, onChange, placeholder, className }: Ri
           className="h-8 px-2"
         >
           <Heading3 className="h-4 w-4" />
+        </Button>
+
+        <Button
+          type="button"
+          variant={editor.isActive('heading', { level: 4 }) ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+          className="h-8 px-2"
+        >
+          <Heading4 className="h-4 w-4" />
         </Button>
 
         <div className="w-px h-6 bg-border mx-1" />

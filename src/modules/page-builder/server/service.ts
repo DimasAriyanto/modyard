@@ -18,6 +18,7 @@ import {
 	type TUpdatePostRequest,
 } from '../contracts';
 import { resolveBlocks, toPostCard } from './blocks';
+import { convertDocumentText } from '@/modules/page-builder/text-convert';
 import { addressesOf, entryPath, getDefaultLocale } from './addresses';
 import { categoryRepository } from './content-repository';
 import { pageRepository, type TEntryFilter } from './repository';
@@ -29,15 +30,17 @@ type TCreateEntry = Partial<TCreatePageRequest> &
 	Partial<TCreatePostRequest> & { title: string; locale: TCreatePageRequest['locale']; document?: TPageDocument; created_by?: string };
 type TUpdateEntry = TUpdatePageRequest & TUpdatePostRequest & { updated_by?: string };
 
-/** Rich text is the only HTML in a document; strip anything the editor cannot produce */
-function sanitizeDocument(document: TPageDocument): TPageDocument {
+/** Text is the only HTML in a document; strip anything the editor cannot produce. Older kinds of text are saved as Text */
+function sanitizeDocument(input: TPageDocument): TPageDocument {
+	const document = convertDocumentText(input);
+
 	return {
 		sections: document.sections.map((section) => ({
 			...section,
 			columns: section.columns.map((column) => ({
 				...column,
 				elements: column.elements.map((element) =>
-					element.type === 'rich-text' ? { ...element, content: { html: sanitizeHtml(element.content.html) } } : element,
+					element.type === 'text' ? { ...element, content: { html: sanitizeHtml(element.content.html) } } : element,
 				),
 			})),
 		})),

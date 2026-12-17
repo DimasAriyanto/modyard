@@ -39,6 +39,9 @@ export function ElementFields({ element, onChange }: ElementFieldsProps) {
 		onChange({ ...target, content: { ...target.content, ...content } } as T);
 
 	switch (element.type) {
+		case 'text':
+			// Keyed because the editor reads its content only when it mounts
+			return <RichTextEditor key={element.id} content={element.content.html} onChange={(html) => patch(element, { html })} />;
 		case 'heading':
 			return (
 				<>

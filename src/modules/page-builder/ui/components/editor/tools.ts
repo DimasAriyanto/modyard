@@ -30,12 +30,14 @@ import {
 	ShoppingBag,
 	Table2,
 	Trophy,
+	Type,
 	type LucideIcon,
 } from 'lucide-react';
 import type { TBlockType, TElementType } from '@/modules/page-builder/contracts';
 import { BLOCK_LABELS, ELEMENT_LABELS, type TNode } from '@/modules/page-builder/ui/document';
 
 const ELEMENT_ICONS: Record<TElementType, LucideIcon> = {
+	text: Type,
 	heading: Heading2,
 	paragraph: Pilcrow,
 	'rich-text': FileText,
@@ -73,7 +75,10 @@ const BLOCK_ICONS: Record<TBlockType, LucideIcon> = {
 export const SECTION_ICON = PanelsTopLeft;
 export const COLUMN_ICON = Columns3;
 
-export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).map((type) => ({
+/** The older kinds of text are not offered any more: Text does all of it */
+const RETIRED: TElementType[] = ['heading', 'paragraph', 'rich-text'];
+
+export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).filter((type) => !RETIRED.includes(type)).map((type) => ({
 	id: type,
 	label: ELEMENT_LABELS[type],
 	icon: ELEMENT_ICONS[type],

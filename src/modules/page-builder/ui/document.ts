@@ -13,6 +13,7 @@ import type {
 const createId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export const ELEMENT_LABELS: Record<TElementType, string> = {
+	text: 'Text',
 	heading: 'Heading',
 	paragraph: 'Paragraph',
 	'rich-text': 'Rich text',
@@ -48,6 +49,7 @@ export const BLOCK_LABELS: Record<TBlockType, string> = {
 };
 
 const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>['content'] } = {
+	text: { html: '<p>Write something here.</p>' },
 	heading: { text: 'Heading', level: 2 },
 	paragraph: { text: 'Write something here.' },
 	'rich-text': { html: '' },

@@ -11,6 +11,31 @@ import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
 
 const anchorId = (elementId: string) => `h-${elementId}`;
 
+export const textIsEmpty = (html: string) => !html.replace(/<p[^>]*><\/p>/g, '').trim();
+
+/** The anchor of the n-th heading of a Text. The first keeps the address a Heading element had */
+const headingAnchor = (elementId: string, index: number) => (index === 0 ? anchorId(elementId) : `${anchorId(elementId)}-${index}`);
+
+/** Gives the headings inside a Text an address, so the contents list can link to them. Expects HTML that is already sanitized */
+function withHeadingIds(html: string, elementId: string) {
+	let index = 0;
+
+	return html.replace(/<h([1-4])>/g, (_, level: string) => `<h${level} id="${headingAnchor(elementId, index++)}">`);
+}
+
+/** The h2 to h4 headings of a Text, for the contents list. Same order and count as `withHeadingIds` */
+function textHeadings(html: string, elementId: string) {
+	const found: { anchor: string; level: number; label: string }[] = [];
+	let index = 0;
+	for (const [, level, inner] of sanitizeHtml(html).matchAll(/<h([1-4])>([\s\S]*?)<\/h\1>/g)) {
+		const anchor = headingAnchor(elementId, index++);
+		const label = inner.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim();
+		if (Number(level) > 1 && label) found.push({ anchor, level: Number(level), label });
+	}
+
+	return found;
+}
+
 const IMAGE_SHAPE_CLASSES = {
 	rounded: 'h-auto rounded-lg',
 	square: 'h-auto',
@@ -22,12 +47,12 @@ export const ALIGNS = { left: 'text-left', center: 'text-center', right: 'text-r
 const JUSTIFY = { left: 'justify-start', center: 'justify-center', right: 'justify-end' };
 
 export const RICH_TEXT =
-	'[&_a]:underline [&_h1]:mt-4 [&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_img]:my-4 [&_img]:rounded-md [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-5';
+	'[&_a]:underline [&_:is(h1,h2,h3,h4)]:scroll-mt-20 [&_:is(h1,h2,h3,h4)]:tracking-tight [&_h1]:mt-4 [&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-bold @2xl:[&_h1]:text-5xl [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold @2xl:[&_h2]:text-3xl [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h4]:mt-3 [&_h4]:mb-2 [&_h4]:text-lg [&_h4]:font-semibold [&_:first-child]:mt-0 [&_img]:my-4 [&_img]:rounded-md [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_p]:leading-relaxed [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5';
 
 /** Elements that hold running text, and so can change size */
-export const SIZED_TYPES: TElementType[] = ['paragraph', 'rich-text', 'quote', 'list'];
+export const SIZED_TYPES: TElementType[] = ['text', 'paragraph', 'rich-text', 'quote', 'list'];
 /** Elements whose colour can change */
-export const COLORED_TYPES: TElementType[] = ['heading', 'paragraph', 'rich-text', 'quote', 'list', 'badge'];
+export const COLORED_TYPES: TElementType[] = ['text', 'heading', 'paragraph', 'rich-text', 'quote', 'list', 'badge'];
 
 // Spelled out because Tailwind only sees class names that appear literally in the source
 export const TEXT_SIZE_CLASSES: Record<TElementSettings['textSize'] & string, string> = { sm: 'text-sm', base: 'text-base', lg: 'text-lg @2xl:text-xl', xl: 'text-2xl @2xl:text-3xl' };
@@ -92,6 +117,11 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			if (inline) return <InlineText as="p" value={element.content.text} placeholder="Write something" active={inline.active} onCommit={inline.onText} className="leading-relaxed whitespace-pre-line" />;
 
 			return element.content.text ? <p className="leading-relaxed whitespace-pre-line">{element.content.text}</p> : null;
+		case 'text': {
+			if (inline) return <InlineRichText html={element.content.html} className={RICH_TEXT} active={inline.active} onCommit={inline.onText} />;
+
+			return textIsEmpty(element.content.html) ? null : <div className={RICH_TEXT} dangerouslySetInnerHTML={{ __html: withHeadingIds(sanitizeHtml(element.content.html), element.id) }} />;
+		}
 		case 'rich-text':
 			if (inline) return <InlineRichText html={element.content.html} className={RICH_TEXT} active={inline.active} onCommit={inline.onText} />;
 
@@ -292,14 +322,18 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 		case 'table-of-contents': {
 			const headings = document.sections
 				.flatMap((section) => section.columns.flatMap((column) => column.elements))
-				.flatMap((item) => (item.type === 'heading' && item.content.level > 1 && item.content.text ? [item] : []));
+				.flatMap((item) => {
+					if (item.type === 'text') return textHeadings(item.content.html, item.id);
+
+					return item.type === 'heading' && item.content.level > 1 && item.content.text ? [{ anchor: anchorId(item.id), level: item.content.level, label: item.content.text }] : [];
+				});
 			return headings.length ? (
 				<nav aria-label={element.content.title || 'Contents'} className="rounded-lg border border-current/15 p-4 text-left">
 					{element.content.title && <p className="mb-2 font-semibold">{element.content.title}</p>}
 					<ul className="space-y-1 text-sm">
 						{headings.map((item) => (
-							<li key={item.id} className={cn(item.content.level === 3 && 'pl-4', item.content.level === 4 && 'pl-8')}>
-								<a href={`#${anchorId(item.id)}`} className="hover:underline">{item.content.text}</a>
+							<li key={item.anchor} className={cn(item.level === 3 && 'pl-4', item.level === 4 && 'pl-8')}>
+								<a href={`#${item.anchor}`} className="hover:underline">{item.label}</a>
 							</li>
 						))}
 					</ul>
