@@ -5,6 +5,7 @@ import { cn } from '@/libs/utils';
 import type { TBlockData, TElementSettings, TElementType, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { FormView } from './form-view';
+import { InlineText } from './inline-text';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
 
 const anchorId = (elementId: string) => `h-${elementId}`;
@@ -65,8 +66,11 @@ const HEADINGS = {
 	4: 'text-lg font-semibold',
 };
 
+/** On the editor canvas, the text of some elements is typed over in place */
+export type TInlineEdit = { active: boolean; onText: (text: string) => void };
+
 /** `null` when the element has nothing to show yet */
-export function elementBody(element: TPageElement, document: TPageDocument, data?: TBlockData[string], editing?: boolean): ReactNode {
+export function elementBody(element: TPageElement, document: TPageDocument, data?: TBlockData[string], editing?: boolean, inline?: TInlineEdit): ReactNode {
 	const { align } = element.settings;
 
 	switch (element.type) {
@@ -75,6 +79,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			// A size moves the look along the scale; the tag, which search engines read, stays
 			const look = Math.min(4, Math.max(1, element.content.level + { sm: 1, base: 0, lg: -1, xl: -2 }[element.settings.textSize ?? 'base'])) as 1 | 2 | 3 | 4;
 
+			if (inline) return <InlineText as={Tag} id={anchorId(element.id)} single value={element.content.text} placeholder="Heading" active={inline.active} onCommit={inline.onText} className={cn('scroll-mt-20', HEADINGS[look])} />;
+
 			return element.content.text ? (
 				<Tag id={anchorId(element.id)} className={cn('scroll-mt-20', HEADINGS[look])}>
 					{element.content.text}
@@ -82,6 +88,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			) : null;
 		}
 		case 'paragraph':
+			if (inline) return <InlineText as="p" value={element.content.text} placeholder="Write something" active={inline.active} onCommit={inline.onText} className="leading-relaxed whitespace-pre-line" />;
+
 			return element.content.text ? <p className="leading-relaxed whitespace-pre-line">{element.content.text}</p> : null;
 		case 'rich-text':
 			return element.content.html.replace(/<p[^>]*><\/p>/g, '') ? (
@@ -120,9 +128,13 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			);
 		}
 		case 'quote':
-			return element.content.text ? (
+			return element.content.text || inline ? (
 				<blockquote className="border-l-4 border-current/30 pl-4 text-left">
-					<p className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')}>{element.content.text}</p>
+					{inline ? (
+						<InlineText as="p" value={element.content.text} placeholder="Quote" active={inline.active} onCommit={inline.onText} className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')} />
+					) : (
+						<p className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')}>{element.content.text}</p>
+					)}
 					{element.content.author && <footer className="mt-2 text-sm opacity-70">— {element.content.author}</footer>}
 				</blockquote>
 			) : null;
@@ -157,10 +169,12 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				</div>
 			);
 		}
-		case 'badge':
-			return element.content.text ? (
-				<span className="inline-flex rounded-full border border-current/30 px-3 py-1 text-xs font-medium">{element.content.text}</span>
-			) : null;
+		case 'badge': {
+			const look = 'inline-flex rounded-full border border-current/30 px-3 py-1 text-xs font-medium';
+			if (inline) return <InlineText as="span" single value={element.content.text} placeholder="Badge" active={inline.active} onCommit={inline.onText} className={look} />;
+
+			return element.content.text ? <span className={look}>{element.content.text}</span> : null;
+		}
 		case 'preformatted':
 			return element.content.text ? (
 				<pre className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm">{element.content.text}</pre>
