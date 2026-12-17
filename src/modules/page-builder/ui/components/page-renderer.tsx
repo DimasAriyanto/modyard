@@ -11,11 +11,11 @@ import { cn } from '@/libs/utils';
 import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import { ELEMENT_LABELS } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
-import { Picture } from './render/parts';
+import { ImageLayer } from './render/image-layer';
 import { columnClasses } from './render/column-style';
 import { elementBody, elementClasses, type TInlineEdit } from './render/elements';
 import { RevealOnScroll } from './render/reveal';
-import { OVERLAYS, sectionClasses } from './render/section-style';
+import { sectionClasses } from './render/section-style';
 
 /** Present only in the editor, where nodes can be clicked to select them */
 export type TRendererEditor = {
@@ -122,6 +122,7 @@ function Column({ column, document, data, editor }: TColumnProps) {
 				outline(editor, column.id, 'horizontal'),
 			)}
 		>
+			{column.settings?.image && <ImageLayer src={column.settings.image} focus={column.settings.focus} overlay={column.settings.overlay} />}
 			{/* Its own box, so "the last element" is the last one and not the handle or bar that follow it */}
 			<div className="flex min-w-0 flex-col">
 				{column.elements.map((element) => {
@@ -151,7 +152,7 @@ function Column({ column, document, data, editor }: TColumnProps) {
 type TSectionProps = { section: TPageSection; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
 
 function Section({ section, document, data, editor }: TSectionProps) {
-	const { background, width, image, overlay = 'none', animation } = section.settings;
+	const { background, width, image, overlay, focus, animation } = section.settings;
 	const container = width === 'contained' && 'mx-auto max-w-7xl px-4 @2xl:px-6';
 
 	return (
@@ -161,12 +162,7 @@ function Section({ section, document, data, editor }: TSectionProps) {
 			data-animate={!editor && animation && animation !== 'none' ? animation : undefined}
 			className={cn(sectionClasses(section.settings, !!editor), outline(editor, section.id))}
 		>
-			{image && (
-				<>
-					<Picture src={image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
-					{overlay !== 'none' && <div aria-hidden className={cn('absolute inset-0 -z-10', OVERLAYS[overlay])} />}
-				</>
-			)}
+			{image && <ImageLayer src={image} focus={focus} overlay={overlay} />}
 			{section.block ? (
 				<div className={cn(container, 'w-full')}>
 					<BlockView

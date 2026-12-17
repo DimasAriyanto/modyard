@@ -1,8 +1,8 @@
 'use client';
 
-import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_PADDINGS, COLUMN_RADII, COLUMN_SHADOWS, DEVICES, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
+import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_RADII, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
 import { ChoiceField } from './choice-field';
-import { SwitchField } from './fields';
+import { ImageField, SwitchField } from './fields';
 
 const label = <T extends string>(values: readonly T[], names: Record<T, string>): [string, string][] => values.map((value) => [value, names[value]]);
 
@@ -11,6 +11,9 @@ const BORDERS = label(COLUMN_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thic
 const RADII = label(COLUMN_RADII, { none: 'None', md: 'Medium', lg: 'Large', xl: 'Extra large' });
 const SHADOWS = label(COLUMN_SHADOWS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const PADDINGS = label(COLUMN_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
+const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' });
+const OVERLAYS = label(IMAGE_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong', bright: 'Bright' });
+const HEIGHTS = label(COLUMN_HEIGHTS, { auto: 'Fit content', sm: 'Small', md: 'Medium', lg: 'Large' });
 const ALIGNS = label(COLUMN_ALIGNS, { top: 'Top', center: 'Middle', bottom: 'Bottom' });
 const ANIMATION_LABELS = label(ANIMATIONS, { none: 'None', fade: 'Fade in', up: 'Rise up', left: 'Slide from left', right: 'Slide from right', zoom: 'Zoom in' });
 const WIDTHS: [string, string][] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
@@ -25,6 +28,13 @@ export function ColumnStyle({ column, onChange }: TProps) {
 	return (
 		<div className="grid gap-4">
 			<ChoiceField label="Background" value={settings.background ?? 'none'} options={BACKGROUNDS} onChange={(v) => set({ background: v as TColumnSettings['background'] })} />
+			<ImageField label="Background image" value={settings.image ?? ''} onChange={(image) => set({ image: image || undefined })} />
+			{settings.image && (
+				<>
+					<ChoiceField label="Focus" value={settings.focus ?? 'center'} options={FOCUS} onChange={(v) => set({ focus: v as TColumnSettings['focus'] })} />
+					<ChoiceField label="Overlay" value={settings.overlay ?? 'none'} options={OVERLAYS} onChange={(v) => set({ overlay: v as TColumnSettings['overlay'] })} />
+				</>
+			)}
 			<ChoiceField label="Border" value={settings.border ?? 'none'} options={BORDERS} onChange={(v) => set({ border: v as TColumnSettings['border'] })} />
 			<ChoiceField label="Corners" value={settings.radius ?? 'none'} options={RADII} onChange={(v) => set({ radius: v as TColumnSettings['radius'] })} />
 			<ChoiceField label="Shadow" value={settings.shadow ?? 'none'} options={SHADOWS} onChange={(v) => set({ shadow: v as TColumnSettings['shadow'] })} />
@@ -51,6 +61,7 @@ export function ColumnLayout({ column, onChange }: TProps) {
 					onChange={(v) => onChange({ ...column, width: { ...column.width, [device]: Number(v) } })}
 				/>
 			))}
+			<ChoiceField label="Minimum height" value={settings.minHeight ?? 'auto'} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TColumnSettings['minHeight'] })} />
 			<ChoiceField label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TColumnSettings['align'] })} />
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>
