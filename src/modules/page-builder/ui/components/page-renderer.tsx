@@ -22,6 +22,8 @@ export type TRendererEditor = {
 	drop?: { id: string; after: boolean } | null;
 	/** Dashed borders around every section, column and element */
 	guides?: boolean;
+	/** Shortcuts floating over the selected node */
+	toolbar?: (id: string) => React.ReactNode;
 };
 
 // Spelled out because Tailwind only sees class names that appear literally in the source
@@ -83,6 +85,13 @@ function grip(editor: TRendererEditor | undefined, position = '-top-2.5') {
 	);
 }
 
+/** The shortcuts of the selected node. Sections have it inside their corner, as the page frame would cut it off above the first one */
+function selectedBar(editor: TRendererEditor | undefined, id: string, position = '-top-9 left-0') {
+	if (!editor?.toolbar || editor.selectedId !== id) return null;
+
+	return <div className={cn('absolute z-30', position)}>{editor.toolbar(id)}</div>;
+}
+
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
 
 type TColumnProps = { column: TPageColumn; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
@@ -111,11 +120,13 @@ function Column({ column, document, data, editor }: TColumnProps) {
 						</div>
 						{editor && element.settings.hideOn?.length ? <p className="mt-1 text-[11px] opacity-70">Hidden on {element.settings.hideOn.join(', ')}</p> : null}
 						{grip(editor)}
+						{selectedBar(editor, element.id)}
 					</div>
 				);
 			})}
 			{editor && column.elements.length === 0 && placeholder('Empty column')}
 			{grip(editor)}
+			{selectedBar(editor, column.id)}
 		</div>
 	);
 }
@@ -145,6 +156,7 @@ function Section({ section, document, data, editor }: TSectionProps) {
 			)}
 			{/* Inside the section, so the first one's handle is not cut off by the page frame */}
 			{grip(editor, 'top-1')}
+			{selectedBar(editor, section.id, 'top-1 left-1')}
 		</section>
 	);
 }

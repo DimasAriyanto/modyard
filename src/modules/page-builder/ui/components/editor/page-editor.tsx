@@ -28,6 +28,7 @@ import { PostFormModal } from '@/modules/page-builder/ui/components/posts/post-f
 import { EditorCanvas, type TViewport } from './canvas';
 import { ComponentPanel } from './component-panel';
 import { Inspector } from './inspector';
+import { QuickBar } from './quick-bar';
 import { VersionSwitcher } from '../versions';
 import { useEditorSettings } from './settings';
 import { Structure } from './structure';
@@ -263,7 +264,14 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					viewport={viewport}
 					document={document}
 					data={blockData}
-					editor={{ selectedId, onSelect: select, dragProps: drag.nodeProps, drop: drag.indicator, guides: settings.showGuides }}
+					editor={{
+						selectedId,
+						onSelect: select,
+						dragProps: drag.nodeProps,
+						drop: drag.indicator,
+						guides: settings.showGuides,
+						toolbar: (id) => <QuickBar document={document} id={id} onChange={change} onRemove={requestRemove} />,
+					}}
 					dragProps={drag.canvasProps}
 					published={page.status === 'published'}
 					isHome={page.is_home}

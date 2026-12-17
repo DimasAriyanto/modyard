@@ -151,7 +151,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 
 			{node.kind === 'element' && (
 				// Keyed by the element, so each one opens on its content
-				<Tabs key={node.element.id} defaultValue="content" className="gap-4">
+				<Tabs key={node.element.id} defaultValue="content" className="grid gap-4">
 					<TabsList className={cn('grid w-full', hasStyle(node.element.type) ? 'grid-cols-3' : 'grid-cols-2')}>
 						<TabsTrigger value="content" className="text-xs">
 							Content
