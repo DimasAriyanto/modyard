@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { cn } from '@/libs/utils';
-import type { TBlockData, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
+import type { TBlockData, TElementSettings, TElementType, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { FormView } from './form-view';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
@@ -22,6 +22,40 @@ const JUSTIFY = { left: 'justify-start', center: 'justify-center', right: 'justi
 const RICH_TEXT =
 	'[&_a]:underline [&_h1]:mt-4 [&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_img]:my-4 [&_img]:rounded-md [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-5';
 
+/** Elements that hold running text, and so can change size */
+export const SIZED_TYPES: TElementType[] = ['paragraph', 'rich-text', 'quote', 'list'];
+/** Elements whose colour can change */
+export const COLORED_TYPES: TElementType[] = ['heading', 'paragraph', 'rich-text', 'quote', 'list', 'badge'];
+
+// Spelled out because Tailwind only sees class names that appear literally in the source
+export const TEXT_SIZE_CLASSES: Record<TElementSettings['textSize'] & string, string> = { sm: 'text-sm', base: 'text-base', lg: 'text-lg @2xl:text-xl', xl: 'text-2xl @2xl:text-3xl' };
+export const TEXT_COLOR_CLASSES: Record<TElementSettings['color'] & string, string> = { default: '', muted: 'text-muted-foreground', primary: 'text-primary', destructive: 'text-destructive' };
+const SPACE_BEFORE = { none: '', sm: 'mt-2', md: 'mt-4', lg: 'mt-8' };
+const SPACE_AFTER = { none: '', sm: 'mb-2', md: 'mb-4', lg: 'mb-8' };
+const HIDE_ON = { mobile: '@max-2xl:hidden', tablet: '@2xl:@max-5xl:hidden', desktop: '@5xl:hidden' };
+const WIDTH_CLASSES = {
+	auto: '',
+	// Kept to the side the element is aligned to
+	narrow: { left: 'max-w-xl mr-auto', center: 'max-w-xl mx-auto', right: 'max-w-xl ml-auto' },
+	full: '[&_img]:w-full [&_video]:w-full [&_a]:flex-1 [&_a]:justify-center',
+};
+
+/** The classes the settings of an element put on the box around it. `editing` keeps hidden elements visible, dimmed */
+export function elementClasses(element: TPageElement, editing: boolean) {
+	const { align, spaceBefore = 'none', spaceAfter = 'none', width = 'auto', textSize, color = 'default', hideOn = [] } = element.settings;
+	const sized = textSize && SIZED_TYPES.includes(element.type);
+
+	return cn(
+		ALIGNS[align],
+		SPACE_BEFORE[spaceBefore],
+		SPACE_AFTER[spaceAfter],
+		width === 'narrow' ? WIDTH_CLASSES.narrow[align] : WIDTH_CLASSES[width],
+		sized && TEXT_SIZE_CLASSES[textSize],
+		COLORED_TYPES.includes(element.type) && TEXT_COLOR_CLASSES[color],
+		editing ? hideOn.length > 0 && 'opacity-40' : hideOn.map((device) => HIDE_ON[device]),
+	);
+}
+
 const HEADINGS = {
 	1: 'text-3xl font-bold tracking-tight @2xl:text-5xl',
 	2: 'text-2xl font-bold tracking-tight @2xl:text-3xl',
@@ -36,8 +70,11 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 	switch (element.type) {
 		case 'heading': {
 			const Tag = `h${element.content.level}` as 'h1' | 'h2' | 'h3' | 'h4';
+			// A size moves the look along the scale; the tag, which search engines read, stays
+			const look = Math.min(4, Math.max(1, element.content.level + { sm: 1, base: 0, lg: -1, xl: -2 }[element.settings.textSize ?? 'base'])) as 1 | 2 | 3 | 4;
+
 			return element.content.text ? (
-				<Tag id={anchorId(element.id)} className={cn('scroll-mt-20', HEADINGS[element.content.level as 1 | 2 | 3 | 4])}>
+				<Tag id={anchorId(element.id)} className={cn('scroll-mt-20', HEADINGS[look])}>
 					{element.content.text}
 				</Tag>
 			) : null;
@@ -83,7 +120,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 		case 'quote':
 			return element.content.text ? (
 				<blockquote className="border-l-4 border-current/30 pl-4 text-left">
-					<p className="text-lg italic whitespace-pre-line">{element.content.text}</p>
+					<p className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')}>{element.content.text}</p>
 					{element.content.author && <footer className="mt-2 text-sm opacity-70">— {element.content.author}</footer>}
 				</blockquote>
 			) : null;

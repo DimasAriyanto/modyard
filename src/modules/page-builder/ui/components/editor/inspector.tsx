@@ -20,6 +20,7 @@ import {
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { BlockFields } from './block-fields';
 import { ChoiceField } from './choice-field';
+import { ElementAppearance } from './element-appearance';
 import { ElementFields } from './element-fields';
 import { QuickLayoutGrid, ToolGrid, type TPaletteDrag } from './tool-grid';
 import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, SECTION_ICON } from './tools';
@@ -152,8 +153,9 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						label="Alignment"
 						value={node.element.settings.align}
 						options={titled(ALIGNMENTS)}
-						onChange={(align) => onChange(updateElement(document, { ...node.element, settings: { align: align as (typeof ALIGNMENTS)[number] } }))}
+						onChange={(align) => onChange(updateElement(document, { ...node.element, settings: { ...node.element.settings, align: align as (typeof ALIGNMENTS)[number] } }))}
 					/>
+					<ElementAppearance element={node.element} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
 					<ElementFields element={node.element} onChange={(element) => onChange(updateElement(document, element), element.id)} />
 				</>
 			)}

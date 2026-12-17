@@ -327,3 +327,19 @@ test('the version of a post takes the category of its language', async () => {
 	const copy = await ok('POST', `/posts/${post.id}/translations`, { locale: 'en' });
 	assert.deepEqual([copy.category_id, copy.seo_description, copy.translations.length], [en.id, 'Sebuah kisah', 2]);
 });
+
+test('an element keeps its appearance settings, and an old page without them stays valid', async () => {
+	const styled = {
+		...element('paragraph', { text: 'Styled' }),
+		settings: { align: 'center', spaceBefore: 'lg', spaceAfter: 'sm', width: 'narrow', textSize: 'lg', color: 'muted', hideOn: ['mobile'] },
+	};
+	const page = await save(await create('Gaya elemen'), section(styled), heading('Old page'));
+
+	const saved = page.document.sections[0].columns[0].elements[0].settings;
+	assert.deepEqual(saved, styled.settings);
+	assert.deepEqual(page.document.sections[1].columns[0].elements[0].settings, { align: 'left' });
+
+	for (const settings of [{ ...styled.settings, color: '#ff0000' }, { ...styled.settings, hideOn: ['watch'] }, { ...styled.settings, spaceBefore: 'huge' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section({ ...styled, settings })] } }, 400, /Validation failed/);
+	}
+});
