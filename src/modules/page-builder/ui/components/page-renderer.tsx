@@ -10,7 +10,9 @@ import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
 import type { TBlockData, TPageColumn, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import { BlockView } from './render/blocks';
+import { columnClasses } from './render/column-style';
 import { elementBody, elementClasses } from './render/elements';
+import { RevealOnScroll } from './render/reveal';
 
 /** Present only in the editor, where nodes can be clicked to select them */
 export type TRendererEditor = {
@@ -100,8 +102,11 @@ function Column({ column, document, data, editor }: TColumnProps) {
 	return (
 		<div
 			{...editorProps(editor, column.id)}
+			// Animated only on the real page, where RevealOnScroll runs
+			data-animate={!editor && column.settings?.animation && column.settings.animation !== 'none' ? column.settings.animation : undefined}
 			className={cn(
 				'flex min-w-0 flex-col gap-4',
+				columnClasses(column.settings, !!editor),
 				SPAN_MOBILE[column.width.mobile],
 				SPAN_TABLET[column.width.tablet],
 				SPAN_DESKTOP[column.width.desktop],
@@ -165,6 +170,7 @@ function Section({ section, document, data, editor }: TSectionProps) {
 export function PageRenderer({ document, data, editor }: { document: TPageDocument; data?: TBlockData; editor?: TRendererEditor }) {
 	return (
 		<div className="@container">
+			{!editor && <RevealOnScroll />}
 			{document.sections.map((section) => (
 				<Section key={section.id} section={section} document={document} data={data} editor={editor} />
 			))}

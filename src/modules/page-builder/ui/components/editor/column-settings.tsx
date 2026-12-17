@@ -1,0 +1,68 @@
+'use client';
+
+import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_PADDINGS, COLUMN_RADII, COLUMN_SHADOWS, DEVICES, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
+import { ChoiceField } from './choice-field';
+import { SwitchField } from './fields';
+
+const label = <T extends string>(values: readonly T[], names: Record<T, string>): [string, string][] => values.map((value) => [value, names[value]]);
+
+const BACKGROUNDS = label(COLUMN_BACKGROUNDS, { none: 'None', muted: 'Muted', card: 'Card', primary: 'Primary', dark: 'Dark' });
+const BORDERS = label(COLUMN_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
+const RADII = label(COLUMN_RADII, { none: 'None', md: 'Medium', lg: 'Large', xl: 'Extra large' });
+const SHADOWS = label(COLUMN_SHADOWS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
+const PADDINGS = label(COLUMN_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
+const ALIGNS = label(COLUMN_ALIGNS, { top: 'Top', center: 'Middle', bottom: 'Bottom' });
+const ANIMATION_LABELS = label(ANIMATIONS, { none: 'None', fade: 'Fade in', up: 'Rise up', left: 'Slide from left', right: 'Slide from right', zoom: 'Zoom in' });
+const WIDTHS: [string, string][] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
+
+type TProps = { column: TPageColumn; onChange: (column: TPageColumn) => void };
+
+/** The box around the column's content: what it looks like */
+export function ColumnStyle({ column, onChange }: TProps) {
+	const settings = column.settings ?? {};
+	const set = (changes: Partial<TColumnSettings>) => onChange({ ...column, settings: { ...settings, ...changes } });
+
+	return (
+		<div className="grid gap-4">
+			<ChoiceField label="Background" value={settings.background ?? 'none'} options={BACKGROUNDS} onChange={(v) => set({ background: v as TColumnSettings['background'] })} />
+			<ChoiceField label="Border" value={settings.border ?? 'none'} options={BORDERS} onChange={(v) => set({ border: v as TColumnSettings['border'] })} />
+			<ChoiceField label="Corners" value={settings.radius ?? 'none'} options={RADII} onChange={(v) => set({ radius: v as TColumnSettings['radius'] })} />
+			<ChoiceField label="Shadow" value={settings.shadow ?? 'none'} options={SHADOWS} onChange={(v) => set({ shadow: v as TColumnSettings['shadow'] })} />
+			<ChoiceField label="Space inside" value={settings.padding ?? 'none'} options={PADDINGS} onChange={(v) => set({ padding: v as TColumnSettings['padding'] })} />
+			<ChoiceField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_LABELS} onChange={(v) => set({ animation: v as TColumnSettings['animation'] })} />
+		</div>
+	);
+}
+
+/** Where the column sits in the row, and the devices it shows on */
+export function ColumnLayout({ column, onChange }: TProps) {
+	const settings = column.settings ?? {};
+	const set = (changes: Partial<TColumnSettings>) => onChange({ ...column, settings: { ...settings, ...changes } });
+	const hidden = settings.hideOn ?? [];
+
+	return (
+		<div className="grid gap-4">
+			{DEVICES.map((device) => (
+				<ChoiceField
+					key={device}
+					label={`Column width on ${device}`}
+					value={String(column.width[device])}
+					options={WIDTHS}
+					onChange={(v) => onChange({ ...column, width: { ...column.width, [device]: Number(v) } })}
+				/>
+			))}
+			<ChoiceField label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TColumnSettings['align'] })} />
+			<div className="grid gap-2">
+				<p className="text-sm font-medium">Hide on</p>
+				{DEVICES.map((device) => (
+					<SwitchField
+						key={device}
+						label={device.charAt(0).toUpperCase() + device.slice(1)}
+						checked={hidden.includes(device)}
+						onChange={(on) => set({ hideOn: on ? [...hidden, device] : hidden.filter((other) => other !== device) })}
+					/>
+				))}
+			</div>
+		</div>
+	);
+}

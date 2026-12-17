@@ -343,3 +343,19 @@ test('an element keeps its appearance settings, and an old page without them sta
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section({ ...styled, settings })] } }, 400, /Validation failed/);
 	}
 });
+
+test('a column keeps the settings of its box, and a column without them stays valid', async () => {
+	const settings = { background: 'card', border: 'thin', radius: 'lg', shadow: 'md', padding: 'md', align: 'center', animation: 'up', hideOn: ['tablet'] };
+	const boxed = section(element('paragraph', { text: 'In a box' }));
+	boxed.columns[0] = { ...boxed.columns[0], settings } as (typeof boxed.columns)[0];
+	const page = await save(await create('Gaya kolom'), boxed, heading('Plain'));
+
+	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
+	assert.equal(page.document.sections[1].columns[0].settings, undefined);
+
+	for (const bad of [{ ...settings, background: '#fff' }, { ...settings, animation: 'spin' }, { ...settings, hideOn: ['tv'] }, { ...settings, padding: 'xxl' }]) {
+		const broken = section(element('paragraph', { text: 'x' }));
+		broken.columns[0] = { ...broken.columns[0], settings: bad } as (typeof broken.columns)[0];
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);
+	}
+});

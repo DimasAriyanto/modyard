@@ -1,0 +1,26 @@
+# Page settings: what is set where
+
+A page is a tree: **page → section → column → element**, and inside a text element, the words. Every setting lives at
+exactly one level. Before adding a setting, find its row here; if it does not fit, change this table first.
+
+| Level | Owns | Does not own |
+|---|---|---|
+| **Section** | The band across the page: background, height, space between bands, page width, animation, hide on | What is inside it |
+| **Column** | The box: width per device, background, border, corners, shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
+| **Element** | One piece of content: alignment, space to its neighbours, content width, hide on, and what is specific to its type | Boxes, animation |
+| **Text** (words inside a text element) | Style, bold, italic, colour, link | Layout |
+
+## Rules
+
+1. **One setting, one level.** The same meaning is never set in two places.
+2. **The inner level wins**, except *hide on*: a hidden parent hides everything in it, and the panel of a child says so.
+3. **Different things get different names.** Three kinds of width: *Page width* (section), *Column width* (the share of the
+   12-column row), *Content width* (the element inside its column).
+4. **Space has three owners**: the section owns the space between bands, the column owns the space inside its box, the
+   element owns the space to its neighbours.
+5. **Animation only on columns and sections.** Stacked animations are noisy.
+6. **A background brings its text colour.** Every background choice is paired with a readable text colour, so text never
+   disappears on it.
+7. **Presets, not numbers.** Choices are named steps and theme colours, so a page keeps its look when the theme changes.
+8. **Optional and additive.** A new setting is optional and an unset value looks like before, so saved pages stay valid
+   and need no migration.

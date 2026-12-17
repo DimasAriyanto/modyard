@@ -22,6 +22,7 @@ import {
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { BlockFields } from './block-fields';
 import { ChoiceField } from './choice-field';
+import { ColumnLayout, ColumnStyle } from './column-settings';
 import { ElementLayout, ElementStyle, hasStyle } from './element-appearance';
 import { ElementFields } from './element-fields';
 import { QuickLayoutGrid, ToolGrid, type TPaletteDrag } from './tool-grid';
@@ -29,7 +30,6 @@ import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, SECTION_ICON } from '.
 
 const titled = (values: readonly string[]): [string, string][] => values.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)]);
 const PADDING_LABELS: Record<TPageSection['settings']['padding'], string> = { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' };
-const WIDTHS: [string, string][] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
 const SECTION_TOOLS = [{ id: 'section', label: 'Section', icon: SECTION_ICON, source: { columns: 1 } }, ...BLOCK_TOOLS];
 const DESCRIPTIONS = {
 	section: 'Background, spacing and width of this section.',
@@ -128,25 +128,33 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 					{block && <BlockFields block={block} onChange={(next) => onChange(updateBlock(document, node.section.id, next), node.section.id)} />}
 					<ChoiceField label="Background" value={node.section.settings.background} options={titled(SECTION_BACKGROUNDS)} onChange={(v) => setSection({ background: v as TPageSection['settings']['background'] })} />
 					<ChoiceField label="Vertical space" value={node.section.settings.padding} options={SECTION_PADDINGS.map((v) => [v, PADDING_LABELS[v]])} onChange={(v) => setSection({ padding: v as TPageSection['settings']['padding'] })} />
-					<ChoiceField label="Width" value={node.section.settings.width} options={titled(SECTION_WIDTHS)} onChange={(v) => setSection({ width: v as TPageSection['settings']['width'] })} />
+					<ChoiceField label="Page width" value={node.section.settings.width} options={titled(SECTION_WIDTHS)} onChange={(v) => setSection({ width: v as TPageSection['settings']['width'] })} />
 				</>
 			)}
 
 			{node.kind === 'column' && (
-				<>
-					<div className="border-border border-b pb-5">
+				<Tabs key={node.column.id} defaultValue="content" className="grid gap-4">
+					<TabsList className="grid w-full grid-cols-3">
+						<TabsTrigger value="content" className="text-xs">
+							Content
+						</TabsTrigger>
+						<TabsTrigger value="style" className="text-xs">
+							Style
+						</TabsTrigger>
+						<TabsTrigger value="layout" className="text-xs">
+							Layout
+						</TabsTrigger>
+					</TabsList>
+					<TabsContent value="content" className="mt-0">
 						<ToolGrid label="Add element" tools={ELEMENT_TOOLS} onAdd={add} paletteDrag={paletteDrag} searchable />
-					</div>
-					{(['desktop', 'tablet', 'mobile'] as const).map((viewport) => (
-						<ChoiceField
-							key={viewport}
-							label={`Width on ${viewport}`}
-							value={String(node.column.width[viewport])}
-							options={WIDTHS}
-							onChange={(v) => onChange(updateColumn(document, node.column.id, (column) => ({ ...column, width: { ...column.width, [viewport]: Number(v) } })))}
-						/>
-					))}
-				</>
+					</TabsContent>
+					<TabsContent value="style" className="mt-0">
+						<ColumnStyle column={node.column} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
+					</TabsContent>
+					<TabsContent value="layout" className="mt-0">
+						<ColumnLayout column={node.column} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
+					</TabsContent>
+				</Tabs>
 			)}
 
 			{node.kind === 'element' && (
@@ -174,7 +182,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						</TabsContent>
 					)}
 					<TabsContent value="layout" className="mt-0">
-						<ElementLayout element={node.element} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
+						<ElementLayout element={node.element} hiddenByColumn={node.column.settings?.hideOn ?? []} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
 					</TabsContent>
 				</Tabs>
 			)}
