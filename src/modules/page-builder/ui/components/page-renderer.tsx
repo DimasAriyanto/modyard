@@ -15,7 +15,7 @@ import { ImageLayer } from './render/image-layer';
 import { columnClasses } from './render/column-style';
 import { elementBody, elementClasses, type TInlineEdit } from './render/elements';
 import { RevealOnScroll } from './render/reveal';
-import { sectionClasses } from './render/section-style';
+import { rowClasses, sectionClasses } from './render/section-style';
 
 /** Present only in the editor, where nodes can be clicked to select them */
 export type TRendererEditor = {
@@ -105,9 +105,9 @@ function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement):
 
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
 
-type TColumnProps = { column: TPageColumn; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
+type TColumnProps = { column: TPageColumn; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor; grid?: boolean };
 
-function Column({ column, document, data, editor }: TColumnProps) {
+function Column({ column, document, data, editor, grid }: TColumnProps) {
 	return (
 		<div
 			{...editorProps(editor, column.id)}
@@ -115,7 +115,7 @@ function Column({ column, document, data, editor }: TColumnProps) {
 			data-animate={!editor && column.settings?.animation && column.settings.animation !== 'none' ? column.settings.animation : undefined}
 			className={cn(
 				'flex min-w-0 flex-col',
-				columnClasses(column.settings, !!editor),
+				columnClasses(column.settings, !!editor, grid),
 				SPAN_MOBILE[column.width.mobile],
 				SPAN_TABLET[column.width.tablet],
 				SPAN_DESKTOP[column.width.desktop],
@@ -173,9 +173,9 @@ function Section({ section, document, data, editor }: TSectionProps) {
 					/>
 				</div>
 			) : (
-				<div className={cn('grid w-full grid-cols-12 gap-6', container)}>
+				<div className={cn(rowClasses(section.settings), container)}>
 					{section.columns.map((column) => (
-						<Column key={column.id} column={column} document={document} data={data} editor={editor} />
+						<Column key={column.id} column={column} document={document} data={data} editor={editor} grid={section.settings.layout === 'grid'} />
 					))}
 				</div>
 			)}

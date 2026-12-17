@@ -1,6 +1,6 @@
 'use client';
 
-import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
+import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
 import { ChoiceField } from './choice-field';
 import { ImageField, SwitchField } from './fields';
 import { ShapeField, type TShapeOption } from './shape-field';
@@ -25,6 +25,7 @@ const PADDINGS = label(COLUMN_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium
 const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' });
 const OVERLAYS = label(IMAGE_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong', bright: 'Bright' });
 const HEIGHTS = label(COLUMN_HEIGHTS, { auto: 'Fit content', sm: 'Small', md: 'Medium', lg: 'Large' });
+const ROWS: [string, string][] = COLUMN_ROWS.map((rows) => [String(rows), rows === 1 ? '1 row' : `${rows} rows`]);
 const ALIGNS = label(COLUMN_ALIGNS, { top: 'Top', center: 'Middle', bottom: 'Bottom' });
 const ANIMATION_LABELS = label(ANIMATIONS, { none: 'None', fade: 'Fade in', up: 'Rise up', left: 'Slide from left', right: 'Slide from right', zoom: 'Zoom in' });
 const WIDTHS: [string, string][] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
@@ -56,7 +57,8 @@ export function ColumnStyle({ column, onChange }: TProps) {
 }
 
 /** Where the column sits in the row, and the devices it shows on */
-export function ColumnLayout({ column, onChange }: TProps) {
+/** In a Grid section the column's height is counted in rows, so its own minimum height is left out */
+export function ColumnLayout({ column, onChange, grid = false }: TProps & { grid?: boolean }) {
 	const settings = column.settings ?? {};
 	const set = (changes: Partial<TColumnSettings>) => onChange({ ...column, settings: { ...settings, ...changes } });
 	const hidden = settings.hideOn ?? [];
@@ -72,7 +74,11 @@ export function ColumnLayout({ column, onChange }: TProps) {
 					onChange={(v) => onChange({ ...column, width: { ...column.width, [device]: Number(v) } })}
 				/>
 			))}
-			<ChoiceField label="Minimum height" value={settings.minHeight ?? 'auto'} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TColumnSettings['minHeight'] })} />
+			{grid ? (
+				<ChoiceField label="Height" value={String(settings.rows ?? 1)} options={ROWS} onChange={(v) => set({ rows: Number(v) })} />
+			) : (
+				<ChoiceField label="Minimum height" value={settings.minHeight ?? 'auto'} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TColumnSettings['minHeight'] })} />
+			)}
 			<ChoiceField label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TColumnSettings['align'] })} />
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>

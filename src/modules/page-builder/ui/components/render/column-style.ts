@@ -22,16 +22,17 @@ const RADII = {
 const SHADOWS = { none: '', sm: 'shadow-sm', md: 'shadow-md', lg: 'shadow-xl' };
 const PADDINGS = { none: '', sm: 'p-3', md: 'p-6', lg: 'p-10' };
 const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end' };
+const ROW_SPANS = ['', 'row-span-1', 'row-span-2', 'row-span-3', 'row-span-4', 'row-span-5', 'row-span-6'];
 const HEIGHTS = { auto: '', sm: 'min-h-48', md: 'min-h-80', lg: 'min-h-[30rem]' };
 
-/** `editing` keeps a hidden column visible, dimmed, and plays no animation */
-export function columnClasses(settings: TColumnSettings | undefined, editing: boolean) {
-	const { background = 'none', border = 'none', radius = 'none', shadow = 'none', padding = 'none', align = 'top', minHeight = 'auto', image, overlay, hideOn = [] } = settings ?? {};
+/** `editing` keeps a hidden column visible, dimmed, and plays no animation. `grid` lets it take several rows, and then its height is its rows */
+export function columnClasses(settings: TColumnSettings | undefined, editing: boolean, grid = false) {
+	const { background = 'none', border = 'none', radius = 'none', shadow = 'none', padding = 'none', align = 'top', minHeight = 'auto', image, overlay, rows = 1, hideOn = [] } = settings ?? {};
 
 	return cn(
 		// A picture wins over the colour
 		image ? ['relative isolate', imageTextClass(overlay)] : BACKGROUNDS[background],
-		HEIGHTS[minHeight],
+		grid ? ROW_SPANS[rows] : HEIGHTS[minHeight],
 		BORDERS[border],
 		RADII[radius],
 		SHADOWS[shadow],
