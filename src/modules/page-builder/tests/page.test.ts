@@ -379,16 +379,22 @@ test('a section keeps its picture, size and edges, and refuses unsafe or unknown
 });
 
 test('a text typed on the canvas is set by its path in the content, and nothing else changes', () => {
-	const button = { id: 'b', type: 'button', settings: { align: 'left' }, content: { label: 'Go', url: '/x', variant: 'primary', newTab: false } } as TPageElement;
+	const make = <T extends TElementType>(type: T, content: Extract<TPageElement, { type: T }>['content']) => ({ id: type, type, settings: { align: 'left' }, content }) as Extract<TPageElement, { type: T }>;
+
+	const button = make('button', { label: 'Go', url: '/x', variant: 'primary', newTab: false });
 	assert.deepEqual((setContentText(button, 'label', 'Start') as typeof button).content, { label: 'Start', url: '/x', variant: 'primary', newTab: false });
 
-	const list = { id: 'l', type: 'list', settings: { align: 'left' }, content: { items: ['a', 'b', 'c'], ordered: false } } as TPageElement;
+	const list = make('list', { items: ['a', 'b', 'c'], ordered: false });
 	assert.deepEqual((setContentText(list, 'items.1', 'B') as typeof list).content.items, ['a', 'B', 'c']);
 
-	const cards = { id: 'g', type: 'card-grid', settings: { align: 'left' }, content: { columns: 2, items: [{ imageUrl: '', title: 'One', text: '', linkUrl: '', linkLabel: '' }, { imageUrl: '', title: 'Two', text: '', linkUrl: '', linkLabel: '' }] } } as TPageElement;
+	const card = (title: string) => ({ imageUrl: '', title, text: '', linkUrl: '', linkLabel: '' });
+	const cards = make('card-grid', { columns: 2, items: [card('One'), card('Two')] });
 	const edited = setContentText(cards, 'items.1.title', 'Second') as typeof cards;
 	assert.deepEqual(edited.content.items.map((item) => item.title), ['One', 'Second']);
 	assert.equal(cards.content.items[1].title, 'Two'); // the original is not touched
+
+	const table = make('table', { rows: [['H1', 'H2'], ['a', 'b']], header: true, caption: '' });
+	assert.deepEqual((setContentText(table, 'rows.1.0', 'A') as typeof table).content.rows, [['H1', 'H2'], ['A', 'b']]);
 
 	// A path that leads nowhere, or to something that is not a text, leaves the element as it was
 	for (const path of ['nothing', 'items.9', 'items.x', 'ordered', 'items']) assert.deepEqual(setContentText(list, path, 'x'), list);

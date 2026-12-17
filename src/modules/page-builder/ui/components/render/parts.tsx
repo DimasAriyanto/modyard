@@ -1,5 +1,6 @@
 /** Small pieces shared by elements and blocks */
 import { cn } from '@/libs/utils';
+import { InlineText } from './inline-text';
 
 // Literal class names, so Tailwind finds them. Index = number of columns
 export const GRID_COLUMNS: Record<number, string> = {
@@ -52,14 +53,32 @@ interface CardProps {
 	linkLabel: string;
 }
 
-export function Card({ imageUrl, title, text, linkUrl, linkLabel }: CardProps) {
+/** On the editor canvas the texts of a card are typed in place; `onText` gets `title`, `text` or `linkLabel` */
+type TCardInline = { active: boolean; onText: (field: 'title' | 'text' | 'linkLabel', text: string) => void };
+
+export function Card({ imageUrl, title, text, linkUrl, linkLabel, inline }: CardProps & { inline?: TCardInline }) {
 	return (
 		<article className="flex h-full flex-col overflow-hidden rounded-lg border border-current/15 text-left">
 			{imageUrl && <Picture src={imageUrl} alt="" className="aspect-video w-full object-cover" />}
 			<div className="flex flex-1 flex-col gap-2 p-4">
-				{title && <h3 className="font-semibold">{title}</h3>}
-				{text && <p className="text-sm whitespace-pre-line opacity-80">{text}</p>}
-				{linkUrl && (
+				{inline ? (
+					<>
+						<InlineText as="h3" single value={title} placeholder="Title" active={inline.active} onCommit={(value) => inline.onText('title', value)} className="font-semibold" />
+						{(text || inline.active) && <InlineText as="p" value={text} placeholder="Description" active={inline.active} onCommit={(value) => inline.onText('text', value)} className="text-sm whitespace-pre-line opacity-80" />}
+						{linkUrl && (
+							// Not a working link on the canvas, so the label can be typed into
+							<span className="mt-auto pt-2 text-sm font-medium">
+								<InlineText as="span" single value={linkLabel} placeholder="Read more" active={inline.active} onCommit={(value) => inline.onText('linkLabel', value)} /> →
+							</span>
+						)}
+					</>
+				) : (
+					<>
+						{title && <h3 className="font-semibold">{title}</h3>}
+						{text && <p className="text-sm whitespace-pre-line opacity-80">{text}</p>}
+					</>
+				)}
+				{!inline && linkUrl && (
 					<a href={linkUrl} className="mt-auto pt-2 text-sm font-medium underline-offset-4 hover:underline">
 						{linkLabel || 'Read more'} →
 					</a>
