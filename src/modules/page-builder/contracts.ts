@@ -84,6 +84,9 @@ const element = <TType extends string, TShape extends z.ZodRawShape>(type: TType
 	z.object({ ...elementBase, type: z.literal(type), content: z.object(content) });
 
 export const pageElementSchema = z.discriminatedUnion('type', [
+	// All running text: headings, paragraphs, lists and links are marks inside the HTML
+	element('text', { html: text(100_000) }),
+	// Older kinds of text, still accepted so saved pages and old API clients keep working. Saving turns them into `text`
 	element('heading', { text: text(300), level: z.number().int().min(1).max(4) }),
 	element('paragraph', { text: text(5000) }),
 	element('rich-text', { html: text(100_000) }),

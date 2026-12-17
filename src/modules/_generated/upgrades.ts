@@ -4,6 +4,7 @@ import type { TModuleUpgrades } from '@/types/module';
 import contactUpgrade2 from '@/modules/contact/upgrades/2';
 import productUpgrade2 from '@/modules/product/upgrades/2';
 import invoiceUpgrade2 from '@/modules/invoice/upgrades/2';
+import pageBuilderUpgrade2 from '@/modules/page-builder/upgrades/2';
 import paymentUpgrade2 from '@/modules/payment/upgrades/2';
 import rentalUpgrade2 from '@/modules/rental/upgrades/2';
 import rentalUpgrade3 from '@/modules/rental/upgrades/3';
@@ -17,7 +18,7 @@ export const MODULE_UPGRADES: TModuleUpgrades[] = [
 	{ module: 'tax', version: 1, upgrades: {} },
 	{ module: 'invoice', version: 2, upgrades: { 2: invoiceUpgrade2 } },
 	{ module: 'appointment', version: 1, upgrades: {} },
-	{ module: 'page-builder', version: 1, upgrades: {} },
+	{ module: 'page-builder', version: 2, upgrades: { 2: pageBuilderUpgrade2 } },
 	{ module: 'payment', version: 2, upgrades: { 2: paymentUpgrade2 } },
 	{ module: 'rental', version: 3, upgrades: { 2: rentalUpgrade2, 3: rentalUpgrade3 } },
 ];

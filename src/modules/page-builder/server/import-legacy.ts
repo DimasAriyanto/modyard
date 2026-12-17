@@ -13,6 +13,7 @@ import { CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE, isContentLocale, type TContent
 import { slugify, truncate } from '@/libs/string';
 import { baseSlugSchema, pageDocumentSchema, sourceUrl, type TCollectionItem, type TPageDocument, type TPageElement } from '../contracts';
 import { categoryRepository, collectionRepository } from './content-repository';
+import { toTextElement } from '../text-convert';
 import { LEGAL_PAGES } from './legal-content';
 import { albumService, categoryService } from './content-service';
 import { pageRepository } from './repository';
@@ -59,7 +60,7 @@ function toDocument(prefix: string, elements: Omit<TPageElement, 'id' | 'setting
 					{
 						id: `${prefix}-column`,
 						width: { desktop: 12, tablet: 12, mobile: 12 },
-						elements: elements.map((element, index) => ({ ...element, id: `${prefix}-element-${index}`, settings: { align: 'left' } }) as TPageElement),
+						elements: elements.map((element, index) => toTextElement({ ...element, id: `${prefix}-element-${index}`, settings: { align: 'left' } } as TPageElement)),
 					},
 				],
 			},

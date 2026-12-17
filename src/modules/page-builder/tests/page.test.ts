@@ -32,8 +32,9 @@ const create = (title: string, extra: object = {}) => ok('POST', '/pages', { tit
 const save = (page: { id: string; revision: number }, ...sections: unknown[]) =>
 	ok('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections } });
 const publicHome = async (locale = 'id') => (await call('GET', `/pages/public/home?locale=${locale}`)).data;
+// A heading is saved as Text, so its words are what is left of the markup
 const headingText = (page: { document: TPageDocument }) =>
-	(page.document.sections[0].columns[0].elements[0].content as { text: string }).text;
+	(page.document.sections[0].columns[0].elements[0].content as { html: string }).html.replace(/<[^>]*>/g, '');
 
 test('there is no home page until one is published', async () => {
 	assert.equal(await publicHome(), null);

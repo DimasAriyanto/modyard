@@ -1,6 +1,7 @@
 import type { TModuleSeed } from '@/types/module';
 import { CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
 import type { TElementType, TPageBlock, TPageElement, TPageSection } from '../contracts';
+import { toTextElement } from '../text-convert';
 import { categoryRepository } from './content-repository';
 import { albumService, categoryService, downloadService } from './content-service';
 import { seedDemoForms } from './demo-forms';
@@ -15,7 +16,8 @@ let ids = 0;
 const nextId = () => `demo-${++ids}`;
 
 const element = <T extends TElementType>(type: T, content: Extract<TPageElement, { type: T }>['content'], align: 'left' | 'center' = 'left') =>
-	({ id: nextId(), type, settings: { align }, content }) as TPageElement;
+	// Headings and paragraphs are written the old way here, and become Text
+	toTextElement({ id: nextId(), type, settings: { align }, content } as TPageElement);
 
 function section(settings: Partial<TPageSection['settings']>, ...columns: TPageElement[][]): TPageSection {
 	const desktop = 12 / columns.length;
