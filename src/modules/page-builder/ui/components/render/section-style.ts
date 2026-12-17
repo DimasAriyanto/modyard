@@ -15,6 +15,16 @@ const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end' };
 const BORDER_TOP = { none: '', thin: 'border-t border-border', thick: 'border-t-2 border-border' };
 const BORDER_BOTTOM = { none: '', thin: 'border-b border-border', thick: 'border-b-2 border-border' };
 
+const GRID_ROWS = { sm: 'auto-rows-[minmax(8rem,auto)]', md: 'auto-rows-[minmax(12rem,auto)]', lg: 'auto-rows-[minmax(16rem,auto)]' };
+const GRID_GAPS = { none: 'gap-0', sm: 'gap-2', md: 'gap-6', lg: 'gap-10' };
+
+/** The row the columns sit in. A grid also fixes how tall a row is, and fills gaps with later columns so tiles pack close */
+export function rowClasses(settings: TSettings) {
+	if (settings.layout !== 'grid') return 'grid w-full grid-cols-12 gap-6';
+
+	return cn('grid w-full grid-flow-dense grid-cols-12', GRID_ROWS[settings.rowHeight ?? 'md'], GRID_GAPS[settings.gap ?? 'md']);
+}
+
 /** `editing` keeps a hidden section visible, dimmed */
 export function sectionClasses(settings: TSettings, editing: boolean) {
 	const { background, padding, minHeight = 'auto', align = 'top', borderTop = 'none', borderBottom = 'none', image, overlay, hideOn = [] } = settings;

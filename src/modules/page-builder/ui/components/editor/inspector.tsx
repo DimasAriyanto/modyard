@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Plus, Tr
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/libs/utils';
-import { type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
+import { maxColumns, type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
 import {
 	addColumn,
 	dropNode,
@@ -129,7 +129,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 					</TabsList>
 					<TabsContent value="content" className="mt-0 grid gap-4">
 						{!block && (
-							<Button variant="outline" size="sm" disabled={node.section.columns.length >= 6} onClick={() => onChange(addColumn(document, node.section.id))}>
+							<Button variant="outline" size="sm" disabled={node.section.columns.length >= maxColumns(node.section)} onClick={() => onChange(addColumn(document, node.section.id))}>
 								<Plus className="mr-1 size-4" />
 								Add column
 							</Button>
@@ -165,7 +165,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						<ColumnStyle column={node.column} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
 					</TabsContent>
 					<TabsContent value="layout" className="mt-0">
-						<ColumnLayout column={node.column} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
+						<ColumnLayout column={node.column} grid={node.section.settings.layout === 'grid'} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
 					</TabsContent>
 				</Tabs>
 			)}

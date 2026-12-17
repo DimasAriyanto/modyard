@@ -383,6 +383,38 @@ test('a picture keeps each of its shapes, and an unknown shape is refused', asyn
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(picture('heart'))] } }, 400, /Validation failed/);
 });
 
+test('a grid section keeps its rows and takes more than 6 columns, and a plain one does not', async () => {
+	const tiles = (count: number, rows = 1) => {
+		const grid = createSection(Array<number>(count).fill(1));
+		grid.columns = grid.columns.map((column) => ({ ...column, settings: { rows } }));
+		return grid;
+	};
+	const mosaic = { ...tiles(8, 2), settings: { background: 'none', padding: 'md', width: 'contained', layout: 'grid', rowHeight: 'lg', gap: 'sm' } } as ReturnType<typeof createSection>;
+	const page = await save(await create('Mosaik'), mosaic);
+
+	assert.deepEqual(page.document.sections[0].settings, mosaic.settings);
+	assert.equal(page.document.sections[0].columns.length, 8);
+	assert.deepEqual(page.document.sections[0].columns[0].settings, { rows: 2 });
+
+	// Without the grid, the 7th column is refused; with it, the 12th is the last
+	const plain = { ...tiles(7), settings: { ...mosaic.settings, layout: 'columns' } };
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [plain] } }, 400, /Validation failed/);
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...tiles(13), settings: mosaic.settings }] } }, 400, /Validation failed/);
+
+	for (const bad of [{ layout: 'masonry' }, { rowHeight: 'huge' }, { gap: 'wide' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...mosaic, settings: { ...mosaic.settings, ...bad } }] } }, 400, /Validation failed/);
+	}
+	for (const rows of [0, 7, 1.5]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...mosaic, columns: [{ ...mosaic.columns[0], settings: { rows } }] }] } }, 400, /Validation failed/);
+	}
+
+	// The editor stops adding at the same limits
+	let document = { sections: [createSection(6)] };
+	assert.equal(addColumn(document, document.sections[0].id).sections[0].columns.length, 6);
+	document = { sections: [{ ...createSection(6), settings: { ...mosaic.settings } }] } as typeof document;
+	assert.equal(addColumn(document, document.sections[0].id).sections[0].columns.length, 7);
+});
+
 test('a section keeps its picture, size and edges, and refuses unsafe or unknown values', async () => {
 	const extra = { image: '/uploads/hero.jpg', overlay: 'bright', focus: 'bottom', minHeight: 'lg', align: 'center', borderTop: 'thin', borderBottom: 'thick', animation: 'fade', hideOn: ['mobile'] };
 	const banded = section(element('paragraph', { text: 'On a picture' }));

@@ -1,12 +1,13 @@
 /** Pure edits on a page document. Every function returns a new document */
-import type {
-	TBlockType,
-	TElementType,
-	TPageBlock,
-	TPageColumn,
-	TPageDocument,
-	TPageElement,
-	TPageSection,
+import {
+	maxColumns,
+	type TBlockType,
+	type TElementType,
+	type TPageBlock,
+	type TPageColumn,
+	type TPageDocument,
+	type TPageElement,
+	type TPageSection,
 } from '@/modules/page-builder/contracts';
 
 // crypto.randomUUID only exists on https and localhost
@@ -239,7 +240,7 @@ export const updateSection = (document: TPageDocument, id: string, edit: (sectio
 
 export const addColumn = (document: TPageDocument, sectionId: string) =>
 	updateSection(document, sectionId, (section) =>
-		section.columns.length >= 6 ? section : { ...section, columns: [...section.columns, createColumn(6)] },
+		section.columns.length >= maxColumns(section) ? section : { ...section, columns: [...section.columns, createColumn(6)] },
 	);
 
 export const updateColumn = (document: TPageDocument, id: string, edit: (column: TPageColumn) => TPageColumn): TPageDocument => ({
@@ -341,7 +342,7 @@ export function resolveDrop(document: TPageDocument, source: TDragSource, drop: 
 	if (target.kind === 'section' || !('id' in source)) return null;
 	const moving = findNode(document, source.id);
 	if (moving?.kind !== 'column' || target.section.block) return null;
-	if (moving.section.id !== target.section.id && (moving.count === 1 || target.section.columns.length >= 6)) return null;
+	if (moving.section.id !== target.section.id && (moving.count === 1 || target.section.columns.length >= maxColumns(target.section))) return null;
 
 	return { kind, sectionId: target.section.id, index: target.section.columns.indexOf(target.column) + offset };
 }

@@ -122,6 +122,8 @@ export const IMAGE_OVERLAYS = ['none', 'light', 'medium', 'strong', 'bright'] as
 export type TImageFocus = (typeof IMAGE_FOCUS)[number];
 export type TImageOverlay = (typeof IMAGE_OVERLAYS)[number];
 
+/** Rows a column takes in a Grid section */
+export const COLUMN_ROWS = [1, 2, 3, 4, 5, 6] as const;
 export const COLUMN_HEIGHTS = ['auto', 'sm', 'md', 'lg'] as const;
 export const COLUMN_BACKGROUNDS = ['none', 'muted', 'card', 'primary', 'dark'] as const;
 export const COLUMN_BORDERS = ['none', 'thin', 'thick'] as const;
@@ -143,6 +145,8 @@ export const columnSettingsSchema = z.object({
 	focus: z.enum(IMAGE_FOCUS).optional(),
 	overlay: z.enum(IMAGE_OVERLAYS).optional(),
 	minHeight: z.enum(COLUMN_HEIGHTS).optional(),
+	/** Height in rows; only a Grid section reads it */
+	rows: z.number().int().min(1).max(6).optional(),
 	animation: z.enum(ANIMATIONS).optional(),
 	hideOn: z.array(z.enum(DEVICES)).max(3).optional(),
 });
@@ -239,6 +243,15 @@ export const SECTION_OVERLAYS = IMAGE_OVERLAYS;
 export const SECTION_HEIGHTS = ['auto', 'md', 'lg', 'screen'] as const;
 export const SECTION_BORDERS = ['none', 'thin', 'thick'] as const;
 export const SECTION_ALIGNS = ['top', 'center', 'bottom'] as const;
+/** Columns share a 12 column row; a grid also gives them a height in rows, so they can make a mosaic */
+export const SECTION_LAYOUTS = ['columns', 'grid'] as const;
+export const GRID_ROW_HEIGHTS = ['sm', 'md', 'lg'] as const;
+export const GRID_GAPS = ['none', 'sm', 'md', 'lg'] as const;
+export const MAX_COLUMNS = 6;
+export const MAX_GRID_COLUMNS = 12;
+
+/** How many columns a section may hold: more in a grid */
+export const maxColumns = (section: { settings: { layout?: (typeof SECTION_LAYOUTS)[number] } }) => (section.settings.layout === 'grid' ? MAX_GRID_COLUMNS : MAX_COLUMNS);
 
 export const pageSectionSchema = z
 	.object({
@@ -257,13 +270,20 @@ export const pageSectionSchema = z
 			borderBottom: z.enum(SECTION_BORDERS).optional(),
 			animation: z.enum(ANIMATIONS).optional(),
 			hideOn: z.array(z.enum(DEVICES)).max(3).optional(),
+			layout: z.enum(SECTION_LAYOUTS).optional(),
+			rowHeight: z.enum(GRID_ROW_HEIGHTS).optional(),
+			gap: z.enum(GRID_GAPS).optional(),
 		}),
 		/** Present on a block section, which then has no columns */
 		block: pageBlockSchema.optional(),
-		columns: z.array(pageColumnSchema).max(6),
+		columns: z.array(pageColumnSchema).max(MAX_GRID_COLUMNS),
 	})
 	.refine((section) => (section.block ? section.columns.length === 0 : section.columns.length > 0), {
 		message: 'A section holds either columns or a block',
+		path: ['columns'],
+	})
+	.refine((section) => section.columns.length <= maxColumns(section), {
+		message: 'Only a grid holds more than 6 columns',
 		path: ['columns'],
 	});
 
