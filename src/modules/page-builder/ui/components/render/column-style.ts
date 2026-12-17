@@ -2,6 +2,7 @@
 import { cn } from '@/libs/utils';
 import type { TColumnSettings } from '@/modules/page-builder/contracts';
 import { HIDE_ON } from './elements';
+import { imageTextClass } from './image-layer';
 
 // Spelled out because Tailwind only sees class names that appear literally in the source.
 // A background always carries the text colour that reads on it
@@ -11,13 +12,16 @@ const RADII = { none: '', md: 'rounded-md', lg: 'rounded-lg', xl: 'rounded-2xl' 
 const SHADOWS = { none: '', sm: 'shadow-sm', md: 'shadow-md', lg: 'shadow-xl' };
 const PADDINGS = { none: '', sm: 'p-3', md: 'p-6', lg: 'p-10' };
 const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end' };
+const HEIGHTS = { auto: '', sm: 'min-h-48', md: 'min-h-80', lg: 'min-h-[30rem]' };
 
 /** `editing` keeps a hidden column visible, dimmed, and plays no animation */
 export function columnClasses(settings: TColumnSettings | undefined, editing: boolean) {
-	const { background = 'none', border = 'none', radius = 'none', shadow = 'none', padding = 'none', align = 'top', hideOn = [] } = settings ?? {};
+	const { background = 'none', border = 'none', radius = 'none', shadow = 'none', padding = 'none', align = 'top', minHeight = 'auto', image, overlay, hideOn = [] } = settings ?? {};
 
 	return cn(
-		BACKGROUNDS[background],
+		// A picture wins over the colour
+		image ? ['relative isolate', imageTextClass(overlay)] : BACKGROUNDS[background],
+		HEIGHTS[minHeight],
 		BORDERS[border],
 		RADII[radius],
 		SHADOWS[shadow],

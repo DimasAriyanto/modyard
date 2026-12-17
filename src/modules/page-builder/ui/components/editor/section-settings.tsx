@@ -1,13 +1,14 @@
 'use client';
 
-import { ANIMATIONS, DEVICES, SECTION_ALIGNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
+import { ANIMATIONS, DEVICES, IMAGE_FOCUS, SECTION_ALIGNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
 import { ChoiceField } from './choice-field';
 import { ImageField, SwitchField } from './fields';
 
 const label = <T extends string>(values: readonly T[], names: Record<T, string>): [string, string][] => values.map((value) => [value, names[value]]);
 
 const BACKGROUNDS = label(SECTION_BACKGROUNDS, { none: 'None', muted: 'Muted', primary: 'Primary', dark: 'Dark' });
-const OVERLAYS = label(SECTION_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong' });
+const OVERLAYS = label(SECTION_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong', bright: 'Bright' });
+const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' });
 const BORDERS = label(SECTION_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
 const PADDINGS = label(SECTION_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const WIDTHS = label(SECTION_WIDTHS, { contained: 'Contained', full: 'Full' });
@@ -27,7 +28,12 @@ export function SectionStyle({ section, onChange }: TProps) {
 		<div className="grid gap-4">
 			<ChoiceField label="Background" value={settings.background} options={BACKGROUNDS} onChange={(v) => set({ background: v as TSettings['background'] })} />
 			<ImageField label="Background image" value={settings.image ?? ''} onChange={(image) => set({ image: image || undefined })} />
-			{settings.image && <ChoiceField label="Dark overlay" value={settings.overlay ?? 'none'} options={OVERLAYS} onChange={(v) => set({ overlay: v as TSettings['overlay'] })} />}
+			{settings.image && (
+				<>
+					<ChoiceField label="Focus" value={settings.focus ?? 'center'} options={FOCUS} onChange={(v) => set({ focus: v as TSettings['focus'] })} />
+					<ChoiceField label="Overlay" value={settings.overlay ?? 'none'} options={OVERLAYS} onChange={(v) => set({ overlay: v as TSettings['overlay'] })} />
+				</>
+			)}
 			<ChoiceField label="Top border" value={settings.borderTop ?? 'none'} options={BORDERS} onChange={(v) => set({ borderTop: v as TSettings['borderTop'] })} />
 			<ChoiceField label="Bottom border" value={settings.borderBottom ?? 'none'} options={BORDERS} onChange={(v) => set({ borderBottom: v as TSettings['borderBottom'] })} />
 			<ChoiceField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_LABELS} onChange={(v) => set({ animation: v as TSettings['animation'] })} />

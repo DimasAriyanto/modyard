@@ -2,6 +2,7 @@
 import { cn } from '@/libs/utils';
 import type { TPageSection } from '@/modules/page-builder/contracts';
 import { HIDE_ON } from './elements';
+import { imageTextClass } from './image-layer';
 
 type TSettings = TPageSection['settings'];
 
@@ -13,12 +14,10 @@ const HEIGHTS = { auto: '', md: 'min-h-[24rem]', lg: 'min-h-[36rem]', screen: 'm
 const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end' };
 const BORDER_TOP = { none: '', thin: 'border-t border-border', thick: 'border-t-2 border-border' };
 const BORDER_BOTTOM = { none: '', thin: 'border-b border-border', thick: 'border-b-2 border-border' };
-/** Darkens a picture so the text on it can be read */
-export const OVERLAYS = { none: '', light: 'bg-black/25', medium: 'bg-black/50', strong: 'bg-black/70' };
 
 /** `editing` keeps a hidden section visible, dimmed */
 export function sectionClasses(settings: TSettings, editing: boolean) {
-	const { background, padding, minHeight = 'auto', align = 'top', borderTop = 'none', borderBottom = 'none', image, hideOn = [] } = settings;
+	const { background, padding, minHeight = 'auto', align = 'top', borderTop = 'none', borderBottom = 'none', image, overlay, hideOn = [] } = settings;
 
 	return cn(
 		BACKGROUNDS[background],
@@ -29,8 +28,8 @@ export function sectionClasses(settings: TSettings, editing: boolean) {
 		minHeight !== 'auto' && ALIGNS[align],
 		BORDER_TOP[borderTop],
 		BORDER_BOTTOM[borderBottom],
-		// A picture comes with light text, whatever the colour behind it
-		image && 'relative isolate text-white',
+		// A picture comes with the text colour that reads on its wash, whatever the colour behind it
+		image && ['relative isolate', imageTextClass(overlay)],
 		editing ? hideOn.length > 0 && 'opacity-40' : hideOn.map((device) => HIDE_ON[device]),
 	);
 }

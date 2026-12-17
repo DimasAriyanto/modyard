@@ -116,6 +116,13 @@ export const pageElementSchema = z.discriminatedUnion('type', [
 export type TPageElement = z.infer<typeof pageElementSchema>;
 export type TElementType = TPageElement['type'];
 
+/** The picture behind a section or a column: which part stays in view, and the wash over it */
+export const IMAGE_FOCUS = ['center', 'top', 'bottom', 'left', 'right'] as const;
+export const IMAGE_OVERLAYS = ['none', 'light', 'medium', 'strong', 'bright'] as const;
+export type TImageFocus = (typeof IMAGE_FOCUS)[number];
+export type TImageOverlay = (typeof IMAGE_OVERLAYS)[number];
+
+export const COLUMN_HEIGHTS = ['auto', 'sm', 'md', 'lg'] as const;
 export const COLUMN_BACKGROUNDS = ['none', 'muted', 'card', 'primary', 'dark'] as const;
 export const COLUMN_BORDERS = ['none', 'thin', 'thick'] as const;
 export const COLUMN_RADII = ['none', 'md', 'lg', 'xl'] as const;
@@ -132,6 +139,10 @@ export const columnSettingsSchema = z.object({
 	shadow: z.enum(COLUMN_SHADOWS).optional(),
 	padding: z.enum(COLUMN_PADDINGS).optional(),
 	align: z.enum(COLUMN_ALIGNS).optional(),
+	image: sourceUrl.optional(),
+	focus: z.enum(IMAGE_FOCUS).optional(),
+	overlay: z.enum(IMAGE_OVERLAYS).optional(),
+	minHeight: z.enum(COLUMN_HEIGHTS).optional(),
 	animation: z.enum(ANIMATIONS).optional(),
 	hideOn: z.array(z.enum(DEVICES)).max(3).optional(),
 });
@@ -224,7 +235,7 @@ export type TBlockType = TPageBlock['type'];
 export const SECTION_BACKGROUNDS = ['none', 'muted', 'primary', 'dark'] as const;
 export const SECTION_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
 export const SECTION_WIDTHS = ['contained', 'full'] as const;
-export const SECTION_OVERLAYS = ['none', 'light', 'medium', 'strong'] as const;
+export const SECTION_OVERLAYS = IMAGE_OVERLAYS;
 export const SECTION_HEIGHTS = ['auto', 'md', 'lg', 'screen'] as const;
 export const SECTION_BORDERS = ['none', 'thin', 'thick'] as const;
 export const SECTION_ALIGNS = ['top', 'center', 'bottom'] as const;
@@ -239,6 +250,7 @@ export const pageSectionSchema = z
 			// Everything below is optional, so sections saved before it existed stay valid and look the same
 			image: sourceUrl.optional(),
 			overlay: z.enum(SECTION_OVERLAYS).optional(),
+			focus: z.enum(IMAGE_FOCUS).optional(),
 			minHeight: z.enum(SECTION_HEIGHTS).optional(),
 			align: z.enum(SECTION_ALIGNS).optional(),
 			borderTop: z.enum(SECTION_BORDERS).optional(),

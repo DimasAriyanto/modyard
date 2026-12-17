@@ -348,7 +348,7 @@ test('an element keeps its appearance settings, and an old page without them sta
 });
 
 test('a column keeps the settings of its box, and a column without them stays valid', async () => {
-	const settings = { background: 'card', border: 'thin', radius: 'lg', shadow: 'md', padding: 'md', align: 'center', animation: 'up', hideOn: ['tablet'] };
+	const settings = { background: 'card', border: 'thin', radius: 'lg', shadow: 'md', padding: 'md', align: 'center', animation: 'up', hideOn: ['tablet'], image: '/uploads/card.jpg', focus: 'top', overlay: 'bright', minHeight: 'md' };
 	const boxed = section(element('paragraph', { text: 'In a box' }));
 	boxed.columns[0] = { ...boxed.columns[0], settings } as (typeof boxed.columns)[0];
 	const page = await save(await create('Gaya kolom'), boxed, heading('Plain'));
@@ -356,7 +356,7 @@ test('a column keeps the settings of its box, and a column without them stays va
 	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
 	assert.equal(page.document.sections[1].columns[0].settings, undefined);
 
-	for (const bad of [{ ...settings, background: '#fff' }, { ...settings, animation: 'spin' }, { ...settings, hideOn: ['tv'] }, { ...settings, padding: 'xxl' }]) {
+	for (const bad of [{ ...settings, background: '#fff' }, { ...settings, animation: 'spin' }, { ...settings, hideOn: ['tv'] }, { ...settings, padding: 'xxl' }, { ...settings, image: 'javascript:alert(1)' }, { ...settings, focus: 'middle' }, { ...settings, overlay: 'black' }, { ...settings, minHeight: 'huge' }]) {
 		const broken = section(element('paragraph', { text: 'x' }));
 		broken.columns[0] = { ...broken.columns[0], settings: bad } as (typeof broken.columns)[0];
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);
@@ -364,7 +364,7 @@ test('a column keeps the settings of its box, and a column without them stays va
 });
 
 test('a section keeps its picture, size and edges, and refuses unsafe or unknown values', async () => {
-	const extra = { image: '/uploads/hero.jpg', overlay: 'medium', minHeight: 'lg', align: 'center', borderTop: 'thin', borderBottom: 'thick', animation: 'fade', hideOn: ['mobile'] };
+	const extra = { image: '/uploads/hero.jpg', overlay: 'bright', focus: 'bottom', minHeight: 'lg', align: 'center', borderTop: 'thin', borderBottom: 'thick', animation: 'fade', hideOn: ['mobile'] };
 	const banded = section(element('paragraph', { text: 'On a picture' }));
 	banded.settings = { ...banded.settings, ...extra } as typeof banded.settings;
 	const page = await save(await create('Gaya section'), banded, heading('Plain'));
@@ -372,7 +372,7 @@ test('a section keeps its picture, size and edges, and refuses unsafe or unknown
 	assert.deepEqual(page.document.sections[0].settings, { ...banded.settings });
 	assert.equal(page.document.sections[1].settings.image, undefined);
 
-	for (const bad of [{ image: 'javascript:alert(1)' }, { image: '//evil.test/a.jpg' }, { overlay: 'black' }, { minHeight: 'huge' }, { animation: 'spin' }, { hideOn: ['tv'] }]) {
+	for (const bad of [{ image: 'javascript:alert(1)' }, { image: '//evil.test/a.jpg' }, { overlay: 'black' }, { focus: 'middle' }, { minHeight: 'huge' }, { animation: 'spin' }, { hideOn: ['tv'] }]) {
 		const broken = section(element('paragraph', { text: 'x' }));
 		broken.settings = { ...broken.settings, ...bad } as typeof broken.settings;
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);

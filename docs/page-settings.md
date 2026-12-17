@@ -5,8 +5,8 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
 
 | Level | Owns | Does not own |
 |---|---|---|
-| **Section** | The band across the page: background colour or picture with a dark overlay, minimum height and content position, top and bottom border, space between bands, page width, animation, hide on | What is inside it |
-| **Column** | The box: width per device, background, border, corners, shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
+| **Section** | The band across the page: background colour or picture (with its focus and overlay), minimum height and content position, top and bottom border, space between bands, page width, animation, hide on | What is inside it |
+| **Column** | The box: width per device, background colour or picture (with its focus and overlay), minimum height, border, corners, shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
 | **Element** | One piece of content: alignment, space to its neighbours, content width, hide on, and what is specific to its type | Boxes, animation |
 | **Text** (words inside a text element) | Style, bold, italic, colour, link | Layout |
 
@@ -21,7 +21,8 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
    element leaves a medium space below it unless set otherwise (the last one leaves none), so *None* really is none.
 5. **Animation only on columns and sections.** Stacked animations are noisy.
 6. **A background brings its text colour.** Every background choice is paired with a readable text colour, so text never
-   disappears on it.
+   disappears on it. A picture wins over a background colour, and its overlay decides the text colour: light on the dark
+   washes, dark on *Bright*.
 7. **Presets, not numbers.** Choices are named steps and theme colours, so a page keeps its look when the theme changes.
 8. **Optional and additive.** A new setting is optional and an unset value looks like before, so saved pages stay valid
    and need no migration.
