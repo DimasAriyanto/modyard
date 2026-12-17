@@ -9,6 +9,7 @@ import type { HTMLAttributes } from 'react';
 import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
 import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
+import { ELEMENT_LABELS } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { Picture } from './render/parts';
 import { columnClasses } from './render/column-style';
@@ -131,7 +132,7 @@ function Column({ column, document, data, editor }: TColumnProps) {
 						<div key={element.id} {...editorProps(editor, element.id)} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
 							{/* An iframe or player would swallow the click that selects the element */}
 							<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
-								{body ?? placeholder(`Empty ${element.type}`)}
+								{body ?? placeholder(`Empty ${ELEMENT_LABELS[element.type].toLowerCase()}`)}
 							</div>
 							{editor && element.settings.hideOn?.length ? <p className="mt-1 text-[11px] opacity-70">Hidden on {element.settings.hideOn.join(', ')}</p> : null}
 							{grip(editor)}
