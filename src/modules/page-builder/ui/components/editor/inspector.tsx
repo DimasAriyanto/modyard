@@ -191,7 +191,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 					</TabsContent>
 					{hasStyle(node.element.type) && (
 						<TabsContent value="style" className="mt-0">
-							<ElementStyle element={node.element} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
+							<ElementStyle element={node.element} onChange={(element) => onChange(updateElement(document, element))} />
 						</TabsContent>
 					)}
 					<TabsContent value="layout" className="mt-0">

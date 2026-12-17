@@ -356,11 +356,31 @@ test('a column keeps the settings of its box, and a column without them stays va
 	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
 	assert.equal(page.document.sections[1].columns[0].settings, undefined);
 
-	for (const bad of [{ ...settings, background: '#fff' }, { ...settings, animation: 'spin' }, { ...settings, hideOn: ['tv'] }, { ...settings, padding: 'xxl' }, { ...settings, image: 'javascript:alert(1)' }, { ...settings, focus: 'middle' }, { ...settings, overlay: 'black' }, { ...settings, minHeight: 'huge' }]) {
+	// Every shaped corner is kept as written
+	let latest = page;
+	for (const radius of ['leaf-a', 'leaf-b', 'arch', 'pill']) {
+		const shaped = section(element('paragraph', { text: radius }));
+		shaped.columns[0] = { ...shaped.columns[0], settings: { radius } } as (typeof shaped.columns)[0];
+		latest = await save(latest, shaped);
+		assert.equal(latest.document.sections[0].columns[0].settings?.radius, radius);
+	}
+
+	for (const bad of [{ ...settings, background: '#fff' }, { ...settings, animation: 'spin' }, { ...settings, hideOn: ['tv'] }, { ...settings, padding: 'xxl' }, { ...settings, image: 'javascript:alert(1)' }, { ...settings, focus: 'middle' }, { ...settings, overlay: 'black' }, { ...settings, minHeight: 'huge' }, { ...settings, radius: 'star' }]) {
 		const broken = section(element('paragraph', { text: 'x' }));
 		broken.columns[0] = { ...broken.columns[0], settings: bad } as (typeof broken.columns)[0];
-		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);
+		await fails('PUT', `/pages/${latest.id}/document`, { revision: latest.revision, document: { sections: [broken] } }, 400, /Validation failed/);
 	}
+});
+
+test('a picture keeps each of its shapes, and an unknown shape is refused', async () => {
+	const shapes = ['rounded', 'square', 'leaf-left', 'leaf-right', 'arch', 'pill', 'circle', 'hexagon', 'diamond', 'triangle', 'pentagon', 'star'];
+	const picture = (shape?: string) => element('image', { url: '/uploads/a.jpg', alt: 'A', caption: '', link: '', ...(shape ? { shape } : {}) });
+	const page = await save(await create('Bentuk gambar'), section(...shapes.map(picture), picture()));
+
+	const saved = page.document.sections[0].columns[0].elements.map((item: TPageElement) => (item.content as { shape?: string }).shape);
+	assert.deepEqual(saved, [...shapes, undefined]);
+
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(picture('heart'))] } }, 400, /Validation failed/);
 });
 
 test('a section keeps its picture, size and edges, and refuses unsafe or unknown values', async () => {

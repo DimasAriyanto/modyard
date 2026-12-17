@@ -1,7 +1,7 @@
 'use client';
 
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
-import { IMAGE_SHAPES, type TPageElement } from '@/modules/page-builder/contracts';
+import { type TPageElement } from '@/modules/page-builder/contracts';
 import { useForms } from '@/modules/page-builder/ui/hooks/use-form';
 import { ChoiceField } from './choice-field';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
@@ -63,12 +63,6 @@ export function ElementFields({ element, onChange }: ElementFieldsProps) {
 			return (
 				<>
 					<ImageField value={element.content.url} onChange={(url) => patch(element, { url })} />
-					<ChoiceField
-						label="Shape"
-						value={element.content.shape ?? 'rounded'}
-						options={IMAGE_SHAPES.map((shape) => [shape, shape.charAt(0).toUpperCase() + shape.slice(1)])}
-						onChange={(shape) => patch(element, { shape: shape as (typeof IMAGE_SHAPES)[number] })}
-					/>
 					<TextField label="Description for screen readers" value={element.content.alt} onChange={(alt) => patch(element, { alt })} />
 					<TextField label="Caption" value={element.content.caption} onChange={(caption) => patch(element, { caption })} />
 					<TextField label="Link" value={element.content.link} onChange={(link) => patch(element, { link })} />

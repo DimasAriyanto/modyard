@@ -1,9 +1,10 @@
 'use client';
 
-import { ALIGNMENTS, DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
-import { COLORED_TYPES, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
+import { ALIGNMENTS, DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
+import { COLORED_TYPES, IMAGE_SHAPE_FORMS, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
 import { ChoiceField } from './choice-field';
 import { SwitchField } from './fields';
+import { ShapeField, type TShapeOption } from './shape-field';
 
 const ALIGNMENT_LABELS: [string, string][] = ALIGNMENTS.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)]);
 const SPACE_LABELS: [string, string][] = ELEMENT_SPACES.map((value) => [value, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' }[value]]);
@@ -11,21 +12,44 @@ const WIDTH_LABELS: [string, string][] = ELEMENT_WIDTHS.map((value) => [value, {
 const SIZE_LABELS: [string, string][] = TEXT_SIZES.map((value) => [value, { sm: 'Small', base: 'Normal', lg: 'Large', xl: 'Very large' }[value]]);
 const COLOR_LABELS: [string, string][] = TEXT_COLORS.map((value) => [value, { default: 'Normal', muted: 'Muted', primary: 'Primary', destructive: 'Alert' }[value]]);
 
+const SHAPE_NAMES: Record<(typeof IMAGE_SHAPES)[number], string> = {
+	rounded: 'Rounded',
+	square: 'Square',
+	'leaf-left': 'Leaf left',
+	'leaf-right': 'Leaf right',
+	arch: 'Arch',
+	pill: 'Pill',
+	circle: 'Circle',
+	hexagon: 'Hexagon',
+	diamond: 'Diamond',
+	triangle: 'Triangle',
+	pentagon: 'Pentagon',
+	star: 'Star',
+};
+// The tiles draw the same outline as the page; an arch and a pill take their own proportions
+const SHAPE_TILES: TShapeOption[] = IMAGE_SHAPES.map((shape) => ({
+	value: shape,
+	name: SHAPE_NAMES[shape],
+	preview: shape === 'arch' ? `h-7 w-5 ${IMAGE_SHAPE_FORMS.arch}` : shape === 'pill' ? `h-4 w-7 ${IMAGE_SHAPE_FORMS.pill}` : IMAGE_SHAPE_FORMS[shape],
+}));
+
 const hasSize = (type: TElementType) => SIZED_TYPES.includes(type) || type === 'heading';
 
-/** Whether an element has anything to style; images, forms and the like have not */
-export const hasStyle = (type: TElementType) => hasSize(type) || COLORED_TYPES.includes(type);
+/** Whether an element has anything to style; forms and the like have not */
+export const hasStyle = (type: TElementType) => hasSize(type) || COLORED_TYPES.includes(type) || type === 'image';
 
 type TProps = { element: TPageElement; onChange: (settings: TElementSettings) => void };
+type TStyleProps = { element: TPageElement; onChange: (element: TPageElement) => void };
 
 /** Look of the text. Pages saved before these settings existed keep their look: an unset value is the first choice */
-export function ElementStyle({ element, onChange }: TProps) {
+export function ElementStyle({ element, onChange }: TStyleProps) {
 	const { settings, type } = element;
-	const set = (changes: Partial<TElementSettings>) => onChange({ ...settings, ...changes });
+	const set = (changes: Partial<TElementSettings>) => onChange({ ...element, settings: { ...settings, ...changes } });
 
 	return (
 		<div className="grid gap-4">
 			{hasSize(type) && <ChoiceField label="Text size" value={settings.textSize ?? 'base'} options={SIZE_LABELS} onChange={(v) => set({ textSize: v as TElementSettings['textSize'] })} />}
+			{element.type === 'image' && <ShapeField label="Shape" value={element.content.shape ?? 'rounded'} options={SHAPE_TILES} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof IMAGE_SHAPES)[number] } })} />}
 			{COLORED_TYPES.includes(type) && <ChoiceField label="Color" value={settings.color ?? 'default'} options={COLOR_LABELS} onChange={(v) => set({ color: v as TElementSettings['color'] })} />}
 		</div>
 	);
