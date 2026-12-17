@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { Bold, Italic, Link as LinkIcon, List, ListOrdered, Underline as UnderlineIcon } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Link as LinkIcon, List, ListOrdered, Underline as UnderlineIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { richTextExtensions } from '@/components/ui/rich-text-editor';
@@ -75,6 +75,10 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 		{ label: 'Link', icon: LinkIcon, on: 'link', run: link },
 		{ label: 'Bulleted list', icon: List, on: 'bulletList', run: () => editor.chain().focus().toggleBulletList().run() },
 		{ label: 'Numbered list', icon: ListOrdered, on: 'orderedList', run: () => editor.chain().focus().toggleOrderedList().run() },
+		// Per paragraph, unlike the alignment in the bar of the element, which moves everything in it
+		{ label: 'Align this paragraph left', icon: AlignLeft, on: { textAlign: 'left' }, run: () => editor.chain().focus().setTextAlign('left').run() },
+		{ label: 'Align this paragraph center', icon: AlignCenter, on: { textAlign: 'center' }, run: () => editor.chain().focus().setTextAlign('center').run() },
+		{ label: 'Align this paragraph right', icon: AlignRight, on: { textAlign: 'right' }, run: () => editor.chain().focus().setTextAlign('right').run() },
 	];
 
 	return (

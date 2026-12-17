@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { HardBreak } from '@tiptap/extension-hard-break'
@@ -102,6 +103,11 @@ export function RichTextEditor({ content, onChange, placeholder, className }: Ri
       onChange(editor.getHTML())
     }
   })
+
+  // The text can also change from outside, such as when it is typed on the page, so what is shown follows it
+  useEffect(() => {
+    if (editor && !editor.isFocused && content !== editor.getHTML()) editor.commands.setContent(content, { emitUpdate: false })
+  }, [editor, content])
 
   if (!editor) {
     return null
