@@ -8,11 +8,11 @@
 import type { HTMLAttributes } from 'react';
 import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
-import type { TBlockData, TPageColumn, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
+import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import { BlockView } from './render/blocks';
 import { Picture } from './render/parts';
 import { columnClasses } from './render/column-style';
-import { elementBody, elementClasses } from './render/elements';
+import { elementBody, elementClasses, type TInlineEdit } from './render/elements';
 import { RevealOnScroll } from './render/reveal';
 import { OVERLAYS, sectionClasses } from './render/section-style';
 
@@ -26,6 +26,8 @@ export type TRendererEditor = {
 	drop?: { id: string; after: boolean } | null;
 	/** Dashed borders around every section, column and element */
 	guides?: boolean;
+	/** Called with the new text of an element typed over on the canvas */
+	onText?: (id: string, text: string) => void;
 	/** Shortcuts floating over the selected node */
 	toolbar?: (id: string) => React.ReactNode;
 };
@@ -89,6 +91,15 @@ function selectedBar(editor: TRendererEditor | undefined, id: string, position =
 	return <div className={cn('absolute z-30', position)}>{editor.toolbar(id)}</div>;
 }
 
+const INLINE_TYPES = ['heading', 'paragraph', 'quote', 'badge'];
+
+/** Whether the text of this element is typed in place on the canvas */
+function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement): TInlineEdit | undefined {
+	if (!editor?.onText || !INLINE_TYPES.includes(element.type)) return undefined;
+
+	return { active: editor.selectedId === element.id, onText: (text) => editor.onText?.(element.id, text) };
+}
+
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
 
 type TColumnProps = { column: TPageColumn; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
@@ -111,7 +122,7 @@ function Column({ column, document, data, editor }: TColumnProps) {
 			{/* Its own box, so "the last element" is the last one and not the handle or bar that follow it */}
 			<div className="flex min-w-0 flex-col">
 				{column.elements.map((element) => {
-					const body = elementBody(element, document, data?.[element.id], !!editor);
+					const body = elementBody(element, document, data?.[element.id], !!editor, inlineEdit(editor, element));
 					if (!body && !editor) return null;
 
 					return (

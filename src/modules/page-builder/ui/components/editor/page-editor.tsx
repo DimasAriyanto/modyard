@@ -20,7 +20,7 @@ import { useWorkspace } from '@/contexts/admin-layout-context';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toastMutationError } from '@/libs/toast';
 import { pageDocumentSchema, type TPage, type TEntryType, type TPageDocument } from '@/modules/page-builder/contracts';
-import { dropNode, findNode, removeNode, type TDragSource } from '@/modules/page-builder/ui/document';
+import { dropNode, findNode, removeNode, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
 import { createHistory, record, redo, replacePresent, undo } from '@/modules/page-builder/ui/history';
 import { useBlockData, usePage, usePublishPage, useSavePageDocument } from '@/modules/page-builder/ui/hooks/use-page';
 import { PageFormModal } from '@/modules/page-builder/ui/components/page-form-modal';
@@ -267,6 +267,10 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					editor={{
 						selectedId,
 						onSelect: select,
+						onText: (id, text) => {
+							const node = findNode(document, id);
+							if (node?.kind === 'element' && 'text' in node.element.content) change(updateElement(document, { ...node.element, content: { ...node.element.content, text } } as typeof node.element), id);
+						},
 						dragProps: drag.nodeProps,
 						drop: drag.indicator,
 						guides: settings.showGuides,
