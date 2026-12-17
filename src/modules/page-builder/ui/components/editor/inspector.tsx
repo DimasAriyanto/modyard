@@ -3,7 +3,9 @@
 import { createElement } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ALIGNMENTS, SECTION_BACKGROUNDS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/libs/utils';
+import { SECTION_BACKGROUNDS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
 import {
 	addColumn,
 	dropNode,
@@ -20,7 +22,7 @@ import {
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { BlockFields } from './block-fields';
 import { ChoiceField } from './choice-field';
-import { ElementAppearance } from './element-appearance';
+import { ElementLayout, ElementStyle, hasStyle } from './element-appearance';
 import { ElementFields } from './element-fields';
 import { QuickLayoutGrid, ToolGrid, type TPaletteDrag } from './tool-grid';
 import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, SECTION_ICON } from './tools';
@@ -148,16 +150,33 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 			)}
 
 			{node.kind === 'element' && (
-				<>
-					<ChoiceField
-						label="Alignment"
-						value={node.element.settings.align}
-						options={titled(ALIGNMENTS)}
-						onChange={(align) => onChange(updateElement(document, { ...node.element, settings: { ...node.element.settings, align: align as (typeof ALIGNMENTS)[number] } }))}
-					/>
-					<ElementAppearance element={node.element} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
-					<ElementFields element={node.element} onChange={(element) => onChange(updateElement(document, element), element.id)} />
-				</>
+				// Keyed by the element, so each one opens on its content
+				<Tabs key={node.element.id} defaultValue="content" className="gap-4">
+					<TabsList className={cn('grid w-full', hasStyle(node.element.type) ? 'grid-cols-3' : 'grid-cols-2')}>
+						<TabsTrigger value="content" className="text-xs">
+							Content
+						</TabsTrigger>
+						{hasStyle(node.element.type) && (
+							<TabsTrigger value="style" className="text-xs">
+								Style
+							</TabsTrigger>
+						)}
+						<TabsTrigger value="layout" className="text-xs">
+							Layout
+						</TabsTrigger>
+					</TabsList>
+					<TabsContent value="content" className="mt-0 grid gap-5">
+						<ElementFields element={node.element} onChange={(element) => onChange(updateElement(document, element), element.id)} />
+					</TabsContent>
+					{hasStyle(node.element.type) && (
+						<TabsContent value="style" className="mt-0">
+							<ElementStyle element={node.element} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
+						</TabsContent>
+					)}
+					<TabsContent value="layout" className="mt-0">
+						<ElementLayout element={node.element} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
+					</TabsContent>
+				</Tabs>
 			)}
 
 			<div className="border-border grid gap-2 border-t pt-4">
