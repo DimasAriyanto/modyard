@@ -41,7 +41,7 @@ export function ElementLayout({ element, onChange, hiddenByColumn = [] }: TProps
 		<div className="grid gap-4">
 			<ChoiceField label="Alignment" value={settings.align} options={ALIGNMENT_LABELS} onChange={(v) => set({ align: v as TElementSettings['align'] })} />
 			<ChoiceField label="Space above" value={settings.spaceBefore ?? 'none'} options={SPACE_LABELS} onChange={(v) => set({ spaceBefore: v as TElementSettings['spaceBefore'] })} />
-			<ChoiceField label="Space below" value={settings.spaceAfter ?? 'none'} options={SPACE_LABELS} onChange={(v) => set({ spaceAfter: v as TElementSettings['spaceAfter'] })} />
+			<ChoiceField label="Space below" value={settings.spaceAfter ?? 'md'} options={SPACE_LABELS} onChange={(v) => set({ spaceAfter: v as TElementSettings['spaceAfter'] })} />
 			<ChoiceField label="Content width" value={settings.width ?? 'auto'} options={WIDTH_LABELS} onChange={(v) => set({ width: v as TElementSettings['width'] })} />
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>

@@ -100,7 +100,7 @@ function Column({ column, document, data, editor }: TColumnProps) {
 			// Animated only on the real page, where RevealOnScroll runs
 			data-animate={!editor && column.settings?.animation && column.settings.animation !== 'none' ? column.settings.animation : undefined}
 			className={cn(
-				'flex min-w-0 flex-col gap-4',
+				'flex min-w-0 flex-col',
 				columnClasses(column.settings, !!editor),
 				SPAN_MOBILE[column.width.mobile],
 				SPAN_TABLET[column.width.tablet],
@@ -108,22 +108,25 @@ function Column({ column, document, data, editor }: TColumnProps) {
 				outline(editor, column.id, 'horizontal'),
 			)}
 		>
-			{column.elements.map((element) => {
-				const body = elementBody(element, document, data?.[element.id], !!editor);
-				if (!body && !editor) return null;
+			{/* Its own box, so "the last element" is the last one and not the handle or bar that follow it */}
+			<div className="flex min-w-0 flex-col">
+				{column.elements.map((element) => {
+					const body = elementBody(element, document, data?.[element.id], !!editor);
+					if (!body && !editor) return null;
 
-				return (
-					<div key={element.id} {...editorProps(editor, element.id)} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
-						{/* An iframe or player would swallow the click that selects the element */}
-						<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
-							{body ?? placeholder(`Empty ${element.type}`)}
+					return (
+						<div key={element.id} {...editorProps(editor, element.id)} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
+							{/* An iframe or player would swallow the click that selects the element */}
+							<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
+								{body ?? placeholder(`Empty ${element.type}`)}
+							</div>
+							{editor && element.settings.hideOn?.length ? <p className="mt-1 text-[11px] opacity-70">Hidden on {element.settings.hideOn.join(', ')}</p> : null}
+							{grip(editor)}
+							{selectedBar(editor, element.id)}
 						</div>
-						{editor && element.settings.hideOn?.length ? <p className="mt-1 text-[11px] opacity-70">Hidden on {element.settings.hideOn.join(', ')}</p> : null}
-						{grip(editor)}
-						{selectedBar(editor, element.id)}
-					</div>
-				);
-			})}
+					);
+				})}
+			</div>
 			{editor && column.elements.length === 0 && placeholder('Empty column')}
 			{grip(editor)}
 			{selectedBar(editor, column.id)}

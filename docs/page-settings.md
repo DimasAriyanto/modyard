@@ -16,8 +16,9 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
 2. **The inner level wins**, except *hide on*: a hidden parent hides everything in it, and the panel of a child says so.
 3. **Different things get different names.** Three kinds of width: *Page width* (section), *Column width* (the share of the
    12-column row), *Content width* (the element inside its column).
-4. **Space has three owners**: the section owns the space between bands, the column owns the space inside its box, the
-   element owns the space to its neighbours.
+4. **Space has three owners**: the section owns the space above and below its band, the column owns the space inside its
+   box (padding), the element owns the space to its neighbours. The column adds no gap of its own between elements: an
+   element leaves a medium space below it unless set otherwise (the last one leaves none), so *None* really is none.
 5. **Animation only on columns and sections.** Stacked animations are noisy.
 6. **A background brings its text colour.** Every background choice is paired with a readable text colour, so text never
    disappears on it.
