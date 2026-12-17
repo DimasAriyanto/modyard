@@ -8,7 +8,17 @@ import { imageTextClass } from './image-layer';
 // A background always carries the text colour that reads on it
 const BACKGROUNDS = { none: '', muted: 'bg-muted text-foreground', card: 'bg-card text-card-foreground', primary: 'bg-primary text-primary-foreground', dark: 'bg-foreground text-background' };
 const BORDERS = { none: '', thin: 'border border-border', thick: 'border-2 border-border' };
-const RADII = { none: '', md: 'rounded-md', lg: 'rounded-lg', xl: 'rounded-2xl' };
+// The leaves round two opposite corners a lot and the other two a little; an arch rounds the top; a pill rounds all
+const RADII = {
+	none: '',
+	md: 'rounded-md',
+	lg: 'rounded-lg',
+	xl: 'rounded-2xl',
+	'leaf-a': 'rounded-md rounded-tl-[3rem] rounded-br-[3rem]',
+	'leaf-b': 'rounded-md rounded-tr-[3rem] rounded-bl-[3rem]',
+	arch: 'rounded-md rounded-t-[6rem]',
+	pill: 'rounded-[3rem]',
+};
 const SHADOWS = { none: '', sm: 'shadow-sm', md: 'shadow-md', lg: 'shadow-xl' };
 const PADDINGS = { none: '', sm: 'p-3', md: 'p-6', lg: 'p-10' };
 const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end' };

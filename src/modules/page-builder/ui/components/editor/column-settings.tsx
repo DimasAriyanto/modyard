@@ -1,14 +1,25 @@
 'use client';
 
-import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_RADII, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
+import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
 import { ChoiceField } from './choice-field';
 import { ImageField, SwitchField } from './fields';
+import { ShapeField, type TShapeOption } from './shape-field';
 
 const label = <T extends string>(values: readonly T[], names: Record<T, string>): [string, string][] => values.map((value) => [value, names[value]]);
 
 const BACKGROUNDS = label(COLUMN_BACKGROUNDS, { none: 'None', muted: 'Muted', card: 'Card', primary: 'Primary', dark: 'Dark' });
 const BORDERS = label(COLUMN_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
-const RADII = label(COLUMN_RADII, { none: 'None', md: 'Medium', lg: 'Large', xl: 'Extra large' });
+// The tiles are small, so the corners are scaled down to read the same way as on the page
+const RADII: TShapeOption[] = [
+	{ value: 'none', name: 'None', preview: 'rounded-none' },
+	{ value: 'md', name: 'Medium', preview: 'rounded-sm' },
+	{ value: 'lg', name: 'Large', preview: 'rounded-md' },
+	{ value: 'xl', name: 'Extra large', preview: 'rounded-lg' },
+	{ value: 'leaf-a', name: 'Leaf A', preview: 'rounded-sm rounded-tl-xl rounded-br-xl' },
+	{ value: 'leaf-b', name: 'Leaf B', preview: 'rounded-sm rounded-tr-xl rounded-bl-xl' },
+	{ value: 'arch', name: 'Arch', preview: 'rounded-sm rounded-t-full' },
+	{ value: 'pill', name: 'Pill', preview: 'rounded-full' },
+];
 const SHADOWS = label(COLUMN_SHADOWS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const PADDINGS = label(COLUMN_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' });
@@ -36,7 +47,7 @@ export function ColumnStyle({ column, onChange }: TProps) {
 				</>
 			)}
 			<ChoiceField label="Border" value={settings.border ?? 'none'} options={BORDERS} onChange={(v) => set({ border: v as TColumnSettings['border'] })} />
-			<ChoiceField label="Corners" value={settings.radius ?? 'none'} options={RADII} onChange={(v) => set({ radius: v as TColumnSettings['radius'] })} />
+			<ShapeField label="Corners" value={settings.radius ?? 'none'} options={RADII} onChange={(v) => set({ radius: v as TColumnSettings['radius'] })} />
 			<ChoiceField label="Shadow" value={settings.shadow ?? 'none'} options={SHADOWS} onChange={(v) => set({ shadow: v as TColumnSettings['shadow'] })} />
 			<ChoiceField label="Space inside" value={settings.padding ?? 'none'} options={PADDINGS} onChange={(v) => set({ padding: v as TColumnSettings['padding'] })} />
 			<ChoiceField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_LABELS} onChange={(v) => set({ animation: v as TColumnSettings['animation'] })} />

@@ -51,7 +51,7 @@ const nodeId = z.string().min(1).max(64);
 const text = (max: number) => z.string().max(max);
 const items = <T extends z.ZodRawShape>(shape: T, max = 50) => z.array(z.object(shape)).max(max);
 
-export const IMAGE_SHAPES = ['rounded', 'square', 'circle', 'hexagon'] as const;
+export const IMAGE_SHAPES = ['rounded', 'square', 'leaf-left', 'leaf-right', 'arch', 'pill', 'circle', 'hexagon', 'diamond', 'triangle', 'pentagon', 'star'] as const;
 
 export const ALIGNMENTS = ['left', 'center', 'right'] as const;
 
@@ -125,7 +125,7 @@ export type TImageOverlay = (typeof IMAGE_OVERLAYS)[number];
 export const COLUMN_HEIGHTS = ['auto', 'sm', 'md', 'lg'] as const;
 export const COLUMN_BACKGROUNDS = ['none', 'muted', 'card', 'primary', 'dark'] as const;
 export const COLUMN_BORDERS = ['none', 'thin', 'thick'] as const;
-export const COLUMN_RADII = ['none', 'md', 'lg', 'xl'] as const;
+export const COLUMN_RADII = ['none', 'md', 'lg', 'xl', 'leaf-a', 'leaf-b', 'arch', 'pill'] as const;
 export const COLUMN_SHADOWS = ['none', 'sm', 'md', 'lg'] as const;
 export const COLUMN_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
 export const COLUMN_ALIGNS = ['top', 'center', 'bottom'] as const;

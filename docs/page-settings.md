@@ -6,8 +6,8 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
 | Level | Owns | Does not own |
 |---|---|---|
 | **Section** | The band across the page: background colour or picture (with its focus and overlay), minimum height and content position, top and bottom border, space between bands, page width, animation, hide on | What is inside it |
-| **Column** | The box: width per device, background colour or picture (with its focus and overlay), minimum height, border, corners, shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
-| **Element** | One piece of content: alignment, space to its neighbours, content width, hide on, and what is specific to its type | Boxes, animation |
+| **Column** | The box: width per device, background colour or picture (with its focus and overlay), minimum height, border, corners (rounded, leaf, arch or pill), shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
+| **Element** | One piece of content: alignment, space to its neighbours, content width, hide on, and what is specific to its type (for a picture: its shape, drawn with rounded corners or a clip-path, so no border or shadow on it) | Boxes, animation |
 | **Text** (words inside a text element) | Style, bold, italic, colour, link | Layout |
 
 ## Rules

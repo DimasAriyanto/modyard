@@ -36,11 +36,37 @@ function textHeadings(html: string, elementId: string) {
 	return found;
 }
 
+// The outline of each shape: rounded corners, or a clip-path drawn on the picture's own width and height.
+// A clip-path cuts a border and a shadow off, so they are not offered on the picture
+export const IMAGE_SHAPE_FORMS = {
+	rounded: 'rounded-lg',
+	square: '',
+	'leaf-left': 'rounded-md rounded-tl-[30%] rounded-br-[30%]',
+	'leaf-right': 'rounded-md rounded-tr-[30%] rounded-bl-[30%]',
+	arch: 'rounded-b-md rounded-t-full',
+	pill: 'rounded-full',
+	circle: 'rounded-full',
+	hexagon: '[clip-path:polygon(25%_3%,75%_3%,100%_50%,75%_97%,25%_97%,0_50%)]',
+	diamond: '[clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]',
+	triangle: '[clip-path:polygon(50%_0,100%_100%,0_100%)]',
+	pentagon: '[clip-path:polygon(50%_0,100%_38%,82%_100%,18%_100%,0_38%)]',
+	star: '[clip-path:polygon(50%_0,61%_35%,98%_35%,68%_57%,79%_91%,50%_70%,21%_91%,32%_57%,2%_35%,39%_35%)]',
+};
+
+// Each shape also fixes the picture's proportions, so a shape never looks squashed
 const IMAGE_SHAPE_CLASSES = {
-	rounded: 'h-auto rounded-lg',
+	rounded: `h-auto ${IMAGE_SHAPE_FORMS.rounded}`,
 	square: 'h-auto',
-	circle: 'aspect-square rounded-full object-cover',
-	hexagon: 'aspect-square object-cover [clip-path:polygon(25%_3%,75%_3%,100%_50%,75%_97%,25%_97%,0_50%)]',
+	'leaf-left': `aspect-square object-cover ${IMAGE_SHAPE_FORMS['leaf-left']}`,
+	'leaf-right': `aspect-square object-cover ${IMAGE_SHAPE_FORMS['leaf-right']}`,
+	arch: `aspect-4/5 object-cover ${IMAGE_SHAPE_FORMS.arch}`,
+	pill: `aspect-3/2 object-cover ${IMAGE_SHAPE_FORMS.pill}`,
+	circle: `aspect-square object-cover ${IMAGE_SHAPE_FORMS.circle}`,
+	hexagon: `aspect-square object-cover ${IMAGE_SHAPE_FORMS.hexagon}`,
+	diamond: `aspect-square object-cover ${IMAGE_SHAPE_FORMS.diamond}`,
+	triangle: `aspect-square object-cover ${IMAGE_SHAPE_FORMS.triangle}`,
+	pentagon: `aspect-square object-cover ${IMAGE_SHAPE_FORMS.pentagon}`,
+	star: `aspect-square object-cover ${IMAGE_SHAPE_FORMS.star}`,
 };
 
 export const ALIGNS = { left: 'text-left', center: 'text-center', right: 'text-right' };
