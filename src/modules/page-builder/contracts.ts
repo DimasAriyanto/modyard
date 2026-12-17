@@ -55,9 +55,29 @@ export const IMAGE_SHAPES = ['rounded', 'square', 'circle', 'hexagon'] as const;
 
 export const ALIGNMENTS = ['left', 'center', 'right'] as const;
 
+export const ELEMENT_SPACES = ['none', 'sm', 'md', 'lg'] as const;
+export const ELEMENT_WIDTHS = ['auto', 'narrow', 'full'] as const;
+export const TEXT_SIZES = ['sm', 'base', 'lg', 'xl'] as const;
+/** Colours of the theme, so a page keeps its look when the theme changes */
+export const TEXT_COLORS = ['default', 'muted', 'primary', 'destructive'] as const;
+export const DEVICES = ['desktop', 'tablet', 'mobile'] as const;
+
+/** Every setting but `align` is optional, so pages saved before they existed stay valid and look the same */
+export const elementSettingsSchema = z.object({
+	align: z.enum(ALIGNMENTS),
+	spaceBefore: z.enum(ELEMENT_SPACES).optional(),
+	spaceAfter: z.enum(ELEMENT_SPACES).optional(),
+	width: z.enum(ELEMENT_WIDTHS).optional(),
+	textSize: z.enum(TEXT_SIZES).optional(),
+	color: z.enum(TEXT_COLORS).optional(),
+	hideOn: z.array(z.enum(DEVICES)).max(3).optional(),
+});
+
+export type TElementSettings = z.infer<typeof elementSettingsSchema>;
+
 const elementBase = {
 	id: nodeId,
-	settings: z.object({ align: z.enum(ALIGNMENTS) }),
+	settings: elementSettingsSchema,
 };
 
 const element = <TType extends string, TShape extends z.ZodRawShape>(type: TType, content: TShape) =>
