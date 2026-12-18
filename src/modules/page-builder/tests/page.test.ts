@@ -20,9 +20,12 @@ import {
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
 import { pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
-import { createElement as h, Fragment } from 'react';
+import { createElement as h, Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { withoutIcons } from '@/components/inline-icon';
 import { matching } from '@/components/ui/slash-menu-extension';
+import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
+import { elementBody } from '@/modules/page-builder/ui/components/render/elements';
 import { hasInlineIcons, htmlWithIcons } from '@/modules/page-builder/ui/components/render/html-with-icons';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
@@ -430,6 +433,43 @@ test('the "/" menu finds commands by label or keyword, and every word has to mat
 	assert.deepEqual(labels('emoji'), ['Icon']);
 	assert.deepEqual(labels('list bul'), ['Bulleted list']);
 	assert.deepEqual(labels('nothing like this'), []);
+});
+
+test('icons written into a plain text are kept, drawn in the line, and left out of a contents list', async () => {
+	const open = 'Open [[icon:Clock]] daily';
+	const badge = element('badge', { text: open });
+	const button = element('button', { label: '[[icon:ShoppingBag]]Shop', url: '/shop', variant: 'primary', newTab: false });
+	const heading = element('heading', { text: 'Why [[icon:Heart]] us', level: 2 });
+	const page = await save(await create('Ikon di teks polos'), section(badge, button, heading, element('table-of-contents', { title: '' })));
+
+	const saved = page.document.sections[0].columns[0].elements.map((item: TPageElement) => item.content);
+	assert.equal((saved[0] as { text: string }).text, open);
+	assert.equal((saved[1] as { label: string }).label, '[[icon:ShoppingBag]]Shop');
+
+	const html = (item: TPageElement) => renderToStaticMarkup(elementBody(item, { sections: [] }) as ReactElement);
+	assert.match(html(badge as TPageElement), /Open <svg[^>]*lucide-clock[^>]*>.*<\/svg> daily/);
+	assert.match(html(button as TPageElement), /<a[^>]*><svg[^>]*lucide-shopping-bag[^>]*>.*<\/svg>Shop<\/a>/);
+	// A text without marks, and one with a mark that is not an icon name, show as typed
+	assert.equal(renderToStaticMarkup(h(Fragment, null, plain('Plain & simple'))), 'Plain &amp; simple');
+	assert.equal(renderToStaticMarkup(h(Fragment, null, plain('[[icon:not a name]]'))), '[[icon:not a name]]');
+
+	// A legacy heading is saved as a Text, and its icon mark becomes the icon of a Text
+	const converted = page.document.sections[0].columns[0].elements[2] as { type: string; content: { html: string } };
+	assert.equal(converted.type, 'text');
+	assert.equal(converted.content.html, '<h2>Why <span data-icon="Heart"></span> us</h2>');
+
+	// The contents list links to the heading without its icon
+	const toc = renderToStaticMarkup(elementBody(page.document.sections[0].columns[0].elements[3] as TPageElement, page.document) as ReactElement);
+	assert.match(toc, /<a href="#h-[^"]+"[^>]*>Why us<\/a>/);
+	assert.doesNotMatch(toc, /svg/);
+	assert.equal(withoutIcons('Why [[icon:Heart]] us'), 'Why us');
+	assert.equal(withoutIcons('No icons'), 'No icons');
+});
+
+test('the "/" menu of a plain text only offers the icon', () => {
+	assert.deepEqual(matching('', 'icon').map((item) => item.label), ['Icon']);
+	assert.deepEqual(matching('head', 'icon'), []);
+	assert.equal(matching('', 'all').length, 11);
 });
 
 test('a grid section keeps its rows and takes more than 6 columns, and a plain one does not', async () => {

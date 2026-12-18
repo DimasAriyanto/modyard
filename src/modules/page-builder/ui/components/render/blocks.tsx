@@ -7,6 +7,7 @@ import { AlbumPictures, DownloadList, PostCards } from './content';
 import { Gallery } from './gallery';
 import type { TInlineEdit } from './elements';
 import { InlineText } from './inline-text';
+import { plain } from './plain-text';
 import { ButtonLink, Picture } from './parts';
 
 type TBlockOf<T extends TPageBlock['type']> = Extract<TPageBlock, { type: T }>;
@@ -18,7 +19,7 @@ const Heading = ({ children, inline, placeholder = 'Heading' }: { children: stri
 	inline ? (
 		<InlineText as="h2" single value={children} placeholder={placeholder} active={inline.active} onCommit={(text) => inline.onText('heading', text)} className={HEADING} />
 	) : children ? (
-		<h2 className={HEADING}>{children}</h2>
+		<h2 className={HEADING}>{plain(children)}</h2>
 	) : null;
 
 const empty = (editing: boolean, label: string) =>
@@ -58,11 +59,11 @@ function Hero({ block, inline }: { block: TBlockOf<'hero'>; inline?: TInlineEdit
 				</>
 			) : (
 				<>
-					{block.eyebrow && <p className="text-sm font-semibold tracking-wide uppercase opacity-70">{block.eyebrow}</p>}
+					{block.eyebrow && <p className="text-sm font-semibold tracking-wide uppercase opacity-70">{plain(block.eyebrow)}</p>}
 					<h1 className="text-3xl font-bold tracking-tight @2xl:text-5xl">
-						{block.heading} {block.highlight && <span className="underline decoration-4 underline-offset-8">{block.highlight}</span>}
+						{plain(block.heading)} {block.highlight && <span className="underline decoration-4 underline-offset-8">{plain(block.highlight)}</span>}
 					</h1>
-					{block.description && <p className="text-base whitespace-pre-line opacity-90 @2xl:text-lg">{block.description}</p>}
+					{block.description && <p className="text-base whitespace-pre-line opacity-90 @2xl:text-lg">{plain(block.description)}</p>}
 					{(block.primaryLabel || block.secondaryLabel) && (
 						<div className="mt-2 flex flex-wrap justify-center gap-3">
 							{block.primaryLabel && <ButtonLink label={block.primaryLabel} url={block.primaryUrl} />}
@@ -108,7 +109,7 @@ function Separator({ block, inline }: { block: TBlockOf<'separator'>; inline?: T
 					{inline ? (
 						<InlineText as="span" single value={block.label} placeholder="Label" active={inline.active} onCommit={(text) => inline.onText('label', text)} className="text-sm font-medium opacity-70" />
 					) : (
-						<span className="text-sm font-medium opacity-70">{block.label}</span>
+						<span className="text-sm font-medium opacity-70">{plain(block.label)}</span>
 					)}
 					{block.align !== 'right' && line}
 				</>
@@ -132,11 +133,11 @@ function Milestones({ block, inline }: { block: TBlockOf<'milestones'>; inline?:
 					{entries.map((item, index) => (
 						<li key={index} className="relative pb-8 pl-6 last:pb-0">
 							<span className="absolute top-1 -left-[7px] size-3 rounded-full bg-current" />
-							{field(index, 'period', item.period, 'Period', 'text-sm font-semibold opacity-70') ?? <p className="text-sm font-semibold opacity-70">{item.period}</p>}
-							{field(index, 'title', item.title, 'Title', 'text-lg font-semibold') ?? <p className="text-lg font-semibold">{item.title}</p>}
+							{field(index, 'period', item.period, 'Period', 'text-sm font-semibold opacity-70') ?? <p className="text-sm font-semibold opacity-70">{plain(item.period)}</p>}
+							{field(index, 'title', item.title, 'Title', 'text-lg font-semibold') ?? <p className="text-lg font-semibold">{plain(item.title)}</p>}
 							{inline
 								? (item.text || inline.active) && field(index, 'text', item.text, 'Description', 'mt-1 text-sm whitespace-pre-line opacity-80', false)
-								: item.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{item.text}</p>}
+								: item.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{plain(item.text)}</p>}
 						</li>
 					))}
 				</ol>
@@ -144,11 +145,11 @@ function Milestones({ block, inline }: { block: TBlockOf<'milestones'>; inline?:
 				<ol className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
 					{entries.map((item, index) => (
 						<li key={index} className="rounded-lg border border-current/15 p-5">
-							{field(index, 'period', item.period, 'Period', 'text-2xl font-bold') ?? <p className="text-2xl font-bold">{item.period}</p>}
-							{field(index, 'title', item.title, 'Title', 'mt-2 font-semibold') ?? <p className="mt-2 font-semibold">{item.title}</p>}
+							{field(index, 'period', item.period, 'Period', 'text-2xl font-bold') ?? <p className="text-2xl font-bold">{plain(item.period)}</p>}
+							{field(index, 'title', item.title, 'Title', 'mt-2 font-semibold') ?? <p className="mt-2 font-semibold">{plain(item.title)}</p>}
 							{inline
 								? (item.text || inline.active) && field(index, 'text', item.text, 'Description', 'mt-1 text-sm whitespace-pre-line opacity-80', false)
-								: item.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{item.text}</p>}
+								: item.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{plain(item.text)}</p>}
 						</li>
 					))}
 				</ol>

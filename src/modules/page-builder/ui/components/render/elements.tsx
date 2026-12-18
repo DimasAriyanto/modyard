@@ -1,5 +1,6 @@
 /** What each element looks like. No hooks, so it renders on the server and in the editor alike */
 import type { ReactNode } from 'react';
+import { withoutIcons } from '@/components/inline-icon';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/libs/utils';
@@ -9,6 +10,7 @@ import { FormView } from './form-view';
 import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
 import { InlineRichText } from './inline-rich-text';
 import { InlineText } from './inline-text';
+import { plain } from './plain-text';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
 
 const anchorId = (elementId: string) => `h-${elementId}`;
@@ -31,7 +33,7 @@ function textHeadings(html: string, elementId: string) {
 	let index = 0;
 	for (const [, level, inner] of sanitizeHtml(html).matchAll(/<h([1-4])>([\s\S]*?)<\/h\1>/g)) {
 		const anchor = headingAnchor(elementId, index++);
-		const label = inner.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim();
+		const label = inner.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 		if (Number(level) > 1 && label) found.push({ anchor, level: Number(level), label });
 	}
 
@@ -144,14 +146,14 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 
 			return element.content.text ? (
 				<Tag id={anchorId(element.id)} className={cn('scroll-mt-20', HEADINGS[look])}>
-					{element.content.text}
+					{plain(element.content.text)}
 				</Tag>
 			) : null;
 		}
 		case 'paragraph':
 			if (inline) return <InlineText as="p" value={element.content.text} placeholder="Write something" active={inline.active} onCommit={(text) => inline.onText('text', text)} className="leading-relaxed whitespace-pre-line" />;
 
-			return element.content.text ? <p className="leading-relaxed whitespace-pre-line">{element.content.text}</p> : null;
+			return element.content.text ? <p className="leading-relaxed whitespace-pre-line">{plain(element.content.text)}</p> : null;
 		case 'text': {
 			if (inline) return <InlineRichText html={element.content.html} className={RICH_TEXT} active={inline.active} onCommit={(html) => inline.onText('html', html)} />;
 
@@ -177,7 +179,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 					{inline && (caption || inline.active) ? (
 						<InlineText as="figcaption" single value={caption} placeholder="Add a caption" active={inline.active} onCommit={(text) => inline.onText('caption', text)} className="mt-2 text-sm opacity-70" />
 					) : (
-						!inline && caption && <figcaption className="mt-2 text-sm opacity-70">{caption}</figcaption>
+						!inline && caption && <figcaption className="mt-2 text-sm opacity-70">{plain(caption)}</figcaption>
 					)}
 				</figure>
 			);
@@ -204,7 +206,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						inline ? (
 							<InlineText key={index} as="li" single value={item} placeholder="List item" active={inline.active} onCommit={(text) => inline.onText(`items.${index}`, text)} />
 						) : (
-							<li key={index}>{item}</li>
+							<li key={index}>{plain(item)}</li>
 						),
 					)}
 				</Tag>
@@ -216,7 +218,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 					{inline ? (
 						<InlineText as="p" value={element.content.text} placeholder="Quote" active={inline.active} onCommit={(text) => inline.onText('text', text)} className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')} />
 					) : (
-						<p className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')}>{element.content.text}</p>
+						<p className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')}>{plain(element.content.text)}</p>
 					)}
 					{element.content.author && <footer className="mt-2 text-sm opacity-70">— {element.content.author}</footer>}
 				</blockquote>
@@ -252,8 +254,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						) : (
 							// <details> keeps this working without any script
 							<details key={index} className="group px-4 py-3">
-								<summary className="cursor-pointer font-medium">{item.title}</summary>
-								<p className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80">{item.text}</p>
+								<summary className="cursor-pointer font-medium">{plain(item.title)}</summary>
+								<p className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80">{plain(item.text)}</p>
 							</details>
 						),
 					)}
@@ -264,7 +266,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			const look = 'inline-flex rounded-full border border-current/30 px-3 py-1 text-xs font-medium';
 			if (inline) return <InlineText as="span" single value={element.content.text} placeholder="Badge" active={inline.active} onCommit={(text) => inline.onText('text', text)} className={look} />;
 
-			return element.content.text ? <span className={look}>{element.content.text}</span> : null;
+			return element.content.text ? <span className={look}>{plain(element.content.text)}</span> : null;
 		}
 		case 'icon': {
 			const { name, link, size = 'md', shape = 'none', fill = 'soft' } = element.content;
@@ -275,7 +277,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			return <div className={cn('flex', JUSTIFY[align])}>{link ? <a href={link} aria-label={name}>{look}</a> : look}</div>;
 		}
 		case 'preformatted':
-			if (inline) return <InlineText as="pre" value={element.content.text} placeholder="Code or fixed text" active={inline.active} onCommit={(text) => inline.onText('text', text)} className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm" />;
+			if (inline) return <InlineText as="pre" icons={false} value={element.content.text} placeholder="Code or fixed text" active={inline.active} onCommit={(text) => inline.onText('text', text)} className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm" />;
 
 			return element.content.text ? (
 				<pre className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm">{element.content.text}</pre>
@@ -287,14 +289,14 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			if (!rows.length) return null;
 			const head = element.content.header ? rows[0] : null;
 			const cell = (value: string, rowIndex: number, index: number) =>
-				inline ? <InlineText as="span" single value={value} placeholder="Cell" active={inline.active} onCommit={(text) => inline.onText(`rows.${rowIndex}.${index}`, text)} /> : value;
+				inline ? <InlineText as="span" single value={value} placeholder="Cell" active={inline.active} onCommit={(text) => inline.onText(`rows.${rowIndex}.${index}`, text)} /> : plain(value);
 			return (
 				<div className="overflow-x-auto">
 					<table className="w-full border-collapse text-left text-sm">
 						{inline && (element.content.caption || inline.active) ? (
 							<InlineText as="caption" single value={element.content.caption} placeholder="Add a caption" active={inline.active} onCommit={(text) => inline.onText('caption', text)} className="mb-2 text-left opacity-70" />
 						) : (
-							!inline && element.content.caption && <caption className="mb-2 text-left opacity-70">{element.content.caption}</caption>
+							!inline && element.content.caption && <caption className="mb-2 text-left opacity-70">{plain(element.content.caption)}</caption>
 						)}
 						{head && (
 							<thead>
@@ -331,8 +333,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 								</>
 							) : (
 								<>
-									<dt className="text-sm opacity-70">{item.label}</dt>
-									<dd className="mt-1 text-xl font-semibold">{item.value}</dd>
+									<dt className="text-sm opacity-70">{plain(item.label)}</dt>
+									<dd className="mt-1 text-xl font-semibold">{plain(item.value)}</dd>
 								</>
 							)}
 						</div>
@@ -368,8 +370,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 									</>
 								) : (
 									<>
-										<p className="font-semibold">{step.title}</p>
-										{step.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{step.text}</p>}
+										<p className="font-semibold">{plain(step.title)}</p>
+										{step.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{plain(step.text)}</p>}
 									</>
 								)}
 							</div>
@@ -386,7 +388,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						<figure key={index} className="flex flex-col gap-4 rounded-lg border border-current/15 p-5 text-left">
 							<blockquote className="flex-1 whitespace-pre-line">
 								“
-								{inline ? <InlineText as="span" value={item.quote} placeholder="What they said" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.quote`, text)} /> : item.quote}”
+								{inline ? <InlineText as="span" value={item.quote} placeholder="What they said" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.quote`, text)} /> : plain(item.quote)}”
 							</blockquote>
 							<figcaption className="flex items-center gap-3">
 								{item.imageUrl && <Picture src={item.imageUrl} alt="" className="size-10 rounded-full object-cover" />}
@@ -398,8 +400,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 										</>
 									) : (
 										<>
-											<p className="font-semibold">{item.name}</p>
-											<p className="opacity-70">{item.role}</p>
+											<p className="font-semibold">{plain(item.name)}</p>
+											<p className="opacity-70">{plain(item.role)}</p>
 										</>
 									)}
 								</div>
@@ -433,14 +435,14 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				.flatMap((item) => {
 					if (item.type === 'text') return textHeadings(item.content.html, item.id);
 
-					return item.type === 'heading' && item.content.level > 1 && item.content.text ? [{ anchor: anchorId(item.id), level: item.content.level, label: item.content.text }] : [];
+					return item.type === 'heading' && item.content.level > 1 && item.content.text ? [{ anchor: anchorId(item.id), level: item.content.level, label: withoutIcons(item.content.text) }] : [];
 				});
 			return headings.length ? (
 				<nav aria-label={element.content.title || 'Contents'} className="rounded-lg border border-current/15 p-4 text-left">
 					{inline && (element.content.title || inline.active) ? (
 						<InlineText as="p" single value={element.content.title} placeholder="Title (optional)" active={inline.active} onCommit={(text) => inline.onText('title', text)} className="mb-2 font-semibold" />
 					) : (
-						!inline && element.content.title && <p className="mb-2 font-semibold">{element.content.title}</p>
+						!inline && element.content.title && <p className="mb-2 font-semibold">{plain(element.content.title)}</p>
 					)}
 					<ul className="space-y-1 text-sm">
 						{headings.map((item) => (

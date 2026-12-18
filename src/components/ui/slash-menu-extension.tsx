@@ -21,6 +21,10 @@ export type TSlashActions = {
 	onIcon: (at: number) => void;
 };
 
+/** `all` for a text with formats; `icon` for a plain text, where an icon is the only thing that can be added */
+export type TSlashScope = 'all' | 'icon';
+type TSlashOptions = TSlashActions & { scope: TSlashScope };
+
 // Each command first takes away the "/" and what was typed after it
 const clear = (editor: Editor, range: Range) => editor.chain().focus().deleteRange(range);
 
@@ -49,10 +53,10 @@ const ITEMS: TItem[] = [
 ];
 
 /** The commands that a search finds: every word has to be in the label or among the keywords */
-export const matching = (query: string) => {
+export const matching = (query: string, scope: TSlashScope = 'all') => {
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
-	return ITEMS.filter((item) => words.every((word) => `${item.label} ${item.keywords}`.toLowerCase().includes(word)));
+	return ITEMS.filter((item) => (scope === 'all' || item.label === 'Icon') && words.every((word) => `${item.label} ${item.keywords}`.toLowerCase().includes(word)));
 };
 
 type TListHandle = { onKeyDown: (event: KeyboardEvent) => boolean };
@@ -115,11 +119,11 @@ const SlashList = forwardRef<TListHandle, TListProps>(function SlashList({ items
 });
 
 /** Typing "/" in a text opens a list of commands that narrows as more is typed; Enter applies the one marked */
-export const SlashMenu = Extension.create<TSlashActions>({
+export const SlashMenu = Extension.create<TSlashOptions>({
 	name: 'slashMenu',
 
 	addOptions() {
-		return { onIcon: () => undefined };
+		return { onIcon: () => undefined, scope: 'all' };
 	},
 
 	addProseMirrorPlugins() {
@@ -129,7 +133,7 @@ export const SlashMenu = Extension.create<TSlashActions>({
 			Suggestion<TItem, TItem>({
 				editor: this.editor,
 				char: '/',
-				items: ({ query }) => matching(query),
+				items: ({ query }) => matching(query, actions.scope),
 				command: ({ editor, range, props }) => props.run(editor, range, actions),
 				render: () => {
 					let list: ReactRenderer<TListHandle, TListProps> | null = null;

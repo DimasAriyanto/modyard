@@ -1,6 +1,7 @@
 /** Small pieces shared by elements and blocks */
 import { cn } from '@/libs/utils';
 import { InlineText } from './inline-text';
+import { plain } from './plain-text';
 
 // Literal class names, so Tailwind finds them. Index = number of columns
 export const GRID_COLUMNS: Record<number, string> = {
@@ -40,7 +41,7 @@ export function ButtonLink({ label, url, variant = 'primary', newTab, children }
 					: 'border border-current',
 			)}
 		>
-			{children ?? label}
+			{children ?? plain(label)}
 		</a>
 	);
 }
@@ -74,13 +75,13 @@ export function Card({ imageUrl, title, text, linkUrl, linkLabel, inline }: Card
 					</>
 				) : (
 					<>
-						{title && <h3 className="font-semibold">{title}</h3>}
-						{text && <p className="text-sm whitespace-pre-line opacity-80">{text}</p>}
+						{title && <h3 className="font-semibold">{plain(title)}</h3>}
+						{text && <p className="text-sm whitespace-pre-line opacity-80">{plain(text)}</p>}
 					</>
 				)}
 				{!inline && linkUrl && (
 					<a href={linkUrl} className="mt-auto pt-2 text-sm font-medium underline-offset-4 hover:underline">
-						{linkLabel || 'Read more'} →
+						{linkLabel ? plain(linkLabel) : 'Read more'} →
 					</a>
 				)}
 			</div>
