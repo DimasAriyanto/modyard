@@ -6,7 +6,7 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
 | Level | Owns | Does not own |
 |---|---|---|
 | **Section** | The band across the page: background colour or picture (with its focus and overlay), minimum height and content position, top and bottom border, space between bands, page width, layout (columns, or a grid with its row height and space between cells), animation, hide on | What is inside it |
-| **Column** | The box: width per device, background colour or picture (with its focus and overlay), minimum height (in a grid: its height in rows), border, corners (rounded, leaf, arch or pill), shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
+| **Column** | The box: width per device, background colour or picture (with its focus and overlay), minimum height (in a grid: its height in rows), border, corners (rounded, leaf, arch or pill), shadow, inner space, vertical alignment, whether its elements stack or sit in a row (with the space between them and where the row sits), animation, hide on | Anything about a single piece of content |
 | **Element** | One piece of content: alignment, space to its neighbours, content width, hide on, and what is specific to its type (for a picture: its shape, drawn with rounded corners or a clip-path, so no border or shadow on it); for an icon: its name, size, the shape behind it and how that shape is filled, with the colour being the element's own colour | Boxes, animation |
 | **Text** (words inside a text element) | Style, bold, italic, colour, link, and icons that take the size and colour of the words around them (no shape or background; use an Icon element for those). Typing "/" in any text opens the menu: every format in a Text, and only Icon and Emoji in the plain texts of other elements (badge, button, quote, cards and so on). An icon is kept inside the words as `[[icon:Name]]`; an emoji is a plain character | Layout |
 
@@ -19,6 +19,8 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
 4. **Space has three owners**: the section owns the space above and below its band, the column owns the space inside its
    box (padding), the element owns the space to its neighbours. The column adds no gap of its own between elements: an
    element leaves a medium space below it unless set otherwise (the last one leaves none), so *None* really is none.
+   The exception is a column set to *Side by side*: it then owns the space between its elements (small, medium or large)
+   and the elements' own space above and below is ignored.
 5. **Animation only on columns and sections.** Stacked animations are noisy.
 6. **A background brings its text colour.** Every background choice is paired with a readable text colour, so text never
    disappears on it. A picture wins over a background colour, and its overlay decides the text colour: light on the dark

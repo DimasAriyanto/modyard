@@ -137,6 +137,10 @@ export const COLUMN_RADII = ['none', 'md', 'lg', 'xl', 'leaf-a', 'leaf-b', 'arch
 export const COLUMN_SHADOWS = ['none', 'sm', 'md', 'lg'] as const;
 export const COLUMN_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
 export const COLUMN_ALIGNS = ['top', 'center', 'bottom'] as const;
+/** How the elements of a column are laid out: one under the other, or side by side and wrapping */
+export const COLUMN_FLOWS = ['stack', 'row'] as const;
+export const COLUMN_SPACINGS = ['sm', 'md', 'lg'] as const;
+export const COLUMN_JUSTIFIES = ['left', 'center', 'right'] as const;
 export const ANIMATIONS = ['none', 'fade', 'up', 'left', 'right', 'zoom'] as const;
 
 /** The box around a column's content. All optional: a column saved before these existed looks as it did */
@@ -147,6 +151,10 @@ export const columnSettingsSchema = z.object({
 	shadow: z.enum(COLUMN_SHADOWS).optional(),
 	padding: z.enum(COLUMN_PADDINGS).optional(),
 	align: z.enum(COLUMN_ALIGNS).optional(),
+	/** `row` puts the elements side by side; `spacing` and `justify` are only read then */
+	flow: z.enum(COLUMN_FLOWS).optional(),
+	spacing: z.enum(COLUMN_SPACINGS).optional(),
+	justify: z.enum(COLUMN_JUSTIFIES).optional(),
 	image: sourceUrl.optional(),
 	focus: z.enum(IMAGE_FOCUS).optional(),
 	overlay: z.enum(IMAGE_OVERLAYS).optional(),

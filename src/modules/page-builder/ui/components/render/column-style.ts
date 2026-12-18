@@ -22,6 +22,8 @@ const RADII = {
 const SHADOWS = { none: '', sm: 'shadow-sm', md: 'shadow-md', lg: 'shadow-xl' };
 const PADDINGS = { none: '', sm: 'p-3', md: 'p-6', lg: 'p-10' };
 const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end' };
+const FLOW_SPACINGS = { sm: 'gap-2', md: 'gap-4', lg: 'gap-8' };
+const FLOW_JUSTIFIES = { left: 'justify-start', center: 'justify-center', right: 'justify-end' };
 const ROW_SPANS = ['', 'row-span-1', 'row-span-2', 'row-span-3', 'row-span-4', 'row-span-5', 'row-span-6'];
 const HEIGHTS = { auto: '', sm: 'min-h-48', md: 'min-h-80', lg: 'min-h-[30rem]' };
 
@@ -40,4 +42,11 @@ export function columnClasses(settings: TColumnSettings | undefined, editing: bo
 		ALIGNS[align],
 		editing ? hideOn.length > 0 && 'opacity-40' : hideOn.map((device) => HIDE_ON[device]),
 	);
+}
+
+/** The classes of the box that holds the elements of a column: one under the other, or side by side and wrapping onto the next line */
+export function flowClasses(settings: TColumnSettings | undefined) {
+	const { flow = 'stack', spacing = 'md', justify = 'left' } = settings ?? {};
+
+	return flow === 'row' ? cn('flex min-w-0 flex-row flex-wrap items-center', FLOW_SPACINGS[spacing], FLOW_JUSTIFIES[justify]) : 'flex min-w-0 flex-col';
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
+import { ANIMATIONS, COLUMN_ALIGNS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_FLOWS, COLUMN_HEIGHTS, COLUMN_JUSTIFIES, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, COLUMN_SPACINGS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
 import { ChoiceField } from './choice-field';
 import { ImageField, SwitchField } from './fields';
 import { ShapeField, type TShapeOption } from './shape-field';
@@ -27,6 +27,9 @@ const OVERLAYS = label(IMAGE_OVERLAYS, { none: 'None', light: 'Light', medium: '
 const HEIGHTS = label(COLUMN_HEIGHTS, { auto: 'Fit content', sm: 'Small', md: 'Medium', lg: 'Large' });
 const ROWS: [string, string][] = COLUMN_ROWS.map((rows) => [String(rows), rows === 1 ? '1 row' : `${rows} rows`]);
 const ALIGNS = label(COLUMN_ALIGNS, { top: 'Top', center: 'Middle', bottom: 'Bottom' });
+const FLOWS = label(COLUMN_FLOWS, { stack: 'One under the other', row: 'Side by side' });
+const SPACINGS = label(COLUMN_SPACINGS, { sm: 'Small', md: 'Medium', lg: 'Large' });
+const JUSTIFIES = label(COLUMN_JUSTIFIES, { left: 'Left', center: 'Center', right: 'Right' });
 const ANIMATION_LABELS = label(ANIMATIONS, { none: 'None', fade: 'Fade in', up: 'Rise up', left: 'Slide from left', right: 'Slide from right', zoom: 'Zoom in' });
 const WIDTHS: [string, string][] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
 
@@ -56,6 +59,15 @@ export function ColumnStyle({ column, onChange }: TProps) {
 	);
 }
 
+function LayoutGroup({ title, children }: { title: string; children: React.ReactNode }) {
+	return (
+		<div className="grid gap-4">
+			<p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
+			{children}
+		</div>
+	);
+}
+
 /** Where the column sits in the row, and the devices it shows on */
 /** In a Grid section the column's height is counted in rows, so its own minimum height is left out */
 export function ColumnLayout({ column, onChange, grid = false }: TProps & { grid?: boolean }) {
@@ -64,7 +76,8 @@ export function ColumnLayout({ column, onChange, grid = false }: TProps & { grid
 	const hidden = settings.hideOn ?? [];
 
 	return (
-		<div className="grid gap-4">
+		<div className="grid gap-6">
+			<LayoutGroup title="Size">
 			{DEVICES.map((device) => (
 				<ChoiceField
 					key={device}
@@ -79,7 +92,18 @@ export function ColumnLayout({ column, onChange, grid = false }: TProps & { grid
 			) : (
 				<ChoiceField label="Minimum height" value={settings.minHeight ?? 'auto'} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TColumnSettings['minHeight'] })} />
 			)}
+			</LayoutGroup>
+			<LayoutGroup title="Content">
 			<ChoiceField label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TColumnSettings['align'] })} />
+			<ChoiceField label="Elements" value={settings.flow ?? 'stack'} options={FLOWS} onChange={(v) => set({ flow: v as TColumnSettings['flow'] })} />
+			{settings.flow === 'row' && (
+				<>
+					<ChoiceField label="Space between" value={settings.spacing ?? 'md'} options={SPACINGS} onChange={(v) => set({ spacing: v as TColumnSettings['spacing'] })} />
+					<ChoiceField label="Row position" value={settings.justify ?? 'left'} options={JUSTIFIES} onChange={(v) => set({ justify: v as TColumnSettings['justify'] })} />
+				</>
+			)}
+			</LayoutGroup>
+			<LayoutGroup title="Visibility">
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>
 				{DEVICES.map((device) => (
@@ -91,6 +115,7 @@ export function ColumnLayout({ column, onChange, grid = false }: TProps & { grid
 					/>
 				))}
 			</div>
+			</LayoutGroup>
 		</div>
 	);
 }
