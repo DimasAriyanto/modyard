@@ -10,7 +10,7 @@ import { richTextExtensions } from '@/components/ui/rich-text-editor';
 import { SlashMenu } from '@/components/ui/slash-menu-extension';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { cn } from '@/libs/utils';
-import { EditorIconDialog, iconUnder, type TIconPick } from './icon-picking';
+import { EditorEmojiDialog, EditorIconDialog, iconUnder, type TIconPick } from './icon-picking';
 
 interface InlineRichTextProps {
 	html: string;
@@ -27,9 +27,10 @@ const isEmpty = (html: string) => !html.replace(/<p[^>]*><\/p>/g, '').trim();
 export function InlineRichText({ html, className, active, onCommit }: InlineRichTextProps) {
 	// An icon being chosen: where it goes in the text, and the one it replaces, if any
 	const [picking, setPicking] = useState<TIconPick>(null);
+	const [emojiAt, setEmojiAt] = useState<number | null>(null);
 
 	const editor = useEditor({
-		extensions: [...richTextExtensions('underline'), SlashMenu.configure({ onIcon: (at) => setPicking({ at, replacing: null }) })],
+		extensions: [...richTextExtensions('underline'), SlashMenu.configure({ onIcon: (at) => setPicking({ at, replacing: null }), onEmoji: setEmojiAt })],
 		content: html,
 		immediatelyRender: false,
 		editable: active,
@@ -114,6 +115,7 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 				</button>
 			)}
 			<EditorIconDialog editor={editor} picking={picking} onClose={() => setPicking(null)} />
+			<EditorEmojiDialog editor={editor} at={emojiAt} onClose={() => setEmojiAt(null)} />
 			{isEmpty(html) && <p className="pointer-events-none absolute top-0 left-0 opacity-50">Write something</p>}
 			{/* With words selected, the format tools take the place of the actions in the bar of the element */}
 			{formatting &&

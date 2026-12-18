@@ -8,7 +8,7 @@ import { InlineIcon } from '@/components/ui/inline-icon-extension';
 import { SlashMenu } from '@/components/ui/slash-menu-extension';
 import { ICON_MARK_SPLIT, iconMark, iconOfMark } from '@/components/inline-icon';
 import { cn } from '@/libs/utils';
-import { EditorIconDialog, iconUnder, type TIconPick } from './icon-picking';
+import { EditorEmojiDialog, EditorIconDialog, iconUnder, type TIconPick } from './icon-picking';
 import { plain } from './plain-text';
 
 interface InlineTextProps {
@@ -20,7 +20,7 @@ interface InlineTextProps {
 	active: boolean;
 	/** One line: Enter ends the edit instead of adding a line */
 	single?: boolean;
-	/** Whether "/" offers icons, which are kept inside the text. Off for text that is shown exactly as typed */
+	/** Whether "/" offers icons and emojis. Icons are kept inside the text. Off for text that is shown exactly as typed */
 	icons?: boolean;
 	className?: string;
 	id?: string;
@@ -100,11 +100,12 @@ const EXTENSIONS_OFF = {
 
 type TEditorProps = Pick<InlineTextProps, 'as' | 'value' | 'placeholder' | 'single' | 'className' | 'id' | 'onCommit'>;
 
-/** A text typed in place, with a "/" menu that adds icons. Held in a small editor that only exists while the element is selected */
+/** A text typed in place, with a "/" menu that adds icons and emojis. Held in a small editor that only exists while the element is selected */
 function IconText({ as, value, placeholder, single, className, id, onCommit }: TEditorProps) {
 	const [picking, setPicking] = useState<TIconPick>(null);
+	const [emojiAt, setEmojiAt] = useState<number | null>(null);
 	const editor = useEditor({
-		extensions: [StarterKit.configure(EXTENSIONS_OFF), InlineIcon, PlainKeys.configure({ single }), SlashMenu.configure({ scope: 'icon', onIcon: (at) => setPicking({ at, replacing: null }) })],
+		extensions: [StarterKit.configure(EXTENSIONS_OFF), InlineIcon, PlainKeys.configure({ single }), SlashMenu.configure({ scope: 'plain', onIcon: (at) => setPicking({ at, replacing: null }), onEmoji: setEmojiAt })],
 		content: toDoc(value),
 		immediatelyRender: false,
 		shouldRerenderOnTransaction: true,
@@ -135,6 +136,7 @@ function IconText({ as, value, placeholder, single, className, id, onCommit }: T
 			<EditorContent editor={editor} />
 			{editor.isEmpty && <span aria-hidden className="pointer-events-none absolute top-0 left-0 opacity-50">{placeholder}</span>}
 			<EditorIconDialog editor={editor} picking={picking} onClose={() => setPicking(null)} />
+			<EditorEmojiDialog editor={editor} at={emojiAt} onClose={() => setEmojiAt(null)} />
 		</>,
 	);
 }
