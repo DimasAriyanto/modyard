@@ -80,7 +80,7 @@ const SlashList = forwardRef<TListHandle, TListProps>(function SlashList({ items
 
 	return (
 		// A click on the menu must not take focus from the text, or the "/" would be lost before it is replaced
-		<div role="listbox" aria-label="Text commands" onMouseDown={(event) => event.preventDefault()} className="bg-popover text-popover-foreground z-50 max-h-72 w-64 overflow-y-auto rounded-md border p-1 shadow-md">
+		<div role="listbox" aria-label="Text commands" onMouseDown={(event) => event.preventDefault()} className="bg-popover text-popover-foreground max-h-72 w-64 overflow-y-auto rounded-md border p-1 shadow-md">
 			{items.length === 0 ? (
 				<p className="text-muted-foreground px-2 py-3 text-center text-sm">Nothing matches.</p>
 			) : (
@@ -133,6 +133,8 @@ export const SlashMenu = Extension.create<TSlashActions>({
 					return {
 						onStart: (props: SuggestionProps<TItem, TItem>) => {
 							list = new ReactRenderer(SlashList, { props: { items: props.items, command: props.command }, editor: props.editor });
+							// The box that is positioned is this wrapper, so its layer is what counts: a selected section on the canvas is raised above ordinary boxes
+							list.element.style.zIndex = '60';
 							unmount = props.mount(list.element);
 						},
 						onUpdate: (props: SuggestionProps<TItem, TItem>) => list?.updateProps({ items: props.items, command: props.command }),
