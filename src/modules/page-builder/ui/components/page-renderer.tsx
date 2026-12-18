@@ -29,6 +29,8 @@ export type TRendererEditor = {
 	guides?: boolean;
 	/** Called with the new text of an element typed over on the canvas */
 	onText?: (id: string, path: string, text: string) => void;
+	/** Called when an element that is changed in a dialog, such as an icon, is double-clicked */
+	onEdit?: (id: string) => void;
 	/** Shortcuts floating over the selected node */
 	toolbar?: (id: string) => React.ReactNode;
 };
@@ -130,7 +132,7 @@ function Column({ column, document, data, editor, grid }: TColumnProps) {
 					if (!body && !editor) return null;
 
 					return (
-						<div key={element.id} {...editorProps(editor, element.id)} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
+						<div key={element.id} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
 							{/* An iframe or player would swallow the click that selects the element */}
 							<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
 								{body ?? placeholder(`Empty ${ELEMENT_LABELS[element.type].toLowerCase()}`)}

@@ -1,6 +1,6 @@
 'use client';
 
-import { ALIGNMENTS, DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
+import { ALIGNMENTS, DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, ICON_FILLS, ICON_SHAPES, ICON_SIZES, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
 import { COLORED_TYPES, IMAGE_SHAPE_FORMS, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
 import { ChoiceField } from './choice-field';
 import { SwitchField } from './fields';
@@ -11,6 +11,10 @@ const SPACE_LABELS: [string, string][] = ELEMENT_SPACES.map((value) => [value, {
 const WIDTH_LABELS: [string, string][] = ELEMENT_WIDTHS.map((value) => [value, { auto: 'Automatic', narrow: 'Narrow', full: 'Full width' }[value]]);
 const SIZE_LABELS: [string, string][] = TEXT_SIZES.map((value) => [value, { sm: 'Small', base: 'Normal', lg: 'Large', xl: 'Very large' }[value]]);
 const COLOR_LABELS: [string, string][] = TEXT_COLORS.map((value) => [value, { default: 'Normal', muted: 'Muted', primary: 'Primary', destructive: 'Alert' }[value]]);
+
+const ICON_SIZE_LABELS: [string, string][] = ICON_SIZES.map((value) => [value, { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Very large' }[value]]);
+const ICON_SHAPE_LABELS: [string, string][] = ICON_SHAPES.map((value) => [value, { none: 'None', circle: 'Circle', rounded: 'Rounded' }[value]]);
+const ICON_FILL_LABELS: [string, string][] = ICON_FILLS.map((value) => [value, { soft: 'Soft', solid: 'Solid', outline: 'Outline' }[value]]);
 
 const SHAPE_NAMES: Record<(typeof IMAGE_SHAPES)[number], string> = {
 	rounded: 'Rounded',
@@ -50,6 +54,15 @@ export function ElementStyle({ element, onChange }: TStyleProps) {
 		<div className="grid gap-4">
 			{hasSize(type) && <ChoiceField label="Text size" value={settings.textSize ?? 'base'} options={SIZE_LABELS} onChange={(v) => set({ textSize: v as TElementSettings['textSize'] })} />}
 			{element.type === 'image' && <ShapeField label="Shape" value={element.content.shape ?? 'rounded'} options={SHAPE_TILES} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof IMAGE_SHAPES)[number] } })} />}
+			{element.type === 'icon' && (
+				<>
+					<ChoiceField label="Size" value={element.content.size ?? 'md'} options={ICON_SIZE_LABELS} onChange={(size) => onChange({ ...element, content: { ...element.content, size: size as (typeof ICON_SIZES)[number] } })} />
+					<ChoiceField label="Shape behind" value={element.content.shape ?? 'none'} options={ICON_SHAPE_LABELS} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof ICON_SHAPES)[number] } })} />
+					{(element.content.shape ?? 'none') !== 'none' && (
+						<ChoiceField label="Fill" value={element.content.fill ?? 'soft'} options={ICON_FILL_LABELS} onChange={(fill) => onChange({ ...element, content: { ...element.content, fill: fill as (typeof ICON_FILLS)[number] } })} />
+					)}
+				</>
+			)}
 			{COLORED_TYPES.includes(type) && <ChoiceField label="Color" value={settings.color ?? 'default'} options={COLOR_LABELS} onChange={(v) => set({ color: v as TElementSettings['color'] })} />}
 		</div>
 	);

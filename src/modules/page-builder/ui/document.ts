@@ -25,6 +25,7 @@ export const ELEMENT_LABELS: Record<TElementType, string> = {
 	video: 'Video',
 	accordion: 'Accordion',
 	badge: 'Badge',
+	icon: 'Icon',
 	preformatted: 'Preformatted',
 	table: 'Table',
 	// "Grid" is the name of a section layout, so these two are named after what they show
@@ -62,6 +63,7 @@ const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>
 	video: { url: '' },
 	accordion: { items: [{ title: 'Question', text: 'Answer' }] },
 	badge: { text: 'Badge' },
+	icon: { name: 'Star', link: '' },
 	preformatted: { text: 'Preformatted text' },
 	table: { rows: [['Column 1', 'Column 2'], ['Value', 'Value']], header: true, caption: '' },
 	'info-grid': { columns: 2, items: [{ label: 'Label', value: 'Value' }] },

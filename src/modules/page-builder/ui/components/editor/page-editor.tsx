@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useWorkspace } from '@/contexts/admin-layout-context';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toastMutationError } from '@/libs/toast';
-import { pageDocumentSchema, type TPage, type TEntryType, type TPageDocument } from '@/modules/page-builder/contracts';
+import { pageDocumentSchema, type TPage, type TEntryType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { dropNode, findNode, removeNode, setBlockText, setContentText, updateBlock, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
 import { createHistory, record, redo, replacePresent, undo } from '@/modules/page-builder/ui/history';
 import { useBlockData, usePage, usePublishPage, useSavePageDocument } from '@/modules/page-builder/ui/hooks/use-page';
@@ -27,6 +27,7 @@ import { PageFormModal } from '@/modules/page-builder/ui/components/page-form-mo
 import { PostFormModal } from '@/modules/page-builder/ui/components/posts/post-form-modal';
 import { EditorCanvas, type TViewport } from './canvas';
 import { ComponentPanel } from './component-panel';
+import { IconDialog } from './icon-dialog';
 import { Inspector } from './inspector';
 import { QuickBar } from './quick-bar';
 import { VersionSwitcher } from '../versions';
@@ -57,6 +58,8 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 	const [tab, setTab] = useState('components');
 	const [panelOpen, setPanelOpen] = useState(false);
 	const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+	// The icon element whose picture is being chosen in the dialog
+	const [iconTarget, setIconTarget] = useState<string | null>(null);
 	// Where to go once the changes are saved or given up
 	const [leavingTo, setLeavingTo] = useState<string | null>(null);
 	// Bumped by "Reload canvas", which restarts carousels and the like
@@ -182,6 +185,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 	};
 	const requestRemove = (id: string) => (settings.confirmDelete ? setPendingRemove(id) : remove(id));
 	const pendingNode = findNode(document, pendingRemove);
+	const iconNode = findNode(document, iconTarget);
 
 	const handleReset = () => {
 		change(page.document);
@@ -267,6 +271,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					editor={{
 						selectedId,
 						onSelect: select,
+						onEdit: (id) => setIconTarget(id),
 						onText: (id, path, text) => {
 							const node = findNode(document, id);
 							if (node?.kind === 'element') change(updateElement(document, setContentText(node.element, path, text)), `${id}:${path}`);
@@ -294,6 +299,15 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 						{panel}
 					</SheetContent>
 				</Sheet>
+			)}
+
+			{iconNode?.kind === 'element' && iconNode.element.type === 'icon' && (
+				<IconDialog
+					open
+					value={iconNode.element.content.name}
+					onPick={(name) => change(updateElement(document, { ...iconNode.element, content: { ...iconNode.element.content, name } } as TPageElement))}
+					onClose={() => setIconTarget(null)}
+				/>
 			)}
 
 			<AlertDialog open={!!pendingNode} onOpenChange={(open) => !open && setPendingRemove(null)}>

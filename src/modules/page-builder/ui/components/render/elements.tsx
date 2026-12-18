@@ -1,6 +1,7 @@
 /** What each element looks like. No hooks, so it renders on the server and in the editor alike */
 import type { ReactNode } from 'react';
 import { sanitizeHtml } from '@/libs/sanitize-html';
+import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/libs/utils';
 import type { TBlockData, TElementSettings, TElementType, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
@@ -78,7 +79,13 @@ export const RICH_TEXT =
 /** Elements that hold running text, and so can change size */
 export const SIZED_TYPES: TElementType[] = ['text', 'paragraph', 'rich-text', 'quote', 'list'];
 /** Elements whose colour can change */
-export const COLORED_TYPES: TElementType[] = ['text', 'heading', 'paragraph', 'rich-text', 'quote', 'list', 'badge'];
+export const COLORED_TYPES: TElementType[] = ['text', 'heading', 'paragraph', 'rich-text', 'quote', 'list', 'badge', 'icon'];
+
+// Spelled out because Tailwind only sees class names that appear literally in the source
+export const ICON_GLYPH = { sm: 'size-5', md: 'size-8', lg: 'size-12', xl: 'size-16' };
+export const ICON_BOX = { sm: 'size-10', md: 'size-16', lg: 'size-24', xl: 'size-32' };
+export const ICON_SHAPE_CLASSES = { circle: 'rounded-full', rounded: 'rounded-2xl' };
+export const ICON_FILL_CLASSES = { soft: 'bg-current/10', solid: 'bg-primary text-primary-foreground', outline: 'border-2 border-current' };
 
 // Spelled out because Tailwind only sees class names that appear literally in the source
 export const TEXT_SIZE_CLASSES: Record<TElementSettings['textSize'] & string, string> = { sm: 'text-sm', base: 'text-base', lg: 'text-lg @2xl:text-xl', xl: 'text-2xl @2xl:text-3xl' };
@@ -253,6 +260,14 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			if (inline) return <InlineText as="span" single value={element.content.text} placeholder="Badge" active={inline.active} onCommit={(text) => inline.onText('text', text)} className={look} />;
 
 			return element.content.text ? <span className={look}>{element.content.text}</span> : null;
+		}
+		case 'icon': {
+			const { name, link, size = 'md', shape = 'none', fill = 'soft' } = element.content;
+			if (!name) return null;
+			const glyph = <Icon name={name as IconName} className={ICON_GLYPH[size]} aria-hidden />;
+			const look = shape === 'none' ? glyph : <span className={cn('inline-flex items-center justify-center', ICON_BOX[size], ICON_SHAPE_CLASSES[shape], ICON_FILL_CLASSES[fill])}>{glyph}</span>;
+
+			return <div className={cn('flex', JUSTIFY[align])}>{link ? <a href={link} aria-label={name}>{look}</a> : look}</div>;
 		}
 		case 'preformatted':
 			if (inline) return <InlineText as="pre" value={element.content.text} placeholder="Code or fixed text" active={inline.active} onCommit={(text) => inline.onText('text', text)} className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm" />;
