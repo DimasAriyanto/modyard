@@ -56,7 +56,9 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 
 	/** Sections go after the selected one, else at the end. Elements go into the selected column */
 	const add = (source: TDragSource) => {
-		const drop = node ? { targetId: 'element' in source ? idOf(node) : node.section.id, after: true } : { targetId: null, after: false };
+		// A selected group takes the new element inside it
+		const into = node?.kind === 'element' && node.element.type === 'group';
+		const drop = node ? { targetId: 'element' in source ? idOf(node) : node.section.id, after: true, into } : { targetId: null, after: false };
 		const dropped = dropNode(document, source, drop);
 		if (!dropped) return;
 
@@ -81,7 +83,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 	const block = node.section.block;
 	const parents: TNode[] = [
 		...(node.kind !== 'section' ? [findNode(document, node.section.id)!] : []),
-		...(node.kind === 'element' ? [findNode(document, node.column.id)!] : []),
+		...(node.kind === 'element' ? [findNode(document, node.column.id)!, ...node.groups.map((group) => findNode(document, group.id)!)] : []),
 	];
 	const sideways = node.kind === 'column';
 

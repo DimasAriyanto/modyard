@@ -1,8 +1,13 @@
 /** Pure edits on a page document. Every function returns a new document */
 import {
+	flattenElements,
+	GROUP_MAX_DEPTH,
+	groupDepth,
+	mapElements,
 	maxColumns,
 	type TBlockType,
 	type TElementType,
+	type TGroupElement,
 	type TPageBlock,
 	type TPageColumn,
 	type TPageDocument,
@@ -149,7 +154,24 @@ export function createBlockSection(type: TBlockType): TPageSection {
 export type TNode =
 	| { kind: 'section'; section: TPageSection; index: number; count: number }
 	| { kind: 'column'; section: TPageSection; column: TPageColumn; index: number; count: number }
-	| { kind: 'element'; section: TPageSection; column: TPageColumn; element: TPageElement; index: number; count: number };
+	// `groups` are the groups around the element, outermost first. `index` and `count` are within the list that holds it
+	| { kind: 'element'; section: TPageSection; column: TPageColumn; element: TPageElement; index: number; count: number; groups: TGroupElement[] };
+
+/** Looks for an element in a list of elements, and in the groups inside it */
+function findElement(elements: TPageElement[], id: string, groups: TGroupElement[] = []): { element: TPageElement; index: number; count: number; groups: TGroupElement[] } | null {
+	for (const [index, element] of elements.entries()) {
+		if (element.id === id) return { element, index, count: elements.length, groups };
+		if (element.type === 'group') {
+			const found = findElement(element.content.elements, id, [...groups, element]);
+			if (found) return found;
+		}
+	}
+
+	return null;
+}
+
+/** The id of the column or group that holds the node's element */
+export const containerId = (node: Extract<TNode, { kind: 'element' }>) => node.groups.at(-1)?.id ?? node.column.id;
 
 export function findNode(document: TPageDocument, id: string | null): TNode | null {
 	if (!id) return null;
@@ -160,10 +182,8 @@ export function findNode(document: TPageDocument, id: string | null): TNode | nu
 		for (const [columnIndex, column] of section.columns.entries()) {
 			if (column.id === id) return { kind: 'column', section, column, index: columnIndex, count: section.columns.length };
 
-			const elementIndex = column.elements.findIndex((element) => element.id === id);
-			if (elementIndex >= 0) {
-				return { kind: 'element', section, column, element: column.elements[elementIndex], index: elementIndex, count: column.elements.length };
-			}
+			const found = findElement(column.elements, id);
+			if (found) return { kind: 'element', section, column, ...found };
 		}
 	}
 
@@ -176,11 +196,17 @@ function editSiblings(document: TPageDocument, id: string, edit: <T extends { id
 		const index = list.findIndex((item) => item.id === id);
 		return index < 0 ? list : edit(list, index);
 	};
+	// An element may sit inside a group, so the groups are searched too
+	const applyElements = (list: TPageElement[]): TPageElement[] => {
+		if (list.some((item) => item.id === id)) return apply(list);
+
+		return list.map((item) => (item.type === 'group' ? { ...item, content: { ...item.content, elements: applyElements(item.content.elements) } } : item));
+	};
 
 	return {
 		sections: apply(document.sections).map((section) => ({
 			...section,
-			columns: apply(section.columns).map((column) => ({ ...column, elements: apply(column.elements) })),
+			columns: apply(section.columns).map((column) => ({ ...column, elements: applyElements(column.elements) })),
 		})),
 	};
 }
@@ -203,8 +229,11 @@ export function removeNode(document: TPageDocument, id: string): TPageDocument {
 	return editSiblings(document, id, (list, index) => list.filter((_, i) => i !== index));
 }
 
+/** A copy with new ids, for the elements inside a group as well */
 function copyElement(element: TPageElement): TPageElement {
-	return { ...structuredClone(element), id: createId() };
+	const copy = { ...structuredClone(element), id: createId() } as TPageElement;
+
+	return copy.type === 'group' ? { ...copy, content: { ...copy.content, elements: copy.content.elements.map(copyElement) } } : copy;
 }
 
 /** Copies a section or element, placed right after the original */
@@ -224,12 +253,7 @@ export function duplicateNode(document: TPageDocument, id: string): TPageDocumen
 		return { sections: document.sections.toSpliced(node.index + 1, 0, copy) };
 	}
 
-	if (node?.kind === 'element') {
-		return updateColumn(document, node.column.id, (column) => ({
-			...column,
-			elements: column.elements.toSpliced(node.index + 1, 0, copyElement(node.element)),
-		}));
-	}
+	if (node?.kind === 'element') return editList(document, containerId(node), (list) => list.toSpliced(node.index + 1, 0, copyElement(node.element)));
 
 	return document;
 }
@@ -288,10 +312,28 @@ export const updateElement = (document: TPageDocument, element: TPageElement): T
 		...section,
 		columns: section.columns.map((column) => ({
 			...column,
-			elements: column.elements.map((item) => (item.id === element.id ? element : item)),
+			elements: mapElements(column.elements, (item) => (item.id === element.id ? element : item)),
 		})),
 	})),
 });
+
+/** Applies `edit` to the elements of the column or group with this id */
+export function editList(document: TPageDocument, id: string, edit: (list: TPageElement[]) => TPageElement[]): TPageDocument {
+	const inGroups = (list: TPageElement[]): TPageElement[] =>
+		list.map((item) => {
+			if (item.type !== 'group') return item;
+			const elements = item.id === id ? edit(item.content.elements) : inGroups(item.content.elements);
+
+			return { ...item, content: { ...item.content, elements } };
+		});
+
+	return {
+		sections: document.sections.map((section) => ({
+			...section,
+			columns: section.columns.map((column) => ({ ...column, elements: column.id === id ? edit(column.elements) : inGroups(column.elements) })),
+		})),
+	};
+}
 
 export const updateBlock = (document: TPageDocument, sectionId: string, block: TPageBlock) =>
 	updateSection(document, sectionId, (section) => ({ ...section, block }));
@@ -306,6 +348,8 @@ export type TDrop = {
 	targetId: string | null;
 	/** Place after the target rather than before it */
 	after: boolean;
+	/** On a group: put the element inside it, at the end, instead of beside it. An empty group always takes it */
+	into?: boolean;
 };
 
 type TKind = TNode['kind'];
@@ -338,9 +382,30 @@ export function resolveDrop(document: TPageDocument, source: TDragSource, drop: 
 	if (!target) return null;
 
 	if (kind === 'element') {
-		if (target.kind === 'element') return { kind, columnId: target.column.id, index: target.index + offset, anchor: target.element.id };
-		if (target.kind === 'column') return { kind, columnId: target.column.id, index: target.column.elements.length, anchor: target.column.id };
-		return null;
+		const moving = 'id' in source ? findNode(document, source.id) : null;
+		const carried = moving?.kind === 'element' ? moving.element : null;
+		let place: { kind: 'element'; containerId: string; index: number; anchor: string; level: number };
+
+		if (target.kind === 'element') {
+			const holder = target.element;
+			const into = holder.type === 'group' && (drop.into || holder.content.elements.length === 0);
+			place = into && holder.type === 'group'
+				? { kind, containerId: holder.id, index: holder.content.elements.length, anchor: holder.id, level: target.groups.length + 1 }
+				: { kind, containerId: containerId(target), index: target.index + offset, anchor: holder.id, level: target.groups.length };
+		} else if (target.kind === 'column') {
+			place = { kind, containerId: target.column.id, index: target.column.elements.length, anchor: target.column.id, level: 0 };
+		} else {
+			return null;
+		}
+
+		// A group cannot go into itself, and groups nest only so deep
+		if (carried?.type === 'group') {
+			if (target.kind === 'element' && flattenElements([carried]).some((item) => item.id === target.element.id)) return null;
+			if (place.level + 1 + groupDepth(carried.content.elements) > GROUP_MAX_DEPTH) return null;
+		}
+		if ('element' in source && source.element === 'group' && place.level + 1 > GROUP_MAX_DEPTH) return null;
+
+		return place;
 	}
 
 	if (target.kind === 'section' || !('id' in source)) return null;
@@ -373,14 +438,11 @@ export function dropNode(document: TPageDocument, source: TDragSource, drop: TDr
 
 	if (place.kind === 'element') {
 		const element = moving?.kind === 'element' ? moving.element : createElement((source as { element: TElementType }).element);
-		const shift = moving?.kind === 'element' && moving.column.id === place.columnId && moving.index < place.index ? 1 : 0;
+		const shift = moving?.kind === 'element' && containerId(moving) === place.containerId && moving.index < place.index ? 1 : 0;
 		const without: TPageDocument = moving ? removeNode(document, element.id) : document;
 
 		return {
-			document: updateColumn(without, place.columnId, (column) => ({
-				...column,
-				elements: insertAt(column.elements, place.index - shift, element),
-			})),
+			document: editList(without, place.containerId, (list) => insertAt(list, place.index - shift, element)),
 			id: element.id,
 		};
 	}
