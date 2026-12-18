@@ -87,7 +87,7 @@ const elementBase = {
 const element = <TType extends string, TShape extends z.ZodRawShape>(type: TType, content: TShape) =>
 	z.object({ ...elementBase, type: z.literal(type), content: z.object(content) });
 
-export const pageElementSchema = z.discriminatedUnion('type', [
+const leafElementSchema = z.discriminatedUnion('type', [
 	// All running text: headings, paragraphs, lists and links are marks inside the HTML
 	element('text', { html: text(100_000) }),
 	// Older kinds of text, still accepted so saved pages and old API clients keep working. Saving turns them into `text`
@@ -119,8 +119,56 @@ export const pageElementSchema = z.discriminatedUnion('type', [
 	element('form', { form_id: text(40) }),
 ]);
 
-export type TPageElement = z.infer<typeof pageElementSchema>;
+/** A group lays its elements out like a column does: a Stack puts them one under the other, a Row side by side */
+export const GROUP_FLOWS = ['stack', 'row'] as const;
+export const GROUP_SPACINGS = ['sm', 'md', 'lg'] as const;
+export const GROUP_JUSTIFIES = ['left', 'center', 'right'] as const;
+/** Groups may hold groups, but only this deep, so a page cannot turn into a maze */
+export const GROUP_MAX_DEPTH = 2;
+export const GROUP_MAX_ELEMENTS = 20;
+
+export type TLeafElement = z.infer<typeof leafElementSchema>;
+export type TGroupElement = {
+	id: string;
+	type: 'group';
+	settings: TElementSettings;
+	content: {
+		flow: (typeof GROUP_FLOWS)[number];
+		spacing?: (typeof GROUP_SPACINGS)[number];
+		justify?: (typeof GROUP_JUSTIFIES)[number];
+		elements: TPageElement[];
+	};
+};
+export type TPageElement = TLeafElement | TGroupElement;
 export type TElementType = TPageElement['type'];
+
+const groupElementSchema: z.ZodType<TGroupElement> = z.object({
+	...elementBase,
+	type: z.literal('group'),
+	content: z.object({
+		flow: z.enum(GROUP_FLOWS),
+		spacing: z.enum(GROUP_SPACINGS).optional(),
+		justify: z.enum(GROUP_JUSTIFIES).optional(),
+		elements: z.array(z.lazy(() => pageElementSchema)).max(GROUP_MAX_ELEMENTS),
+	}),
+});
+
+export const pageElementSchema: z.ZodType<TPageElement> = z.union([leafElementSchema, groupElementSchema]);
+
+/** The elements and, inside groups, the elements they hold, in page order */
+export function flattenElements(elements: TPageElement[]): TPageElement[] {
+	return elements.flatMap((element) => (element.type === 'group' ? [element, ...flattenElements(element.content.elements)] : [element]));
+}
+
+/** The same elements with `change` applied to each, those inside groups too */
+export function mapElements(elements: TPageElement[], change: (element: TPageElement) => TPageElement): TPageElement[] {
+	return elements.map((element) => change(element.type === 'group' ? { ...element, content: { ...element.content, elements: mapElements(element.content.elements, change) } } : element));
+}
+
+/** How many groups sit inside each other along the deepest path of these elements */
+export function groupDepth(elements: TPageElement[]): number {
+	return elements.reduce((deepest, element) => Math.max(deepest, element.type === 'group' ? 1 + groupDepth(element.content.elements) : 0), 0);
+}
 
 /** The picture behind a section or a column: which part stays in view, and the wash over it */
 export const IMAGE_FOCUS = ['center', 'top', 'bottom', 'left', 'right'] as const;
@@ -175,7 +223,7 @@ export const pageColumnSchema = z.object({
 	width: z.object({ desktop: width, tablet: width, mobile: width }),
 	settings: columnSettingsSchema.optional(),
 	elements: z.array(pageElementSchema).max(50),
-});
+}).refine((column) => groupDepth(column.elements) <= GROUP_MAX_DEPTH, { message: `Groups can be nested ${GROUP_MAX_DEPTH} deep at most`, path: ['elements'] });
 
 export type TPageColumn = z.infer<typeof pageColumnSchema>;
 

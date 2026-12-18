@@ -21,6 +21,8 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
    element leaves a medium space below it unless set otherwise (the last one leaves none), so *None* really is none.
    The exception is a column set to *Side by side*: it then owns the space between its elements (small, medium or large)
    and the elements' own space above and below is ignored.
+   A *Group* element does the same for the elements inside it: it has its own direction (stack or row), space between and row
+   position, and may hold other groups, two deep at most. Where an element's space is owned depends on the box that holds it.
 5. **Animation only on columns and sections.** Stacked animations are noisy.
 6. **A background brings its text colour.** Every background choice is paired with a readable text colour, so text never
    disappears on it. A picture wins over a background colour, and its overlay decides the text colour: light on the dark

@@ -36,6 +36,7 @@ export const ELEMENT_LABELS: Record<TElementType, string> = {
 	'image-collage': 'Collage',
 	'table-of-contents': 'Contents',
 	form: 'Form',
+	group: 'Group',
 };
 
 export const BLOCK_LABELS: Record<TBlockType, string> = {
@@ -73,6 +74,7 @@ const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>
 	'image-collage': { items: [] },
 	'table-of-contents': { title: 'Contents' },
 	form: { form_id: '' },
+	group: { flow: 'stack', elements: [] },
 };
 
 const DEFAULT_BLOCKS: { [T in TBlockType]: Extract<TPageBlock, { type: T }> } = {

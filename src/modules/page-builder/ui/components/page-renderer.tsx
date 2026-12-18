@@ -8,7 +8,7 @@
 import type { HTMLAttributes } from 'react';
 import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
-import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
+import type { TBlockData, TColumnSettings, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import { ELEMENT_LABELS } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { ImageLayer } from './render/image-layer';
@@ -107,6 +107,40 @@ function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement):
 
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
 
+type TListProps = { elements: TPageElement[]; flow: Pick<TColumnSettings, 'flow' | 'spacing' | 'justify'> | undefined; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
+
+/** The elements of a column or of a group, laid out one under the other or side by side. A group is an element that holds such a list */
+function ElementList({ elements, flow, document, data, editor }: TListProps) {
+	return (
+		<div className={flowClasses(flow)}>
+			{elements.map((element) => {
+				const body =
+					element.type === 'group' ? (
+						element.content.elements.length > 0 || editor ? (
+							<ElementList elements={element.content.elements} flow={element.content} document={document} data={data} editor={editor} />
+						) : null
+					) : (
+						elementBody(element, document, data?.[element.id], !!editor, inlineEdit(editor, element))
+					);
+				if (!body && !editor) return null;
+
+				return (
+					<div key={element.id} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor, flow?.flow === 'row'), outline(editor, element.id))}>
+						{/* An iframe or player would swallow the click that selects the element */}
+						<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
+							{body ?? placeholder(`Empty ${ELEMENT_LABELS[element.type].toLowerCase()}`)}
+						</div>
+						{editor && element.type === 'group' && element.content.elements.length === 0 && placeholder('Empty group')}
+						{editor && element.settings.hideOn?.length ? <p className="mt-1 text-[11px] opacity-70">Hidden on {element.settings.hideOn.join(', ')}</p> : null}
+						{grip(editor)}
+						{selectedBar(editor, element.id)}
+					</div>
+				);
+			})}
+		</div>
+	);
+}
+
 type TColumnProps = { column: TPageColumn; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor; grid?: boolean };
 
 function Column({ column, document, data, editor, grid }: TColumnProps) {
@@ -126,24 +160,7 @@ function Column({ column, document, data, editor, grid }: TColumnProps) {
 		>
 			{column.settings?.image && <ImageLayer src={column.settings.image} focus={column.settings.focus} overlay={column.settings.overlay} />}
 			{/* Its own box, so "the last element" is the last one and not the handle or bar that follow it */}
-			<div className={flowClasses(column.settings)}>
-				{column.elements.map((element) => {
-					const body = elementBody(element, document, data?.[element.id], !!editor, inlineEdit(editor, element));
-					if (!body && !editor) return null;
-
-					return (
-						<div key={element.id} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor, column.settings?.flow === 'row'), outline(editor, element.id))}>
-							{/* An iframe or player would swallow the click that selects the element */}
-							<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
-								{body ?? placeholder(`Empty ${ELEMENT_LABELS[element.type].toLowerCase()}`)}
-							</div>
-							{editor && element.settings.hideOn?.length ? <p className="mt-1 text-[11px] opacity-70">Hidden on {element.settings.hideOn.join(', ')}</p> : null}
-							{grip(editor)}
-							{selectedBar(editor, element.id)}
-						</div>
-					);
-				})}
-			</div>
+			<ElementList elements={column.elements} flow={column.settings} document={document} data={data} editor={editor} />
 			{editor && column.elements.length === 0 && placeholder('Empty column')}
 			{grip(editor)}
 			{selectedBar(editor, column.id)}

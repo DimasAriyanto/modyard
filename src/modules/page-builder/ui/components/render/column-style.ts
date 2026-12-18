@@ -45,7 +45,7 @@ export function columnClasses(settings: TColumnSettings | undefined, editing: bo
 }
 
 /** The classes of the box that holds the elements of a column: one under the other, or side by side and wrapping onto the next line */
-export function flowClasses(settings: TColumnSettings | undefined) {
+export function flowClasses(settings: Pick<TColumnSettings, 'flow' | 'spacing' | 'justify'> | undefined) {
 	const { flow = 'stack', spacing = 'md', justify = 'left' } = settings ?? {};
 
 	return flow === 'row' ? cn('flex min-w-0 flex-row flex-wrap items-center', FLOW_SPACINGS[spacing], FLOW_JUSTIFIES[justify]) : 'flex min-w-0 flex-col';
