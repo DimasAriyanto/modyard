@@ -63,8 +63,13 @@ const SlashList = forwardRef<TListHandle, TListProps>(function SlashList({ items
 	const current = useRef<HTMLButtonElement>(null);
 
 	// A new search starts from the top
-	useEffect(() => setSelected(0), [items]);
-	useEffect(() => current.current?.scrollIntoView({ block: 'nearest' }), [selected]);
+	// Written with braces: an effect may only return a function that cleans up, and these return what the call gives back
+	useEffect(() => {
+		setSelected(0);
+	}, [items]);
+	useEffect(() => {
+		current.current?.scrollIntoView({ block: 'nearest' });
+	}, [selected]);
 
 	useImperativeHandle(ref, () => ({
 		onKeyDown: (event) => {
