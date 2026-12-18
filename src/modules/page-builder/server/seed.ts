@@ -1,6 +1,6 @@
 import type { TModuleSeed } from '@/types/module';
 import { CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
-import type { TElementType, TPageBlock, TPageElement, TPageSection } from '../contracts';
+import type { TColumnSettings, TElementType, TPageBlock, TPageDocument, TPageElement, TPageSection } from '../contracts';
 import { toTextElement } from '../text-convert';
 import { categoryRepository } from './content-repository';
 import { albumService, categoryService, downloadService } from './content-service';
@@ -110,46 +110,187 @@ const showcase = (): TPageSection[] => [
 	]),
 ];
 
-const feature = (title: string, text: string) => [
-	element('heading', { text: title, level: 3 }, 'center'),
-	element('paragraph', { text }, 'center'),
-];
+type TTile = { width: [number, number]; rows: number; radius: NonNullable<NonNullable<TPageSection['columns'][number]['settings']>['radius']>; image?: string; elements?: TPageElement[]; background?: 'primary' };
+
+/** A grid of tiles of different heights: pictures cut in leaf, arch and pill shapes around a tile of text */
+const mosaic = (): TPageSection => {
+	const tiles: TTile[] = [
+		{ width: [3, 6], rows: 2, radius: 'arch', image: '/demo/mosaic-1.svg' },
+		{
+			width: [6, 12],
+			rows: 1,
+			radius: 'leaf-a',
+			background: 'primary',
+			elements: [
+				element('heading', { text: 'Made by hand, found in town', level: 2 }),
+				element('paragraph', { text: 'Olive oil pressed down the road, cheese aged in our own cellar and bread out of the oven by seven.' }),
+				element('button', { label: 'Visit the shop', url: '/contact', variant: 'outline', newTab: false }),
+			],
+		},
+		{ width: [3, 6], rows: 2, radius: 'leaf-b', image: '/demo/mosaic-3.svg' },
+		{ width: [3, 6], rows: 1, radius: 'pill', image: '/demo/mosaic-2.svg' },
+		{ width: [3, 6], rows: 1, radius: 'leaf-a', image: '/demo/mosaic-4.svg' },
+	];
+
+	return {
+		id: nextId(),
+		settings: { background: 'none', padding: 'lg', width: 'contained', layout: 'grid', rowHeight: 'md', gap: 'md' },
+		columns: tiles.map(({ width, rows, radius, image, elements = [], background }) => ({
+			id: nextId(),
+			width: { desktop: width[0], tablet: width[1], mobile: 12 },
+			settings: { radius, rows, ...(image ? { image } : {}), ...(background ? { background, padding: 'lg' as const, align: 'center' as const } : {}) },
+			elements,
+		})),
+	};
+};
+
+/** A section whose columns are written out, for the ones that need their own settings */
+const wide = (settings: Partial<TPageSection['settings']>, columns: { width?: [number, number]; settings?: TColumnSettings; elements: TPageElement[] }[]): TPageSection => ({
+	id: nextId(),
+	settings: { background: 'none', padding: 'md', width: 'contained', ...settings },
+	columns: columns.map(({ width = [12 / columns.length, 12], settings: columnSettings, elements }) => ({
+		id: nextId(),
+		width: { desktop: width[0], tablet: width[1], mobile: 12 },
+		...(columnSettings ? { settings: columnSettings } : {}),
+		elements,
+	})),
+});
+
+const picture = (url: string, alt: string, shape: 'circle' | 'leaf-left' | 'leaf-right') => element('image', { url, alt, caption: '', link: '', shape }, 'center');
+
+export const homeDocument = (contactFormId?: string): TPageDocument => ({
+	sections: [
+		// A picture behind the words, washed dark so they stay readable
+		wide({ padding: 'lg', width: 'full', image: '/demo/hero-shelves.svg', overlay: 'strong', minHeight: 'lg', align: 'center', animation: 'fade' }, [
+			{
+				elements: [
+					element('badge', { text: 'Open since 2012' }, 'center'),
+					element('heading', { text: 'Good food, slowly made', level: 1 }, 'center'),
+					element('paragraph', { text: 'Cheese, olive oil, cured meats and bread from makers within a day of our door.' }, 'center'),
+					element('button', { label: 'Our story', url: '/our-story', variant: 'primary', newTab: false }, 'center'),
+				],
+			},
+		]),
+		section(
+			{ padding: 'md' },
+			[element('info-grid', { columns: 3, items: [{ label: 'Makers we buy from', value: '40' }, { label: 'Years open', value: '12' }, { label: 'Cheeses on the counter', value: '30' }] })],
+		),
+		mosaic(),
+		section({ background: 'muted', padding: 'lg' }, [
+			element('heading', { text: 'From the counter', level: 2 }, 'center'),
+			element('card-grid', {
+				columns: 3,
+				items: [
+					{ imageUrl: '/demo/mosaic-1.svg', title: 'Olive oil', text: 'Cold pressed, bottled the week it is made.', linkUrl: '/contact', linkLabel: 'Ask for a taste' },
+					{ imageUrl: '/demo/mosaic-3.svg', title: 'Aged cheese', text: 'Eighteen months in our cellar, cut to order.', linkUrl: '/contact', linkLabel: 'Ask for a taste' },
+					{ imageUrl: '/demo/mosaic-5.svg', title: 'Spices', text: 'Smoked paprika and a dozen more, ground in small lots.', linkUrl: '/contact', linkLabel: 'Ask for a taste' },
+				],
+			}),
+		]),
+		section({ padding: 'lg' }, [
+			element('heading', { text: 'What our neighbours say', level: 2 }, 'center'),
+			element('testimonials', {
+				items: [
+					{ quote: 'The only place I trust for a cheese board.', name: 'Maya', role: 'Caterer', imageUrl: '/demo/team-1.svg' },
+					{ quote: 'They let me taste everything before I buy.', name: 'Daniel', role: 'Regular since 2014', imageUrl: '/demo/team-2.svg' },
+					{ quote: 'Bread that is still warm at the door.', name: 'Ines', role: 'Neighbour', imageUrl: '/demo/team-3.svg' },
+				],
+			}),
+		]),
+		wide({ background: 'muted', padding: 'lg' }, [
+			{
+				width: [6, 12],
+				settings: { align: 'center' },
+				elements: [
+					element('heading', { text: 'Visit or write to us', level: 2 }),
+					element('paragraph', { text: 'Come by for a taste, or send a note and we will have your order ready.' }),
+					element('list', { items: ['Monday to Friday, 8:00 to 18:00', 'Saturday, 8:00 to 14:00', 'Closed on Sunday'], ordered: false }),
+					element('accordion', {
+						items: [
+							{ title: 'Do you deliver?', text: 'Yes, within the city on weekdays. Ask at the counter or send us a note.' },
+							{ title: 'Can I order for an event?', text: 'Send the date and the number of guests, and we will suggest a board.' },
+						],
+					}),
+				],
+			},
+			{ width: [6, 12], settings: { background: 'card', border: 'thin', radius: 'xl', padding: 'lg', shadow: 'sm' }, elements: contactFormId ? [element('form', { form_id: contactFormId })] : [] },
+		]),
+	],
+});
+
+export const storyDocument = (): TPageDocument => ({
+	sections: [
+		section({ background: 'muted', padding: 'lg' }, [
+			element('badge', { text: 'Our story' }, 'center'),
+			element('heading', { text: 'Three friends, one counter', level: 1 }, 'center'),
+			element('paragraph', { text: 'We started with a folding table at the Saturday market and a wheel of cheese we could barely afford.' }, 'center'),
+		]),
+		wide({ padding: 'lg' }, [
+			{ width: [6, 12], settings: { image: '/demo/mosaic-2.svg', radius: 'leaf-a', minHeight: 'lg' }, elements: [] },
+			{
+				width: [6, 12],
+				settings: { align: 'center', padding: 'md' },
+				elements: [
+					element('heading', { text: 'We buy from people we know', level: 2 }),
+					element('paragraph', { text: 'Every maker on our shelves has stood at our counter. We know the farm, the press and the cellar, and we can tell you who made what you are holding.' }),
+					element('paragraph', { text: 'That is why the shelves are small and the stock changes with the season.' }),
+				],
+			},
+		]),
+		blockSection({
+			type: 'milestones',
+			heading: 'How we grew',
+			variant: 'timeline',
+			items: [
+				{ period: '2012', title: 'The market stall', text: 'A folding table, one cheese and a lot of tasting.' },
+				{ period: '2016', title: 'The first shop', text: 'A narrow room on the high street, with a cellar underneath.' },
+				{ period: '2020', title: 'Home delivery', text: 'Boxes on weekdays, packed the same morning.' },
+				{ period: '2024', title: 'A second counter', text: 'A bakery corner, so the bread no longer has to travel.' },
+			],
+		}, { background: 'muted' }),
+		wide({ padding: 'lg' }, [
+			{ width: [12, 12], elements: [element('heading', { text: 'The people behind the counter', level: 2 }, 'center')] },
+		]),
+		wide({ padding: 'none' }, [
+			{ width: [4, 12], elements: [picture('/demo/team-1.svg', 'Portrait of Maya', 'circle'), element('heading', { text: 'Maya', level: 3 }, 'center'), element('paragraph', { text: 'Cheese and cellar.' }, 'center')] },
+			{ width: [4, 12], elements: [picture('/demo/team-2.svg', 'Portrait of Daniel', 'leaf-left'), element('heading', { text: 'Daniel', level: 3 }, 'center'), element('paragraph', { text: 'Bread and ovens.' }, 'center')] },
+			{ width: [4, 12], elements: [picture('/demo/team-3.svg', 'Portrait of Ines', 'leaf-right'), element('heading', { text: 'Ines', level: 3 }, 'center'), element('paragraph', { text: 'Oils, spices and the books.' }, 'center')] },
+		]),
+		wide({ background: 'primary', padding: 'lg' }, [
+			{
+				elements: [
+					element('heading', { text: 'Come and say hello', level: 2 }, 'center'),
+					element('paragraph', { text: 'The kettle is always on and there is always something to taste.' }, 'center'),
+					element('button', { label: 'Get in touch', url: '/contact', variant: 'outline', newTab: false }, 'center'),
+				],
+			},
+		]),
+	],
+});
 
 const seedPages = async () => {
+	// The contact form comes with the demo forms, so it is found by its name
+	const contactForm = (await formRepository.findAll()).find((form) => form.name === 'Contact us');
 
 	const home = await pageService.create({
 		title: 'Beranda',
 		slug: 'beranda',
 		locale: DEFAULT_CONTENT_LOCALE,
 		is_home: true,
-		seo_description: 'Contoh halaman depan yang dibuat dengan page builder.',
-		document: {
-			sections: [
-				section({ background: 'primary', padding: 'lg' }, [
-					element('badge', { text: 'Data demo' }, 'center'),
-					element('heading', { text: 'Selamat datang', level: 1 }, 'center'),
-					element('paragraph', { text: 'Halaman ini dibuat dengan page builder. Ubah isinya lewat menu Website, Pages.' }, 'center'),
-					element('button', { label: 'Hubungi kami', url: '/contact', variant: 'primary', newTab: false }, 'center'),
-				]),
-				section(
-					{ padding: 'lg' },
-					feature('Cepat', 'Susun halaman dari section, kolom, dan elemen.'),
-					feature('Aman', 'Perubahan baru terlihat pengunjung setelah dipublish.'),
-					feature('Responsif', 'Lebar kolom diatur terpisah untuk desktop, tablet, dan ponsel.'),
-				),
-				section({ background: 'muted' }, [
-					element('heading', { text: 'Pertanyaan umum', level: 2 }, 'center'),
-					element('accordion', {
-						items: [
-							{ title: 'Bagaimana mengganti halaman depan?', text: 'Aktifkan "Home page" pada halaman yang diinginkan, lalu publish.' },
-							{ title: 'Apakah draft terlihat pengunjung?', text: 'Tidak. Hanya versi yang sudah dipublish yang tampil.' },
-						],
-					}),
-				]),
-			],
-		},
+		seo_description: 'A small food shop: cheese, oil, cured meats and bread from nearby makers.',
+		document: homeDocument(contactForm?.id),
 	});
 	await pageService.publish(home.id);
+
+	const story = await pageService.create({
+		title: 'Our story',
+		slug: 'our-story',
+		locale: DEFAULT_CONTENT_LOCALE,
+		is_home: false,
+		seo_description: 'Who we are, how the shop grew and the people behind the counter.',
+		document: storyDocument(),
+	});
+	await pageService.publish(story.id);
 
 	await pageService.create({
 		title: 'Layanan',
@@ -168,7 +309,7 @@ const seedPages = async () => {
 	});
 	await pageService.publish(components.id);
 
-	return '3 pages (home and component showcase published, one draft)';
+	return '4 pages (home, our story and component showcase published, one draft)';
 };
 
 const seedContent = async () => {
@@ -259,9 +400,11 @@ const seedForm = async () => {
 /** The parts are checked apart, so a site that already has pages still gets the demo posts */
 const seed: TModuleSeed = async () => {
 	const results: string[] = [];
+	// The forms come first, because the home page shows one of them
+	const forms = await seedForm();
 	if ((await pageRepository.count({ type: 'page' })) === 0) results.push(await seedPages());
 	if ((await categoryRepository.findAll({})).length === 0) results.push(await seedContent());
-	for (const result of [await seedForm(), await seedMenus(), await seedLegalPages()]) if (result) results.push(result);
+	for (const result of [forms, await seedMenus(), await seedLegalPages()]) if (result) results.push(result);
 
 	return results.join('; ') || 'skipped, already has data';
 };

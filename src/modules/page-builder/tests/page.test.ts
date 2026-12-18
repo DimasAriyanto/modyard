@@ -258,7 +258,7 @@ test('the demo pages pass validation', async () => {
 		for (const version of entry.translations) await ok('DELETE', `/pages/${version.id}`);
 	}
 	const result = await seed();
-	assert.match(result, /3 pages/);
+	assert.match(result, /4 pages/);
 	// The pages the footer links to
 	assert.match(result, /6 legal pages/);
 	for (const slug of ['about', 'privacy-policy', 'terms-of-service']) {
