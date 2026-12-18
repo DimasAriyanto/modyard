@@ -22,6 +22,7 @@ import seed from '@/modules/page-builder/server/seed';
 import { pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { createElement as h, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { matching } from '@/components/ui/slash-menu-extension';
 import { hasInlineIcons, htmlWithIcons } from '@/modules/page-builder/ui/components/render/html-with-icons';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
@@ -416,6 +417,19 @@ test('an icon inside a text is kept when saved, drawn on the page, and anything 
 	// Text with markup characters, links and alignment come through unchanged
 	const link = renderToStaticMarkup(h(Fragment, null, htmlWithIcons('<p style="text-align: center">1 &lt; 2 &amp; <a href="/a?x=1&amp;y=2" target="_blank">go</a><span data-icon="Star"></span></p>')));
 	assert.match(link, /<p style="text-align:center">1 &lt; 2 &amp; <a href="\/a\?x=1&amp;y=2" target="_blank">go<\/a><svg/);
+});
+
+test('the "/" menu finds commands by label or keyword, and every word has to match', () => {
+	const labels = (query: string) => matching(query).map((item) => item.label);
+
+	assert.equal(labels('').length, 11);
+	assert.deepEqual(labels('head'), ['Heading 1', 'Heading 2', 'Heading 3']);
+	assert.deepEqual(labels('H2'), ['Heading 2']);
+	assert.deepEqual(labels('icon'), ['Icon']);
+	// A keyword finds it too, and words in any order
+	assert.deepEqual(labels('emoji'), ['Icon']);
+	assert.deepEqual(labels('list bul'), ['Bulleted list']);
+	assert.deepEqual(labels('nothing like this'), []);
 });
 
 test('a grid section keeps its rows and takes more than 6 columns, and a plain one does not', async () => {

@@ -7,6 +7,7 @@ import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Link as LinkIcon, Lis
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { richTextExtensions } from '@/components/ui/rich-text-editor';
+import { SlashMenu } from '@/components/ui/slash-menu-extension';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { cn } from '@/libs/utils';
 import { IconDialog } from '@/modules/page-builder/ui/components/editor/icon-dialog';
@@ -28,7 +29,7 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 	const [picking, setPicking] = useState<{ at: number; replacing: string | null } | null>(null);
 
 	const editor = useEditor({
-		extensions: richTextExtensions('underline'),
+		extensions: [...richTextExtensions('underline'), SlashMenu.configure({ onIcon: (at) => setPicking({ at, replacing: null }) })],
 		content: html,
 		immediatelyRender: false,
 		editable: active,
