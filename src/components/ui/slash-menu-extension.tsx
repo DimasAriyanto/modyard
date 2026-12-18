@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Extension, ReactRenderer, type Editor, type Range } from '@tiptap/react';
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
-import { AlignCenter, AlignLeft, AlignRight, Heading1, Heading2, Heading3, Link as LinkIcon, List, ListOrdered, Pilcrow, Smile, type LucideIcon } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Heading1, Heading2, Heading3, Link as LinkIcon, List, ListOrdered, Pilcrow, Smile, SmilePlus, type LucideIcon } from 'lucide-react';
 import { cn } from '@/libs/utils';
 
 type TItem = {
@@ -19,10 +19,12 @@ type TItem = {
 export type TSlashActions = {
 	/** Asks which icon to put where the "/" was typed */
 	onIcon: (at: number) => void;
+	/** Asks which emoji to put where the "/" was typed */
+	onEmoji: (at: number) => void;
 };
 
-/** `all` for a text with formats; `icon` for a plain text, where an icon is the only thing that can be added */
-export type TSlashScope = 'all' | 'icon';
+/** `all` for a text with formats; `plain` for a plain text, where only an icon or an emoji can be added */
+export type TSlashScope = 'all' | 'plain';
 type TSlashOptions = TSlashActions & { scope: TSlashScope };
 
 // Each command first takes away the "/" and what was typed after it
@@ -35,7 +37,8 @@ const ITEMS: TItem[] = [
 	{ label: 'Paragraph', description: 'Plain text', icon: Pilcrow, keywords: 'text normal body', run: (editor, range) => clear(editor, range).setParagraph().run() },
 	{ label: 'Bulleted list', description: 'A list with bullets', icon: List, keywords: 'ul unordered', run: (editor, range) => clear(editor, range).toggleBulletList().run() },
 	{ label: 'Numbered list', description: 'A list with numbers', icon: ListOrdered, keywords: 'ol ordered', run: (editor, range) => clear(editor, range).toggleOrderedList().run() },
-	{ label: 'Icon', description: 'Put an icon in the line', icon: Smile, keywords: 'symbol emoji picture media', run: (editor, range, { onIcon }) => { clear(editor, range).run(); onIcon(range.from); } },
+	{ label: 'Icon', description: 'Put an icon in the line', icon: Smile, keywords: 'symbol picture media', run: (editor, range, { onIcon }) => { clear(editor, range).run(); onIcon(range.from); } },
+	{ label: 'Emoji', description: 'Add an emoji', icon: SmilePlus, keywords: 'smiley face reaction', run: (editor, range, { onEmoji }) => { clear(editor, range).run(); onEmoji(range.from); } },
 	{
 		label: 'Link',
 		description: 'Add a link',
@@ -56,7 +59,7 @@ const ITEMS: TItem[] = [
 export const matching = (query: string, scope: TSlashScope = 'all') => {
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
-	return ITEMS.filter((item) => (scope === 'all' || item.label === 'Icon') && words.every((word) => `${item.label} ${item.keywords}`.toLowerCase().includes(word)));
+	return ITEMS.filter((item) => (scope === 'all' || item.label === 'Icon' || item.label === 'Emoji') && words.every((word) => `${item.label} ${item.keywords}`.toLowerCase().includes(word)));
 };
 
 type TListHandle = { onKeyDown: (event: KeyboardEvent) => boolean };
@@ -123,7 +126,7 @@ export const SlashMenu = Extension.create<TSlashOptions>({
 	name: 'slashMenu',
 
 	addOptions() {
-		return { onIcon: () => undefined, scope: 'all' };
+		return { onIcon: () => undefined, onEmoji: () => undefined, scope: 'all' };
 	},
 
 	addProseMirrorPlugins() {

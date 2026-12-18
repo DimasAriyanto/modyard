@@ -23,6 +23,7 @@ import { pageDocumentSchema, type TBlockType, type TElementType, type TPageDocum
 import { createElement as h, Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { withoutIcons } from '@/components/inline-icon';
+import { findEmojis } from '@/components/emoji-list';
 import { matching } from '@/components/ui/slash-menu-extension';
 import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
 import { elementBody } from '@/modules/page-builder/ui/components/render/elements';
@@ -425,12 +426,13 @@ test('an icon inside a text is kept when saved, drawn on the page, and anything 
 test('the "/" menu finds commands by label or keyword, and every word has to match', () => {
 	const labels = (query: string) => matching(query).map((item) => item.label);
 
-	assert.equal(labels('').length, 11);
+	assert.equal(labels('').length, 12);
 	assert.deepEqual(labels('head'), ['Heading 1', 'Heading 2', 'Heading 3']);
 	assert.deepEqual(labels('H2'), ['Heading 2']);
 	assert.deepEqual(labels('icon'), ['Icon']);
 	// A keyword finds it too, and words in any order
-	assert.deepEqual(labels('emoji'), ['Icon']);
+	assert.deepEqual(labels('emoji'), ['Emoji']);
+	assert.deepEqual(labels('smiley'), ['Emoji']);
 	assert.deepEqual(labels('list bul'), ['Bulleted list']);
 	assert.deepEqual(labels('nothing like this'), []);
 });
@@ -466,10 +468,21 @@ test('icons written into a plain text are kept, drawn in the line, and left out 
 	assert.equal(withoutIcons('No icons'), 'No icons');
 });
 
-test('the "/" menu of a plain text only offers the icon', () => {
-	assert.deepEqual(matching('', 'icon').map((item) => item.label), ['Icon']);
-	assert.deepEqual(matching('head', 'icon'), []);
-	assert.equal(matching('', 'all').length, 11);
+test('the "/" menu of a plain text only offers an icon or an emoji', () => {
+	assert.deepEqual(matching('', 'plain').map((item) => item.label), ['Icon', 'Emoji']);
+	assert.deepEqual(matching('head', 'plain'), []);
+	assert.equal(matching('', 'all').length, 12);
+});
+
+test('the emoji list finds an emoji by any word of its name, has no repeats, and every emoji is a few characters', () => {
+	assert.deepEqual(findEmojis('cheese').map((item) => item.char), ['🧀']);
+	assert.ok(findEmojis('heart').length >= 8);
+	assert.deepEqual(findEmojis('no such thing'), []);
+	// A shared word and several words, in any order
+	assert.deepEqual(findEmojis('red heart').map((item) => item.char), ['❤️']);
+	const all = findEmojis('');
+	assert.equal(new Set(all.map((item) => item.char)).size, all.length);
+	assert.ok(all.length >= 130);
 });
 
 test('a grid section keeps its rows and takes more than 6 columns, and a plain one does not', async () => {
