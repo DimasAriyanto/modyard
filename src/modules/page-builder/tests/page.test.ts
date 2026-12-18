@@ -25,6 +25,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { withoutIcons } from '@/components/inline-icon';
 import { findEmojis } from '@/components/emoji-list';
 import { matching } from '@/components/ui/slash-menu-extension';
+import { flowClasses } from '@/modules/page-builder/ui/components/render/column-style';
 import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
 import { elementBody } from '@/modules/page-builder/ui/components/render/elements';
 import { hasInlineIcons, htmlWithIcons } from '@/modules/page-builder/ui/components/render/html-with-icons';
@@ -352,6 +353,23 @@ test('an element keeps its appearance settings, and an old page without them sta
 
 	for (const settings of [{ ...styled.settings, color: '#ff0000' }, { ...styled.settings, hideOn: ['watch'] }, { ...styled.settings, spaceBefore: 'huge' }]) {
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section({ ...styled, settings })] } }, 400, /Validation failed/);
+	}
+});
+
+test('a column can lay its elements in a row, and refuses unknown values', async () => {
+	const settings = { flow: 'row', spacing: 'lg', justify: 'center' };
+	const row = section(element('badge', { text: 'One' }), element('badge', { text: 'Two' }));
+	row.columns[0] = { ...row.columns[0], settings } as (typeof row.columns)[0];
+	const page = await save(await create('Elemen sebaris'), row);
+	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
+
+	assert.match(flowClasses(settings as never), /flex-row flex-wrap.*gap-8.*justify-center/);
+	assert.match(flowClasses(undefined), /flex-col/);
+
+	for (const bad of [{ flow: 'grid' }, { spacing: 'xl' }, { justify: 'middle' }]) {
+		const invalid = section(element('badge', { text: 'x' }));
+		invalid.columns[0] = { ...invalid.columns[0], settings: bad } as (typeof invalid.columns)[0];
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [invalid] } }, 400, /Validation failed/);
 	}
 });
 

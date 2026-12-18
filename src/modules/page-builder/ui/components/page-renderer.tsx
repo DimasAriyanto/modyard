@@ -12,7 +12,7 @@ import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection
 import { ELEMENT_LABELS } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { ImageLayer } from './render/image-layer';
-import { columnClasses } from './render/column-style';
+import { columnClasses, flowClasses } from './render/column-style';
 import { elementBody, elementClasses, type TInlineEdit } from './render/elements';
 import { RevealOnScroll } from './render/reveal';
 import { rowClasses, sectionClasses } from './render/section-style';
@@ -126,13 +126,13 @@ function Column({ column, document, data, editor, grid }: TColumnProps) {
 		>
 			{column.settings?.image && <ImageLayer src={column.settings.image} focus={column.settings.focus} overlay={column.settings.overlay} />}
 			{/* Its own box, so "the last element" is the last one and not the handle or bar that follow it */}
-			<div className="flex min-w-0 flex-col">
+			<div className={flowClasses(column.settings)}>
 				{column.elements.map((element) => {
 					const body = elementBody(element, document, data?.[element.id], !!editor, inlineEdit(editor, element));
 					if (!body && !editor) return null;
 
 					return (
-						<div key={element.id} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
+						<div key={element.id} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor, column.settings?.flow === 'row'), outline(editor, element.id))}>
 							{/* An iframe or player would swallow the click that selects the element */}
 							<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
 								{body ?? placeholder(`Empty ${ELEMENT_LABELS[element.type].toLowerCase()}`)}
