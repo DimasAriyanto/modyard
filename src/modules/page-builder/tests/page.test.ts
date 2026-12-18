@@ -383,6 +383,21 @@ test('a picture keeps each of its shapes, and an unknown shape is refused', asyn
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(picture('heart'))] } }, 400, /Validation failed/);
 });
 
+test('an icon keeps its name, link, size, shape and fill, and an unknown size, shape or fill is refused', async () => {
+	const icon = (extra: Record<string, unknown> = {}) => element('icon', { name: 'Heart', link: '/contact', ...extra });
+	const page = await save(await create('Ikon'), section(icon(), icon({ size: 'xl', shape: 'circle', fill: 'solid' })));
+
+	const [plain, shaped] = page.document.sections[0].columns[0].elements.map((item: TPageElement) => item.content);
+	assert.deepEqual(plain, { name: 'Heart', link: '/contact' });
+	assert.deepEqual(shaped, { name: 'Heart', link: '/contact', size: 'xl', shape: 'circle', fill: 'solid' });
+	// Added from the editor with its default content, so no link is needed to start
+	assert.equal(createElement('icon').type, 'icon');
+
+	for (const bad of [{ size: 'huge' }, { shape: 'star' }, { fill: 'gradient' }, { link: 'javascript:alert(1)' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(icon(bad))] } }, 400, /Validation failed/);
+	}
+});
+
 test('a grid section keeps its rows and takes more than 6 columns, and a plain one does not', async () => {
 	const tiles = (count: number, rows = 1) => {
 		const grid = createSection(Array<number>(count).fill(1));

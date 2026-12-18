@@ -1,10 +1,14 @@
 'use client';
 
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Icon, type IconName } from '@/components/icon';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { type TPageElement } from '@/modules/page-builder/contracts';
 import { useForms } from '@/modules/page-builder/ui/hooks/use-form';
 import { ChoiceField } from './choice-field';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
+import { IconDialog } from './icon-dialog';
 
 const COLUMN_CHOICES: [string, string][] = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
 
@@ -24,6 +28,22 @@ function FormPicker({ value, onChange }: { value: string; onChange: (formId: str
 			options={forms.map((form) => [form.id, `${form.name} (${form.locale.toUpperCase()})${form.is_active ? '' : ', switched off'}`])}
 			onChange={onChange}
 		/>
+	);
+}
+
+/** The icon in use, with a button that opens the grid to change it */
+function IconPicker({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<div className="grid gap-2">
+			<p className="text-sm font-medium">Icon</p>
+			<Button type="button" variant="outline" className="justify-start gap-2" onClick={() => setOpen(true)}>
+				{value ? <Icon name={value as IconName} className="size-4" /> : null}
+				{value ? `${value}, change` : 'Choose an icon'}
+			</Button>
+			<IconDialog open={open} value={value} onPick={onChange} onClose={() => setOpen(false)} />
+		</div>
 	);
 }
 
@@ -116,6 +136,13 @@ export function ElementFields({ element, onChange }: ElementFieldsProps) {
 			);
 		case 'badge':
 			return <TextField label="Text" value={element.content.text} onChange={(text) => patch(element, { text })} />;
+		case 'icon':
+			return (
+				<>
+					<IconPicker value={element.content.name} onChange={(name) => patch(element, { name })} />
+					<TextField label="Link address" hint="Optional. Makes the icon a link" value={element.content.link} onChange={(link) => patch(element, { link })} />
+				</>
+			);
 		case 'preformatted':
 			return <TextField label="Text, shown exactly as typed" rows={10} value={element.content.text} onChange={(text) => patch(element, { text })} />;
 		case 'table':

@@ -60,6 +60,10 @@ export const ELEMENT_WIDTHS = ['auto', 'narrow', 'full'] as const;
 export const TEXT_SIZES = ['sm', 'base', 'lg', 'xl'] as const;
 /** Colours of the theme, so a page keeps its look when the theme changes */
 export const TEXT_COLORS = ['default', 'muted', 'primary', 'destructive'] as const;
+/** An icon element: how big it is, the shape behind it and how that shape is filled. Its colour is the element's own colour */
+export const ICON_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
+export const ICON_SHAPES = ['none', 'circle', 'rounded'] as const;
+export const ICON_FILLS = ['soft', 'solid', 'outline'] as const;
 export const DEVICES = ['desktop', 'tablet', 'mobile'] as const;
 
 /** Every setting but `align` is optional, so pages saved before they existed stay valid and look the same */
@@ -98,6 +102,8 @@ export const pageElementSchema = z.discriminatedUnion('type', [
 	element('video', { url: sourceUrl }),
 	element('accordion', { items: z.array(z.object({ title: text(300), text: text(5000) })).max(50) }),
 	element('badge', { text: text(100) }),
+	// A Lucide icon by name. Size, shape and fill are optional so the first choice is what an unset value means
+	element('icon', { name: text(60), link: linkUrl, size: z.enum(ICON_SIZES).optional(), shape: z.enum(ICON_SHAPES).optional(), fill: z.enum(ICON_FILLS).optional() }),
 	element('preformatted', { text: text(20_000) }),
 	element('table', { rows: z.array(z.array(text(500)).max(12)).max(100), header: z.boolean(), caption: text(300) }),
 	element('info-grid', { columns: z.number().int().min(1).max(4), items: items({ label: text(150), value: text(300) }) }),
