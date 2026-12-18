@@ -20,6 +20,9 @@ import {
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
 import { pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
+import { createElement as h, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { hasInlineIcons, htmlWithIcons } from '@/modules/page-builder/ui/components/render/html-with-icons';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
 
@@ -396,6 +399,23 @@ test('an icon keeps its name, link, size, shape and fill, and an unknown size, s
 	for (const bad of [{ size: 'huge' }, { shape: 'star' }, { fill: 'gradient' }, { link: 'javascript:alert(1)' }]) {
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(icon(bad))] } }, 400, /Validation failed/);
 	}
+});
+
+test('an icon inside a text is kept when saved, drawn on the page, and anything else in a span is unwrapped', async () => {
+	const html = '<p>Hello <span data-icon="Heart"></span> <strong>world</strong></p><p><span style="color:red" onclick="x()">plain</span><span data-icon="Bad Name!">x</span></p><h2>Title</h2>';
+	const page = await save(await create('Ikon di teks'), section(element('text', { html })));
+
+	const saved = (page.document.sections[0].columns[0].elements[0].content as { html: string }).html;
+	assert.equal(saved, '<p>Hello <span data-icon="Heart"></span> <strong>world</strong></p><p>plainx</p><h2>Title</h2>');
+
+	// The page draws the icon as an svg in the line, and the rest as it was
+	const drawn = renderToStaticMarkup(h(Fragment, null, htmlWithIcons(saved)));
+	assert.match(drawn, /<p>Hello <svg[^>]*lucide-heart[^>]*>/);
+	assert.match(drawn, /<\/svg> <strong>world<\/strong><\/p><p>plainx<\/p><h2>Title<\/h2>/);
+	assert.equal(hasInlineIcons('<p>No icon</p>'), false);
+	// Text with markup characters, links and alignment come through unchanged
+	const link = renderToStaticMarkup(h(Fragment, null, htmlWithIcons('<p style="text-align: center">1 &lt; 2 &amp; <a href="/a?x=1&amp;y=2" target="_blank">go</a><span data-icon="Star"></span></p>')));
+	assert.match(link, /<p style="text-align:center">1 &lt; 2 &amp; <a href="\/a\?x=1&amp;y=2" target="_blank">go<\/a><svg/);
 });
 
 test('a grid section keeps its rows and takes more than 6 columns, and a plain one does not', async () => {

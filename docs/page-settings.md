@@ -8,7 +8,7 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
 | **Section** | The band across the page: background colour or picture (with its focus and overlay), minimum height and content position, top and bottom border, space between bands, page width, layout (columns, or a grid with its row height and space between cells), animation, hide on | What is inside it |
 | **Column** | The box: width per device, background colour or picture (with its focus and overlay), minimum height (in a grid: its height in rows), border, corners (rounded, leaf, arch or pill), shadow, inner space, vertical alignment, animation, hide on | Anything about a single piece of content |
 | **Element** | One piece of content: alignment, space to its neighbours, content width, hide on, and what is specific to its type (for a picture: its shape, drawn with rounded corners or a clip-path, so no border or shadow on it); for an icon: its name, size, the shape behind it and how that shape is filled, with the colour being the element's own colour | Boxes, animation |
-| **Text** (words inside a text element) | Style, bold, italic, colour, link | Layout |
+| **Text** (words inside a text element) | Style, bold, italic, colour, link, and icons that take the size and colour of the words around them (no shape or background; use an Icon element for those) | Layout |
 
 ## Rules
 

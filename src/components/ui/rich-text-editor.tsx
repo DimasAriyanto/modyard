@@ -15,6 +15,7 @@ import ListItem from '@tiptap/extension-list-item'
 import Link from '@tiptap/extension-link'
 import TextAlign from '@tiptap/extension-text-align'
 import Image from '@tiptap/extension-image'
+import { InlineIcon } from '@/components/ui/inline-icon-extension'
 import { Button } from '@/components/ui/button'
 import {
   Bold as BoldIcon,
@@ -65,6 +66,7 @@ export function richTextExtensions(linkClass = 'text-primary hover:text-primary/
     }),
     Bold,
     Italic,
+    InlineIcon,
     Underline,
     Strike,
     Heading.configure({
