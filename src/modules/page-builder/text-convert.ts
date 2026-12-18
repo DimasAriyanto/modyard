@@ -6,13 +6,16 @@ import type { TPageDocument, TPageElement } from './contracts';
 
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** The icon marks of a plain text become the icons of a Text, which are empty spans that name them */
+const withIcons = (escaped: string) => escaped.replace(/\[\[icon:([A-Za-z0-9]{1,60})\]\]/g, '<span data-icon="$1"></span>');
+
 /** Plain text as HTML: a blank line starts a paragraph, a single line break stays one */
 function paragraphsHtml(text: string) {
 	return text
 		.split(/\n{2,}/)
 		.map((part) => part.trim())
 		.filter(Boolean)
-		.map((part) => `<p>${escapeHtml(part).replace(/\n/g, '<br>')}</p>`)
+		.map((part) => `<p>${withIcons(escapeHtml(part)).replace(/\n/g, '<br>')}</p>`)
 		.join('');
 }
 
@@ -22,7 +25,7 @@ export function toTextElement(element: TPageElement): TPageElement {
 		case 'heading': {
 			const { text, level } = element.content;
 
-			return { ...element, type: 'text', content: { html: text.trim() ? `<h${level}>${escapeHtml(text)}</h${level}>` : '' } };
+			return { ...element, type: 'text', content: { html: text.trim() ? `<h${level}>${withIcons(escapeHtml(text))}</h${level}>` : '' } };
 		}
 		case 'paragraph':
 			return { ...element, type: 'text', content: { html: paragraphsHtml(element.content.text) } };

@@ -6,6 +6,7 @@ import { cn } from '@/libs/utils';
 import type { TPageBlock } from '@/modules/page-builder/contracts';
 import type { TInlineEdit } from './elements';
 import { InlineText } from './inline-text';
+import { plain } from './plain-text';
 import { ButtonLink, Card, Picture } from './parts';
 
 type TBlockOf<T extends TPageBlock['type']> = Extract<TPageBlock, { type: T }>;
@@ -72,9 +73,9 @@ export function SlideCarousel({ block, editing, inline }: { block: TBlockOf<'car
 									</>
 								) : (
 									<>
-										{slide.subtitle && <p className="text-sm font-semibold uppercase opacity-80">{slide.subtitle}</p>}
-										{slide.title && <h2 className="text-3xl font-bold tracking-tight @2xl:text-5xl">{slide.title}</h2>}
-										{slide.text && <p className="whitespace-pre-line opacity-90">{slide.text}</p>}
+										{slide.subtitle && <p className="text-sm font-semibold uppercase opacity-80">{plain(slide.subtitle)}</p>}
+										{slide.title && <h2 className="text-3xl font-bold tracking-tight @2xl:text-5xl">{plain(slide.title)}</h2>}
+										{slide.text && <p className="whitespace-pre-line opacity-90">{plain(slide.text)}</p>}
 										{slide.linkLabel && <ButtonLink label={slide.linkLabel} url={slide.linkUrl} />}
 									</>
 								)}

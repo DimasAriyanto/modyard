@@ -10,7 +10,7 @@ import { richTextExtensions } from '@/components/ui/rich-text-editor';
 import { SlashMenu } from '@/components/ui/slash-menu-extension';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { cn } from '@/libs/utils';
-import { IconDialog } from '@/modules/page-builder/ui/components/editor/icon-dialog';
+import { EditorIconDialog, iconUnder, type TIconPick } from './icon-picking';
 
 interface InlineRichTextProps {
 	html: string;
@@ -26,7 +26,7 @@ const isEmpty = (html: string) => !html.replace(/<p[^>]*><\/p>/g, '').trim();
 /** The rich text of an element on the editor canvas. Looks like the page until selected, then it can be typed in with a small toolbar */
 export function InlineRichText({ html, className, active, onCommit }: InlineRichTextProps) {
 	// An icon being chosen: where it goes in the text, and the one it replaces, if any
-	const [picking, setPicking] = useState<{ at: number; replacing: string | null } | null>(null);
+	const [picking, setPicking] = useState<TIconPick>(null);
 
 	const editor = useEditor({
 		extensions: [...richTextExtensions('underline'), SlashMenu.configure({ onIcon: (at) => setPicking({ at, replacing: null }) })],
@@ -61,18 +61,8 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 
 	// A double click on an icon in the text changes it; the button inserts a new one at the cursor
 	const editIcon = (event: React.MouseEvent) => {
-		const target = (event.target as HTMLElement).closest<HTMLElement>('[data-icon]');
-		if (!target || !active) return;
-		setPicking({ at: editor.view.posAtDOM(target, 0), replacing: target.getAttribute('data-icon') });
-	};
-	const pickIcon = (name: string) => {
-		if (!picking) return;
-		const chain = editor.chain().focus();
-		if (picking.replacing) chain.command(({ tr }) => {
-				tr.setNodeMarkup(picking.at, undefined, { name });
-				return true;
-			}).run();
-		else chain.insertContentAt(picking.at, { type: 'inlineIcon', attrs: { name } }).run();
+		const found = active ? iconUnder(editor, event) : null;
+		if (found) setPicking(found);
 	};
 	const link = () => {
 		const url = window.prompt('Link address (leave empty to remove the link):', editor.getAttributes('link').href ?? 'https://');
@@ -102,11 +92,10 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 	];
 
 	return (
-		<div ref={box} className="relative">
+		<div ref={box} className="relative" onDoubleClick={editIcon}>
 			<EditorContent
 				editor={editor}
 				className={cn(className, active && 'cursor-text')}
-				onDoubleClick={editIcon}
 				onKeyDown={(event) => {
 					if (event.key === 'Escape') editor.commands.blur();
 				}}
@@ -124,7 +113,7 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 					<Smile className="size-3.5" />
 				</button>
 			)}
-			{picking && <IconDialog open value={picking.replacing ?? ''} onPick={pickIcon} onClose={() => setPicking(null)} />}
+			<EditorIconDialog editor={editor} picking={picking} onClose={() => setPicking(null)} />
 			{isEmpty(html) && <p className="pointer-events-none absolute top-0 left-0 opacity-50">Write something</p>}
 			{/* With words selected, the format tools take the place of the actions in the bar of the element */}
 			{formatting &&

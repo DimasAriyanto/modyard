@@ -1,7 +1,15 @@
 'use client';
 
-import type { ElementType } from 'react';
+import { useEffect, useState, type ElementType } from 'react';
+import { EditorContent, Extension, useEditor, type Editor, type JSONContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { SuggestionPluginKey } from '@tiptap/suggestion';
+import { InlineIcon } from '@/components/ui/inline-icon-extension';
+import { SlashMenu } from '@/components/ui/slash-menu-extension';
+import { ICON_MARK_SPLIT, iconMark, iconOfMark } from '@/components/inline-icon';
 import { cn } from '@/libs/utils';
+import { EditorIconDialog, iconUnder, type TIconPick } from './icon-picking';
+import { plain } from './plain-text';
 
 interface InlineTextProps {
 	as: ElementType;
@@ -12,13 +20,129 @@ interface InlineTextProps {
 	active: boolean;
 	/** One line: Enter ends the edit instead of adding a line */
 	single?: boolean;
+	/** Whether "/" offers icons, which are kept inside the text. Off for text that is shown exactly as typed */
+	icons?: boolean;
 	className?: string;
 	id?: string;
 	onCommit: (value: string) => void;
 }
 
-/** Text of an element on the editor canvas, typed over in place. Plain text only; it is saved when the cursor leaves */
-export function InlineText({ as: Tag, value, placeholder, active, single, className, id, onCommit }: InlineTextProps) {
+/** A text with icon marks as the editor holds it: one paragraph, line breaks and icon nodes */
+function toDoc(value: string): JSONContent {
+	const content: JSONContent[] = [];
+	value.split('\n').forEach((line, index) => {
+		if (index > 0) content.push({ type: 'hardBreak' });
+		for (const piece of line.split(ICON_MARK_SPLIT)) {
+			const icon = iconOfMark(piece);
+			if (icon) content.push({ type: 'inlineIcon', attrs: { name: icon } });
+			else if (piece) content.push({ type: 'text', text: piece });
+		}
+	});
+
+	return { type: 'doc', content: [content.length ? { type: 'paragraph', content } : { type: 'paragraph' }] };
+}
+
+/** The text with icon marks that the editor holds */
+function toText(editor: Editor, single?: boolean) {
+	const lines: string[] = [];
+	editor.state.doc.forEach((paragraph) => {
+		let line = '';
+		paragraph.forEach((node) => {
+			if (node.type.name === 'hardBreak') line += '\n';
+			else if (node.type.name === 'inlineIcon') line += iconMark(node.attrs.name as string);
+			else line += node.text ?? '';
+		});
+		lines.push(line);
+	});
+	const text = lines.join('\n').replace(/\n+$/, '');
+
+	return single ? text.replace(/\s*\n\s*/g, ' ') : text;
+}
+
+/** Enter and Escape leave the text, or add a line in one that has several. Does nothing while the "/" menu is open, which uses those keys itself */
+const PlainKeys = Extension.create<{ single?: boolean }>({
+	name: 'plainKeys',
+	priority: 1000,
+
+	addKeyboardShortcuts() {
+		const menuOpen = () => !!SuggestionPluginKey.getState(this.editor.state)?.active;
+
+		return {
+			Enter: () => {
+				if (menuOpen()) return false;
+				if (this.options.single) return this.editor.commands.blur();
+
+				return this.editor.commands.setHardBreak();
+			},
+			'Mod-Enter': () => this.editor.commands.blur(),
+			Escape: () => (menuOpen() ? false : this.editor.commands.blur()),
+		};
+	},
+});
+
+// Only a paragraph of words, line breaks and icons: no format of its own
+const EXTENSIONS_OFF = {
+	heading: false,
+	blockquote: false,
+	bulletList: false,
+	orderedList: false,
+	listItem: false,
+	listKeymap: false,
+	codeBlock: false,
+	code: false,
+	horizontalRule: false,
+	bold: false,
+	italic: false,
+	strike: false,
+	underline: false,
+	link: false,
+} as const;
+
+type TEditorProps = Pick<InlineTextProps, 'as' | 'value' | 'placeholder' | 'single' | 'className' | 'id' | 'onCommit'>;
+
+/** A text typed in place, with a "/" menu that adds icons. Held in a small editor that only exists while the element is selected */
+function IconText({ as, value, placeholder, single, className, id, onCommit }: TEditorProps) {
+	const [picking, setPicking] = useState<TIconPick>(null);
+	const editor = useEditor({
+		extensions: [StarterKit.configure(EXTENSIONS_OFF), InlineIcon, PlainKeys.configure({ single }), SlashMenu.configure({ scope: 'icon', onIcon: (at) => setPicking({ at, replacing: null }) })],
+		content: toDoc(value),
+		immediatelyRender: false,
+		shouldRerenderOnTransaction: true,
+		editorProps: { attributes: { class: 'outline-none' } },
+		onUpdate: ({ editor: current }) => onCommit(toText(current, single)),
+		// A draggable parent would turn selecting text into a drag
+		onFocus: ({ editor: current }) => current.view.dom.closest('[draggable]')?.setAttribute('draggable', 'false'),
+		onBlur: ({ editor: current }) => current.view.dom.closest('[draggable]')?.setAttribute('draggable', 'true'),
+	});
+
+	// Undo or a reload changes the text from outside; typing here already matches it
+	useEffect(() => {
+		if (editor && !editor.isFocused && value !== toText(editor, single)) editor.commands.setContent(toDoc(value), { emitUpdate: false });
+	}, [editor, value, single]);
+
+	// A paragraph cannot hold the box of the editor, so it is a div while it is typed in
+	const Tag = as === 'p' ? 'div' : as;
+	// The icons are drawn in portals beside the box of the editor, so a double click on one only reaches what holds both
+	const wrap = (children: React.ReactNode) => (
+		<Tag id={id} className={cn(className, 'relative cursor-text')} onDoubleClick={(event: React.MouseEvent) => editor && setPicking(iconUnder(editor, event) ?? picking)}>
+			{children}
+		</Tag>
+	);
+	if (!editor) return wrap(plain(value));
+
+	return wrap(
+		<>
+			<EditorContent editor={editor} />
+			{editor.isEmpty && <span aria-hidden className="pointer-events-none absolute top-0 left-0 opacity-50">{placeholder}</span>}
+			<EditorIconDialog editor={editor} picking={picking} onClose={() => setPicking(null)} />
+		</>,
+	);
+}
+
+/** Text of an element on the editor canvas, typed over in place. It is saved as it changes. Icons are kept in the words as marks */
+export function InlineText({ as: Tag, value, placeholder, active, single, icons = true, className, id, onCommit }: InlineTextProps) {
+	if (active && icons) return <IconText as={Tag} value={value} placeholder={placeholder} single={single} className={className} id={id} onCommit={onCommit} />;
+
 	return (
 		<Tag
 			id={id}
@@ -46,7 +170,7 @@ export function InlineText({ as: Tag, value, placeholder, active, single, classN
 				}
 			}}
 		>
-			{value}
+			{icons ? plain(value) : value}
 		</Tag>
 	);
 }
