@@ -6,6 +6,7 @@ import { cn } from '@/libs/utils';
 import type { TBlockData, TElementSettings, TElementType, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { FormView } from './form-view';
+import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
 import { InlineRichText } from './inline-rich-text';
 import { InlineText } from './inline-text';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
@@ -154,7 +155,11 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 		case 'text': {
 			if (inline) return <InlineRichText html={element.content.html} className={RICH_TEXT} active={inline.active} onCommit={(html) => inline.onText('html', html)} />;
 
-			return textIsEmpty(element.content.html) ? null : <div className={RICH_TEXT} dangerouslySetInnerHTML={{ __html: withHeadingIds(sanitizeHtml(element.content.html), element.id) }} />;
+			if (textIsEmpty(element.content.html)) return null;
+			const html = withHeadingIds(sanitizeHtml(element.content.html), element.id);
+
+			// Icons are not HTML, so a text that has them is built from elements
+			return hasInlineIcons(html) ? <div className={RICH_TEXT}>{htmlWithIcons(html)}</div> : <div className={RICH_TEXT} dangerouslySetInnerHTML={{ __html: html }} />;
 		}
 		case 'rich-text':
 			if (inline) return <InlineRichText html={element.content.html} className={RICH_TEXT} active={inline.active} onCommit={(html) => inline.onText('html', html)} />;
