@@ -2,7 +2,7 @@
  * Heading, Paragraph and Rich text became one element: Text, whose content is HTML.
  * Pure functions, used when a document is saved and by the data upgrade of the module.
  */
-import type { TPageDocument, TPageElement } from './contracts';
+import { mapElements, type TPageDocument, type TPageElement } from './contracts';
 
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -41,7 +41,7 @@ export function convertDocumentText(document: TPageDocument): TPageDocument {
 		...document,
 		sections: document.sections.map((section) => ({
 			...section,
-			columns: section.columns.map((column) => ({ ...column, elements: column.elements.map(toTextElement) })),
+			columns: section.columns.map((column) => ({ ...column, elements: mapElements(column.elements, toTextElement) })),
 		})),
 	};
 }

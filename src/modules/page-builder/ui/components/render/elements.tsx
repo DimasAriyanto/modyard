@@ -4,7 +4,7 @@ import { withoutIcons } from '@/components/inline-icon';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/libs/utils';
-import type { TBlockData, TElementSettings, TElementType, TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
+import { flattenElements, type TBlockData, type TElementSettings, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { FormView } from './form-view';
 import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
@@ -433,7 +433,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			return data && 'form' in data ? <FormView form={data.form} preview={editing} /> : null;
 		case 'table-of-contents': {
 			const headings = document.sections
-				.flatMap((section) => section.columns.flatMap((column) => column.elements))
+				.flatMap((section) => section.columns.flatMap((column) => flattenElements(column.elements)))
 				.flatMap((item) => {
 					if (item.type === 'text') return textHeadings(item.content.html, item.id);
 

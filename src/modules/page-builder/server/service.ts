@@ -6,6 +6,7 @@ import { sanitizeHtml } from '@/libs/sanitize-html';
 import { blankToNull, slugify } from '@/libs/string';
 import {
 	baseSlugSchema,
+	mapElements,
 	slugSchema,
 	type TContentStatus,
 	type TCreatePageRequest,
@@ -42,7 +43,7 @@ function sanitizeDocument(input: TPageDocument): TPageDocument {
 			...section,
 			columns: section.columns.map((column) => ({
 				...column,
-				elements: column.elements.map((element) =>
+				elements: mapElements(column.elements, (element) =>
 					element.type === 'text' ? { ...element, content: { html: dropTrailingEmptyParagraphs(sanitizeHtml(element.content.html)) } } : element,
 				),
 			})),

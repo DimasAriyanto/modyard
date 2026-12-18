@@ -2,7 +2,7 @@
 import { localizePath, type TContentLocale } from '@/i18n/config';
 import { findCatalogSource } from '@/server/catalog';
 import { getDefaultLocale } from './addresses';
-import type { TBlockData, TPageDocument, TPostCard, TPublicCollection } from '../contracts';
+import { flattenElements, type TBlockData, type TPageDocument, type TPostCard, type TPublicCollection } from '../contracts';
 import { categoryRepository, collectionRepository } from './content-repository';
 import { formService } from './form-service';
 import { pageRepository } from './repository';
@@ -36,7 +36,7 @@ export async function resolveBlocks(document: TPageDocument, locale: string): Pr
 	const defaultLocale = await getDefaultLocale();
 	const forms = document.sections
 		.flatMap((section) => section.columns ?? [])
-		.flatMap((column) => column.elements)
+		.flatMap((column) => flattenElements(column.elements))
 		.filter((element) => element.type === 'form' && isId(element.content.form_id));
 
 	await Promise.all(

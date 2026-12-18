@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as pageApi from '@/modules/page-builder/ui/apis/page.api';
-import type {
-	TBlockData,
-	TCreatePageRequest,
-	TCreatePostRequest,
-	TEntryType,
-	TPageDocument,
-	TSavePageDocumentRequest,
-	TUpdatePageRequest,
-	TUpdatePostRequest,
+import {
+	flattenElements,
+	type TBlockData,
+	type TCreatePageRequest,
+	type TCreatePostRequest,
+	type TEntryType,
+	type TPageDocument,
+	type TSavePageDocumentRequest,
+	type TUpdatePageRequest,
+	type TUpdatePostRequest,
 } from '@/modules/page-builder/contracts';
 import type { TContentLocale } from '@/contracts';
 
@@ -32,10 +33,10 @@ export function useBlockData(document: TPageDocument, locale: string): TBlockDat
 	const listing = document.sections.filter(
 		({ block, columns }) =>
 			(block && ['latest-posts', 'album', 'downloads', 'catalog'].includes(block.type)) ||
-			columns?.some((column) => column.elements.some((element) => element.type === 'form')),
+			columns?.some((column) => flattenElements(column.elements).some((element) => element.type === 'form')),
 	);
 	const { data } = useQuery({
-		queryKey: [...pageKeys.all, 'blocks', locale, listing.map(({ id, block, columns }) => [id, block ?? columns.flatMap((column) => column.elements.filter((element) => element.type === 'form'))])],
+		queryKey: [...pageKeys.all, 'blocks', locale, listing.map(({ id, block, columns }) => [id, block ?? columns.flatMap((column) => flattenElements(column.elements).filter((element) => element.type === 'form'))])],
 		queryFn: () => pageApi.getBlockData({ locale: locale as TContentLocale, document: { sections: listing } }),
 		enabled: listing.length > 0,
 		placeholderData: (previous) => previous,

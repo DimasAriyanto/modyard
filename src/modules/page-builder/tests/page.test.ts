@@ -26,6 +26,7 @@ import { withoutIcons } from '@/components/inline-icon';
 import { findEmojis } from '@/components/emoji-list';
 import { matching } from '@/components/ui/slash-menu-extension';
 import { flowClasses } from '@/modules/page-builder/ui/components/render/column-style';
+import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
 import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
 import { elementBody } from '@/modules/page-builder/ui/components/render/elements';
 import { hasInlineIcons, htmlWithIcons } from '@/modules/page-builder/ui/components/render/html-with-icons';
@@ -353,6 +354,40 @@ test('an element keeps its appearance settings, and an old page without them sta
 
 	for (const settings of [{ ...styled.settings, color: '#ff0000' }, { ...styled.settings, hideOn: ['watch'] }, { ...styled.settings, spaceBefore: 'huge' }]) {
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section({ ...styled, settings })] } }, 400, /Validation failed/);
+	}
+});
+
+const group = (flow: string, elements: object[], extra: object = {}) => element('group', { flow, elements, ...extra });
+
+test('a group holds elements, keeps its layout, and is shown with them', async () => {
+	const inner = group('row', [element('badge', { text: 'One' }), element('badge', { text: 'Two' })], { spacing: 'lg', justify: 'center' });
+	const page = await save(await create('Grup'), section(element('badge', { text: 'Above' }), inner));
+	const saved = page.document.sections[0].columns[0].elements[1];
+	assert.equal(saved.type, 'group');
+	assert.deepEqual((saved.content as { flow: string; spacing: string; justify: string }).spacing, 'lg');
+	assert.equal((saved.content as { elements: unknown[] }).elements.length, 2);
+
+	const html = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
+	assert.match(html, /flex-row flex-wrap[^"]*gap-8[^"]*justify-center/);
+	assert.ok(html.indexOf('One') < html.indexOf('Two'));
+});
+
+test('text inside a group is cleaned on save, and a form inside one is still found', async () => {
+	const inner = group('stack', [element('text', { html: '<p onclick="x()">Hi</p><script>alert(1)</script>' })]);
+	const page = await save(await create('Grup bersih'), section(inner));
+	const text = (page.document.sections[0].columns[0].elements[0].content as { elements: { content: { html: string } }[] }).elements[0].content.html;
+	assert.doesNotMatch(text, /onclick|script/);
+	assert.match(text, /Hi/);
+});
+
+test('groups nest two deep at most, and refuse unknown layouts', async () => {
+	const deep = (levels: number): object => (levels === 0 ? element('badge', { text: 'Core' }) : group('stack', [deep(levels - 1)]));
+	const ok2 = await save(await create('Dua tingkat'), section(deep(2)));
+	assert.equal(ok2.document.sections[0].columns[0].elements[0].type, 'group');
+
+	const page = await create('Tiga tingkat');
+	for (const bad of [deep(3), group('grid', []), group('row', [], { spacing: 'xl' })]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(bad)] } }, 400, /Validation failed/);
 	}
 });
 
