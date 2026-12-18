@@ -9,6 +9,7 @@ import {
 	createSection,
 	dropNode,
 	duplicateNode,
+	editList,
 	ELEMENT_LABELS,
 	findNode,
 	moveNode,
@@ -16,6 +17,7 @@ import {
 	setBlockText,
 	setContentText,
 	updateColumn,
+	updateElement,
 } from '@/modules/page-builder/ui/document';
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
@@ -358,6 +360,71 @@ test('an element keeps its appearance settings, and an old page without them sta
 });
 
 const group = (flow: string, elements: object[], extra: object = {}) => element('group', { flow, elements, ...extra });
+
+test('the editor finds, moves, copies and removes elements inside groups', () => {
+	const make = (type: TElementType) => createElement(type);
+	const [one, two, three] = [make('badge'), make('badge'), make('badge')];
+	const inner = { ...make('group'), content: { flow: 'row', elements: [one, two] } } as TPageElement;
+	const outer = createSection(1);
+	let document: TPageDocument = { sections: [outer] };
+	document = updateColumn(document, outer.columns[0].id, (column) => ({ ...column, elements: [inner, three] }));
+
+	const found = findNode(document, two.id);
+	assert.equal(found?.kind === 'element' && found.groups.map((g) => g.id).join(), inner.id);
+	assert.equal(found?.kind === 'element' && found.index, 1);
+
+	// Move within the group, and copy: the copy sits after the original with new ids
+	document = moveNode(document, two.id, -1);
+	assert.deepEqual(((findNode(document, inner.id) as { element: { content: { elements: { id: string }[] } } }).element.content.elements).map((e) => e.id), [two.id, one.id]);
+	document = duplicateNode(document, inner.id);
+	const columnIds = document.sections[0].columns[0].elements.map((e) => e.id);
+	assert.equal(columnIds.length, 3);
+	const copy = document.sections[0].columns[0].elements[1] as Extract<TPageElement, { type: 'group' }>;
+	assert.notEqual(copy.id, inner.id);
+	assert.ok(copy.content.elements.every((e) => e.id !== one.id && e.id !== two.id));
+
+	// Remove an element inside a group, and edit one in place
+	document = removeNode(document, one.id);
+	assert.equal(findNode(document, one.id), null);
+	document = updateElement(document, { ...two, settings: { align: 'center' } } as TPageElement);
+	const moved = findNode(document, two.id);
+	assert.equal(moved?.kind === 'element' && moved.element.settings.align, 'center');
+});
+
+test('elements are dropped into, out of and between groups, within the depth limit', () => {
+	const [a, b] = [createElement('badge'), createElement('badge')];
+	const empty = { ...createElement('group'), content: { flow: 'stack', elements: [] } } as TPageElement;
+	const section = createSection(1);
+	let document: TPageDocument = updateColumn({ sections: [section] }, section.columns[0].id, (column) => ({ ...column, elements: [a, b, empty] }));
+
+	// An empty group takes what is dropped on it
+	let dropped = dropNode(document, { id: a.id }, { targetId: empty.id, after: false });
+	assert.ok(dropped);
+	document = dropped.document;
+	const group = findNode(document, empty.id);
+	assert.deepEqual(group?.kind === 'element' && group.element.type === 'group' && group.element.content.elements.map((e) => e.id), [a.id]);
+
+	// Beside an element of the group puts it in the group; out again by dropping beside one of the column
+	dropped = dropNode(document, { id: b.id }, { targetId: a.id, after: true });
+	document = dropped!.document;
+	assert.equal((findNode(document, b.id) as { groups: unknown[] }).groups.length, 1);
+	dropped = dropNode(document, { id: b.id }, { targetId: empty.id, after: true });
+	document = dropped!.document;
+	assert.equal((findNode(document, b.id) as { groups: unknown[] }).groups.length, 0);
+
+	// A new element can be put inside a group by choosing it with `into`
+	dropped = dropNode(document, { element: 'badge' }, { targetId: empty.id, after: true, into: true });
+	assert.equal((findNode(dropped!.document, dropped!.id) as { groups: unknown[] }).groups.length, 1);
+
+	// Groups go two deep, not three, and never into themselves
+	dropped = dropNode(document, { element: 'group' }, { targetId: empty.id, after: true, into: true });
+	document = dropped!.document;
+	const second = dropped!.id;
+	dropped = dropNode(document, { element: 'group' }, { targetId: second, after: true, into: true });
+	assert.equal(dropped, null);
+	assert.equal(dropNode(document, { id: empty.id }, { targetId: second, after: true, into: true }), null);
+	assert.ok(editList(document, empty.id, (list) => list));
+});
 
 test('a group holds elements, keeps its layout, and is shown with them', async () => {
 	const inner = group('row', [element('badge', { text: 'One' }), element('badge', { text: 'Two' })], { spacing: 'lg', justify: 'center' });

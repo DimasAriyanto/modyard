@@ -181,7 +181,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 		if (!node) return;
 
 		change(removeNode(document, id));
-		setSelectedId(node.kind === 'element' ? node.column.id : node.kind === 'column' ? node.section.id : null);
+		setSelectedId(node.kind === 'element' ? (node.groups.at(-1)?.id ?? node.column.id) : node.kind === 'column' ? node.section.id : null);
 	};
 	const requestRemove = (id: string) => (settings.confirmDelete ? setPendingRemove(id) : remove(id));
 	const pendingNode = findNode(document, pendingRemove);

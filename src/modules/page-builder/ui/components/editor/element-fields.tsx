@@ -241,6 +241,19 @@ export function ElementFields({ element, onChange }: ElementFieldsProps) {
 			);
 		case 'form':
 			return <FormPicker value={element.content.form_id} onChange={(form_id) => patch(element, { form_id })} />;
+		case 'group':
+			return (
+				<>
+					<ChoiceField label="Elements" value={element.content.flow} options={[['stack', 'One under the other'], ['row', 'Side by side']]} onChange={(flow) => patch(element, { flow: flow as typeof element.content.flow })} />
+					{element.content.flow === 'row' && (
+						<>
+							<ChoiceField label="Space between" value={element.content.spacing ?? 'md'} options={[['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]} onChange={(spacing) => patch(element, { spacing: spacing as typeof element.content.spacing })} />
+							<ChoiceField label="Row position" value={element.content.justify ?? 'left'} options={[['left', 'Left'], ['center', 'Center'], ['right', 'Right']]} onChange={(justify) => patch(element, { justify: justify as typeof element.content.justify })} />
+						</>
+					)}
+					<p className="text-sm text-muted-foreground">Click an element, then drag it onto this group, or select the group and add elements to put them inside.</p>
+				</>
+			);
 		case 'table-of-contents':
 			return (
 				<>

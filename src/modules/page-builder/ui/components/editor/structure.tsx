@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, ListTree, MoreVertical, Pencil, Trash2 } fro
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/libs/utils';
-import type { TPageDocument } from '@/modules/page-builder/contracts';
+import type { TPageDocument, TPageElement } from '@/modules/page-builder/contracts';
 import { findNode } from '@/modules/page-builder/ui/document';
 import { nodeIcon, nodeLabel } from './tools';
 
@@ -19,6 +19,8 @@ interface StructureProps {
 
 type TItem = { id: string; children: TItem[] };
 
+const elementItem = (element: TPageElement): TItem => ({ id: element.id, children: element.type === 'group' ? element.content.elements.map(elementItem) : [] });
+
 /** The "Structure" tab: the page as a tree */
 export function Structure({ document, selectedId, onSelect, onEdit, onRemove }: StructureProps) {
 	const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -27,7 +29,7 @@ export function Structure({ document, selectedId, onSelect, onEdit, onRemove }: 
 		id: section.id,
 		children: section.columns.map((column) => ({
 			id: column.id,
-			children: column.elements.map((element) => ({ id: element.id, children: [] })),
+			children: column.elements.map(elementItem),
 		})),
 	}));
 

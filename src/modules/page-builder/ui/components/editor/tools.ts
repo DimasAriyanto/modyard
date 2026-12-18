@@ -81,10 +81,8 @@ export const COLUMN_ICON = Columns3;
 
 /** The older kinds of text are not offered any more: Text does all of it */
 const RETIRED: TElementType[] = ['heading', 'paragraph', 'rich-text'];
-/** A group can be saved and shown, but the editor cannot fill one yet, so it is not offered */
-const NOT_YET: TElementType[] = ['group'];
 
-export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).filter((type) => !RETIRED.includes(type) && !NOT_YET.includes(type)).map((type) => ({
+export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).filter((type) => !RETIRED.includes(type)).map((type) => ({
 	id: type,
 	label: ELEMENT_LABELS[type],
 	icon: ELEMENT_ICONS[type],
