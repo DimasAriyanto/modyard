@@ -316,6 +316,47 @@ export const updateColumn = (document: TPageDocument, id: string, edit: (column:
 	})),
 });
 
+/** The screens a column has its own width on */
+export type TWidthDevice = keyof TPageColumn['width'];
+
+/** The column after this one on the same line of its row at this screen size, or null. A line holds 12 parts, so a column that wraps to the next line has no neighbour to give or take width from. A grid section places its columns by itself */
+export function neighbourColumn(section: TPageSection, columnId: string, device: TWidthDevice): TPageColumn | null {
+	if (section.block || section.settings.layout === 'grid') return null;
+	let used = 0;
+	let previous: string | null = null;
+	for (const column of section.columns) {
+		const wraps = used + column.width[device] > 12;
+		used = wraps ? column.width[device] : used + column.width[device];
+		if (previous === columnId) return wraps ? null : column;
+		previous = column.id;
+	}
+
+	return null;
+}
+
+/** Gives the column `parts` of the 12 on this screen and takes or returns the difference to its neighbour, so the line keeps its total. Neither goes under 1 part */
+export function resizeColumn(document: TPageDocument, columnId: string, device: TWidthDevice, parts: number): TPageDocument {
+	const section = document.sections.find((candidate) => candidate.columns.some((column) => column.id === columnId));
+	const column = section?.columns.find((candidate) => candidate.id === columnId);
+	const neighbour = section && neighbourColumn(section, columnId, device);
+	if (!section || !column || !neighbour) return document;
+
+	const total = column.width[device] + neighbour.width[device];
+	const own = Math.min(Math.max(Math.round(parts), 1), total - 1);
+	if (own === column.width[device]) return document;
+
+	return updateSection(document, section.id, (current) => ({
+		...current,
+		columns: current.columns.map((candidate) =>
+			candidate.id === columnId
+				? { ...candidate, width: { ...candidate.width, [device]: own } }
+				: candidate.id === neighbour.id
+					? { ...candidate, width: { ...candidate.width, [device]: total - own } }
+					: candidate,
+		),
+	}));
+}
+
 /** Sets one text inside a value, found by its path: `label`, `items.2` or `items.2.title`. A path that is not a text changes nothing */
 function setTextAt<T>(root: T, path: string, value: string): T {
 	const set = (node: unknown, keys: string[]): unknown => {

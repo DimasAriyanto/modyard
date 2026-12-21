@@ -6,6 +6,8 @@ import {
 	BLOCK_LABELS,
 	changeBlockItems,
 	changeItems,
+	neighbourColumn,
+	resizeColumn,
 	createBlockSection,
 	createElement,
 	createReady,
@@ -840,6 +842,35 @@ test('milestones get items added and removed like elements, and other blocks are
 
 	const hero = createBlockSection('hero').block!;
 	assert.equal(changeBlockItems(hero, { kind: 'add', after: 0 }), hero);
+});
+
+test('a column border is moved in parts of 12 and the line keeps its total', () => {
+	const section = createSection([4, 4, 4]);
+	const [first, second, third] = section.columns;
+	const document: TPageDocument = { sections: [section] };
+	const widths = (doc: TPageDocument, device: 'desktop' | 'tablet' | 'mobile' = 'desktop') => doc.sections[0].columns.map((column) => column.width[device]);
+
+	assert.equal(neighbourColumn(section, first.id, 'desktop')?.id, second.id);
+	assert.equal(neighbourColumn(section, third.id, 'desktop'), null);
+	assert.deepEqual(widths(resizeColumn(document, first.id, 'desktop', 6)), [6, 2, 4]);
+	// Neither column goes under one part, and nothing changes when the width stays
+	assert.deepEqual(widths(resizeColumn(document, first.id, 'desktop', 11)), [7, 1, 4]);
+	assert.deepEqual(widths(resizeColumn(document, first.id, 'desktop', 0)), [1, 7, 4]);
+	assert.equal(resizeColumn(document, first.id, 'desktop', 4), document);
+	// Only the screen that is shown changes
+	const moved = resizeColumn(document, second.id, 'desktop', 6);
+	assert.deepEqual(widths(moved), [4, 6, 2]);
+	assert.deepEqual(widths(moved, 'tablet'), widths(document, 'tablet'));
+	assert.equal(pageDocumentSchema.safeParse(moved).success, true);
+
+	// Where a column wraps to the next line it has no neighbour on its line: on a phone each of these is alone
+	assert.equal(neighbourColumn(section, first.id, 'mobile'), null);
+	assert.equal(resizeColumn(document, first.id, 'mobile', 6), document);
+	// A grid section and a block place their columns themselves
+	const grid = { ...section, settings: { ...section.settings, layout: 'grid' as const } };
+	assert.equal(neighbourColumn(grid, first.id, 'desktop'), null);
+	assert.equal(neighbourColumn(createBlockSection('hero'), first.id, 'desktop'), null);
+	assert.equal(resizeColumn(document, 'missing', 'desktop', 6), document);
 });
 
 test('a text typed on the canvas is set by its path in the content, and nothing else changes', () => {

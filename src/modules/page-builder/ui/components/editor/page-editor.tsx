@@ -30,6 +30,7 @@ import { EditorCanvas, type TViewport } from './canvas';
 import { ComponentPanel } from './component-panel';
 import { IconDialog } from './icon-dialog';
 import { Inspector } from './inspector';
+import { ColumnResizer } from './column-resizer';
 import { QuickBar } from './quick-bar';
 import { TemplateDialog } from './template-dialog';
 import { VersionSwitcher } from '../versions';
@@ -312,6 +313,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 						dragProps: drag.nodeProps,
 						drop: drag.indicator,
 						guides: settings.showGuides,
+						resizer: (id) => <ColumnResizer document={document} columnId={id} device={viewport} onChange={(next) => change(next, `${id}:resize`)} />,
 						toolbar: (id) => <QuickBar document={document} id={id} onChange={change} onRemove={requestRemove} onSelect={setSelectedId} device={viewport} />,
 					}}
 					dragProps={drag.canvasProps}
