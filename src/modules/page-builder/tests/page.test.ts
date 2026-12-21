@@ -469,7 +469,7 @@ test('elements are dropped into, out of and between groups, within the depth lim
 });
 
 test('a group holds elements, keeps its layout, and is shown with them', async () => {
-	const inner = group('row', [element('badge', { text: 'One' }), element('badge', { text: 'Two' })], { spacing: 'lg', justify: 'center' });
+	const inner = group('row', [element('badge', { text: 'One' }), element('badge', { text: 'Two' })], { spacing: 'lg', justify: 'center', itemsAlign: 'top' });
 	const page = await save(await create('Grup'), section(element('badge', { text: 'Above' }), inner));
 	const saved = page.document.sections[0].columns[0].elements[1];
 	assert.equal(saved.type, 'group');
@@ -477,7 +477,7 @@ test('a group holds elements, keeps its layout, and is shown with them', async (
 	assert.equal((saved.content as { elements: unknown[] }).elements.length, 2);
 
 	const html = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
-	assert.match(html, /flex-row flex-wrap[^"]*gap-8[^"]*justify-center/);
+	assert.match(html, /flex-row flex-wrap[^"]*items-start[^"]*gap-8[^"]*justify-center/);
 	assert.ok(html.indexOf('One') < html.indexOf('Two'));
 });
 
@@ -495,22 +495,24 @@ test('groups nest two deep at most, and refuse unknown layouts', async () => {
 	assert.equal(ok2.document.sections[0].columns[0].elements[0].type, 'group');
 
 	const page = await create('Tiga tingkat');
-	for (const bad of [deep(3), group('grid', []), group('row', [], { spacing: 'xl' })]) {
+	for (const bad of [deep(3), group('grid', []), group('row', [], { spacing: 'xl' }), group('row', [], { itemsAlign: 'baseline' })]) {
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(bad)] } }, 400, /Validation failed/);
 	}
 });
 
 test('a column can lay its elements in a row, and refuses unknown values', async () => {
-	const settings = { flow: 'row', spacing: 'lg', justify: 'center' };
+	const settings = { flow: 'row', spacing: 'lg', justify: 'center', itemsAlign: 'bottom' };
 	const row = section(element('badge', { text: 'One' }), element('badge', { text: 'Two' }));
 	row.columns[0] = { ...row.columns[0], settings } as (typeof row.columns)[0];
 	const page = await save(await create('Elemen sebaris'), row);
 	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
 
-	assert.match(flowClasses(settings as never), /flex-row flex-wrap.*gap-8.*justify-center/);
+	assert.match(flowClasses(settings as never), /flex-row flex-wrap.*items-end.*gap-8.*justify-center/);
+	assert.match(flowClasses({ flow: 'row' }), /items-center/);
+	assert.match(flowClasses({ flow: 'row', itemsAlign: 'stretch' }), /items-stretch/);
 	assert.match(flowClasses(undefined), /flex-col/);
 
-	for (const bad of [{ flow: 'grid' }, { spacing: 'xl' }, { justify: 'middle' }]) {
+	for (const bad of [{ flow: 'grid' }, { spacing: 'xl' }, { justify: 'middle' }, { itemsAlign: 'baseline' }]) {
 		const invalid = section(element('badge', { text: 'x' }));
 		invalid.columns[0] = { ...invalid.columns[0], settings: bad } as (typeof invalid.columns)[0];
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [invalid] } }, 400, /Validation failed/);

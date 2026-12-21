@@ -44,9 +44,12 @@ export function columnClasses(settings: TColumnSettings | undefined, editing: bo
 	);
 }
 
-/** The classes of the box that holds the elements of a column: one under the other, or side by side and wrapping onto the next line */
-export function flowClasses(settings: Pick<TColumnSettings, 'flow' | 'spacing' | 'justify'> | undefined) {
-	const { flow = 'stack', spacing = 'md', justify = 'left' } = settings ?? {};
+/** Spelled out because Tailwind only sees class names that appear literally in the source */
+const FLOW_ALIGNS = { top: 'items-start', center: 'items-center', bottom: 'items-end', stretch: 'items-stretch' };
 
-	return flow === 'row' ? cn('flex min-w-0 flex-row flex-wrap items-center', FLOW_SPACINGS[spacing], FLOW_JUSTIFIES[justify]) : 'flex min-w-0 flex-col';
+/** The classes of the box that holds the elements of a column: one under the other, or side by side and wrapping onto the next line */
+export function flowClasses(settings: Pick<TColumnSettings, 'flow' | 'spacing' | 'justify' | 'itemsAlign'> | undefined) {
+	const { flow = 'stack', spacing = 'md', justify = 'left', itemsAlign = 'center' } = settings ?? {};
+
+	return flow === 'row' ? cn('flex min-w-0 flex-row flex-wrap', FLOW_ALIGNS[itemsAlign], FLOW_SPACINGS[spacing], FLOW_JUSTIFIES[justify]) : 'flex min-w-0 flex-col';
 }

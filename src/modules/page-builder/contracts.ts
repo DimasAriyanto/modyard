@@ -119,6 +119,8 @@ const leafElementSchema = z.discriminatedUnion('type', [
 	element('form', { form_id: text(40) }),
 ]);
 
+/** Where the elements of a row sit when they are not equally tall: at the top, in the middle, at the bottom, or stretched to the tallest */
+export const ITEM_ALIGNS = ['top', 'center', 'bottom', 'stretch'] as const;
 /** A group lays its elements out like a column does: a Stack puts them one under the other, a Row side by side */
 export const GROUP_FLOWS = ['stack', 'row'] as const;
 export const GROUP_SPACINGS = ['sm', 'md', 'lg'] as const;
@@ -136,6 +138,7 @@ export type TGroupElement = {
 		flow: (typeof GROUP_FLOWS)[number];
 		spacing?: (typeof GROUP_SPACINGS)[number];
 		justify?: (typeof GROUP_JUSTIFIES)[number];
+		itemsAlign?: (typeof ITEM_ALIGNS)[number];
 		elements: TPageElement[];
 	};
 };
@@ -149,6 +152,7 @@ const groupElementSchema: z.ZodType<TGroupElement> = z.object({
 		flow: z.enum(GROUP_FLOWS),
 		spacing: z.enum(GROUP_SPACINGS).optional(),
 		justify: z.enum(GROUP_JUSTIFIES).optional(),
+		itemsAlign: z.enum(ITEM_ALIGNS).optional(),
 		elements: z.array(z.lazy(() => pageElementSchema)).max(GROUP_MAX_ELEMENTS),
 	}),
 });
@@ -188,8 +192,7 @@ export const COLUMN_ALIGNS = ['top', 'center', 'bottom'] as const;
 /** How the elements of a column are laid out: one under the other, or side by side and wrapping */
 export const COLUMN_FLOWS = ['stack', 'row'] as const;
 export const COLUMN_SPACINGS = ['sm', 'md', 'lg'] as const;
-export const COLUMN_JUSTIFIES = ['left', 'center', 'right'] as const;
-export const ANIMATIONS = ['none', 'fade', 'up', 'left', 'right', 'zoom'] as const;
+export const COLUMN_JUSTIFIES = ['left', 'center', 'right'] as const;export const ANIMATIONS = ['none', 'fade', 'up', 'left', 'right', 'zoom'] as const;
 
 /** The box around a column's content. All optional: a column saved before these existed looks as it did */
 export const columnSettingsSchema = z.object({
@@ -203,6 +206,7 @@ export const columnSettingsSchema = z.object({
 	flow: z.enum(COLUMN_FLOWS).optional(),
 	spacing: z.enum(COLUMN_SPACINGS).optional(),
 	justify: z.enum(COLUMN_JUSTIFIES).optional(),
+	itemsAlign: z.enum(ITEM_ALIGNS).optional(),
 	image: sourceUrl.optional(),
 	focus: z.enum(IMAGE_FOCUS).optional(),
 	overlay: z.enum(IMAGE_OVERLAYS).optional(),
