@@ -10,6 +10,7 @@ import { FormView } from './form-view';
 import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
 import { InlineRichText } from './inline-rich-text';
 import { InlineText } from './inline-text';
+import { AddItem, RemoveItem, type TItemControls } from './item-controls';
 import { plain } from './plain-text';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
 
@@ -138,7 +139,7 @@ const HEADINGS = {
 
 /** On the editor canvas, the text of some elements is typed over in place */
 /** `onText` gets the path of the text in the content of the element, such as `label`, `items.2` or `items.2.title` */
-export type TInlineEdit = { active: boolean; onText: (path: string, text: string) => void };
+export type TInlineEdit = { active: boolean; onText: (path: string, text: string) => void; items?: TItemControls };
 
 /** `null` when the element has nothing to show yet */
 export function elementBody(element: TPageElement, document: TPageDocument, data?: TBlockData[string], editing?: boolean, inline?: TInlineEdit): ReactNode {
@@ -210,15 +211,21 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			if (!items.length) return null;
 			const Tag = element.content.ordered ? 'ol' : 'ul';
 			return (
-				<Tag className={cn('space-y-1 pl-5 text-left', element.content.ordered ? 'list-decimal' : 'list-disc', align !== 'left' && 'inline-block')}>
-					{items.map((item, index) =>
-						inline ? (
-							<InlineText key={index} as="li" single value={item} placeholder="List item" active={inline.active} onCommit={(text) => inline.onText(`items.${index}`, text)} />
-						) : (
-							<li key={index}>{plain(item)}</li>
-						),
-					)}
-				</Tag>
+				<>
+					<Tag className={cn('space-y-1 pl-5 text-left', element.content.ordered ? 'list-decimal' : 'list-disc', align !== 'left' && 'inline-block')}>
+						{items.map((item, index) =>
+							inline ? (
+								<li key={index} className="relative">
+									<InlineText as="span" single value={item} placeholder="List item" active={inline.active} onCommit={(text) => inline.onText(`items.${index}`, text)} className="block" />
+									<RemoveItem controls={inline.items} index={index} />
+								</li>
+							) : (
+								<li key={index}>{plain(item)}</li>
+							),
+						)}
+					</Tag>
+					<AddItem controls={inline?.items} />
+				</>
 			);
 		}
 		case 'quote':
@@ -252,11 +259,13 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 			const items = inline ? element.content.items : element.content.items.filter((item) => item.title.trim());
 			if (!items.length) return null;
 			return (
+				<>
 				<div className="divide-y divide-current/15 rounded-lg border border-current/15 text-left">
 					{items.map((item, index) =>
 						inline ? (
 							// Open and without the toggle, so both the question and the answer can be typed into
-							<div key={index} className="px-4 py-3">
+							<div key={index} className="relative px-4 py-3">
+								<RemoveItem controls={inline.items} index={index} />
 								<InlineText as="p" single value={item.title} placeholder="Question" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-medium" />
 								<InlineText as="p" value={item.text} placeholder="Answer" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80" />
 							</div>
@@ -269,6 +278,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						),
 					)}
 				</div>
+				<AddItem controls={inline?.items} label="Add question" />
+				</>
 			);
 		}
 		case 'badge': {
@@ -332,11 +343,13 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 		case 'info-grid': {
 			const entries = inline ? element.content.items : element.content.items.filter((item) => item.label.trim() || item.value.trim());
 			return entries.length ? (
+				<>
 				<dl className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[element.content.columns])}>
 					{entries.map((item, index) => (
-						<div key={index} className="rounded-lg border border-current/15 p-4">
+						<div key={index} className="relative rounded-lg border border-current/15 p-4">
 							{inline ? (
 								<>
+									<RemoveItem controls={inline.items} index={index} />
 									<InlineText as="dt" single value={item.label} placeholder="Label" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.label`, text)} className="text-sm opacity-70" />
 									<InlineText as="dd" single value={item.value} placeholder="Value" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.value`, text)} className="mt-1 text-xl font-semibold" />
 								</>
@@ -349,25 +362,39 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						</div>
 					))}
 				</dl>
+				<AddItem controls={inline?.items} />
+				</>
 			) : null;
 		}
 		case 'card-grid': {
 			const cards = inline ? element.content.items : element.content.items.filter((item) => item.title.trim() || item.imageUrl);
 			return cards.length ? (
+				<>
 				<div className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[element.content.columns])}>
-					{cards.map((item, index) => (
-						<Card key={index} {...item} inline={inline && { active: inline.active, onText: (field, text) => inline.onText(`items.${index}.${field}`, text) }} />
-					))}
+					{cards.map((item, index) =>
+						inline ? (
+							<div key={index} className="relative">
+								<RemoveItem controls={inline.items} index={index} />
+								<Card {...item} inline={{ active: inline.active, onText: (field, text) => inline.onText(`items.${index}.${field}`, text) }} />
+							</div>
+						) : (
+							<Card key={index} {...item} />
+						),
+					)}
 				</div>
+				<AddItem controls={inline?.items} label="Add card" />
+				</>
 			) : null;
 		}
 		case 'pipeline': {
 			const steps = inline ? element.content.items : element.content.items.filter((item) => item.title.trim());
 			const horizontal = element.content.direction === 'horizontal';
 			return steps.length ? (
+				<>
 				<ol className={cn('flex flex-col gap-4 text-left', horizontal && '@2xl:flex-row')}>
 					{steps.map((step, index) => (
-						<li key={index} className={cn('flex flex-1 gap-3', horizontal && '@2xl:flex-col')}>
+						<li key={index} className={cn('relative flex flex-1 gap-3', horizontal && '@2xl:flex-col')}>
+							{inline && <RemoveItem controls={inline.items} index={index} />}
 							<span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-current/30 text-sm font-semibold">{index + 1}</span>
 							<div>
 								{inline ? (
@@ -387,14 +414,18 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						</li>
 					))}
 				</ol>
+				<AddItem controls={inline?.items} label="Add step" />
+				</>
 			) : null;
 		}
 		case 'testimonials': {
 			const entries = inline ? element.content.items : element.content.items.filter((item) => item.quote.trim());
 			return entries.length ? (
+				<>
 				<div className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[Math.min(entries.length, 3)])}>
 					{entries.map((item, index) => (
-						<figure key={index} className="flex flex-col gap-4 rounded-lg border border-current/15 p-5 text-left">
+						<figure key={index} className="relative flex flex-col gap-4 rounded-lg border border-current/15 p-5 text-left">
+							{inline && <RemoveItem controls={inline.items} index={index} />}
 							<blockquote className="flex-1 whitespace-pre-line">
 								“
 								{inline ? <InlineText as="span" value={item.quote} placeholder="What they said" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.quote`, text)} /> : plain(item.quote)}”
@@ -418,6 +449,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						</figure>
 					))}
 				</div>
+				<AddItem controls={inline?.items} label="Add testimonial" />
+				</>
 			) : null;
 		}
 		case 'image-collage': {

@@ -10,7 +10,7 @@ import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
 import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import type { TFlowSource } from '@/modules/page-builder/ui/flow';
-import { ELEMENT_LABELS } from '@/modules/page-builder/ui/document';
+import { ELEMENT_LABELS, ITEM_TYPES, type TItemOp } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { ImageLayer } from './render/image-layer';
 import { columnClasses, flowClasses } from './render/column-style';
@@ -30,6 +30,8 @@ export type TRendererEditor = {
 	guides?: boolean;
 	/** Called with the new text of an element typed over on the canvas */
 	onText?: (id: string, path: string, text: string) => void;
+	/** Called when an item is added to or taken out of a list on the canvas */
+	onItems?: (id: string, op: TItemOp) => void;
 	/** Called when an element that is changed in a dialog, such as an icon, is double-clicked */
 	onEdit?: (id: string) => void;
 	/** Shortcuts floating over the selected node */
@@ -103,7 +105,12 @@ const INLINE_TYPES = ['text', 'heading', 'paragraph', 'quote', 'badge', 'rich-te
 function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement): TInlineEdit | undefined {
 	if (!editor?.onText || !INLINE_TYPES.includes(element.type)) return undefined;
 
-	return { active: editor.selectedId === element.id, onText: (path, text) => editor.onText?.(element.id, path, text) };
+	const active = editor.selectedId === element.id;
+	const items = (element.content as { items?: unknown[] }).items;
+	// The add and remove buttons show on the selected element only
+	const controls = active && editor.onItems && (ITEM_TYPES as readonly string[]).includes(element.type) && items ? { count: items.length, onChange: (op: TItemOp) => editor.onItems?.(element.id, op) } : undefined;
+
+	return { active, onText: (path, text) => editor.onText?.(element.id, path, text), items: controls };
 }
 
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
