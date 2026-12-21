@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
+import { FONT_CLASSES } from './fonts';
 
 import { getLocale } from 'next-intl/server';
 import { Toaster } from '@/components/ui/sonner';
@@ -41,16 +41,6 @@ function buildOrganizationJsonLd(data: TSetting, appUrl: string) {
 			: {}),
 	};
 }
-
-const geistSans = Geist({
-	variable: '--font-geist-sans',
-	subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-	variable: '--font-geist-mono',
-	subsets: ['latin'],
-});
 
 export async function generateMetadata(): Promise<Metadata> {
 	const locale = await getLocale();
@@ -96,8 +86,8 @@ export default async function RootLayout({
 	const { ga_id: gaId, gtm_id: gtmId } = data;
 
 	return (
-		<html lang={locale} suppressHydrationWarning>
-			<body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
+		<html lang={locale} suppressHydrationWarning className={FONT_CLASSES}>
+			<body className="font-sans antialiased">
 				<script
 					type="application/ld+json"
 					dangerouslySetInnerHTML={{ __html: toJsonLdScript(buildOrganizationJsonLd(data, getAppUrl())) }}

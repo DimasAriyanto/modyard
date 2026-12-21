@@ -18,7 +18,8 @@ import { useCanManageSettings } from '@/features/setting/components/website';
 import { useSettings, useUpdateSettings } from '@/features/setting/hooks/use-setting';
 import { toastMutationError } from '@/libs/toast';
 import { cn } from '@/libs/utils';
-import { FOOTER_LAYOUTS, HEADER_LAYOUTS, themeSchema, type TTheme } from '@/modules/page-builder/site-contracts';
+import { SITE_FONTS, SITE_FONT_KEYS, fontStack, type TSiteFont } from '@/libs/site-fonts';
+import { BUTTON_SHAPES, FOOTER_LAYOUTS, HEADER_LAYOUTS, SITE_SPACINGS, themeSchema, type TTheme } from '@/modules/page-builder/site-contracts';
 import * as siteApi from '@/modules/page-builder/ui/apis/site.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
 import { useTheme } from '@/modules/page-builder/ui/hooks/use-site';
@@ -37,6 +38,21 @@ const FOOTER_INFO: Record<TTheme['footerLayout'], [string, string]> = {
 	compact: ['Compact', 'A short arrangement of identity and links.'],
 	centered: ['Centered', 'Everything centered under the name.'],
 };
+
+const FONT_INFO = Object.fromEntries(SITE_FONT_KEYS.map((key) => [key, [SITE_FONTS[key].label, SITE_FONTS[key].kind === 'serif' ? 'With small strokes at the ends of letters. Warm and traditional.' : 'Clean letters without strokes. Modern and easy to read.']])) as Record<TSiteFont, [string, string]>;
+const SHAPE_INFO: Record<TTheme['buttonShape'], [string, string]> = {
+	square: ['Square', 'Sharp corners.'],
+	rounded: ['Rounded', 'Softly rounded corners. The usual look.'],
+	pill: ['Pill', 'Fully rounded ends.'],
+};
+const SPACING_INFO: Record<TTheme['spacing'], [string, string]> = {
+	compact: ['Compact', 'Less space between the parts of a page.'],
+	normal: ['Normal', 'The usual space between the parts of a page.'],
+	airy: ['Airy', 'More space between the parts of a page.'],
+};
+// Spelled out because Tailwind only sees class names that appear literally in the source
+const SHAPE_CLASSES = { square: 'rounded-none', rounded: 'rounded-md', pill: 'rounded-full' };
+const SPACING_GAPS = { compact: 'gap-1', normal: 'gap-2', airy: 'gap-3.5' };
 
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
 	const id = useId();
@@ -175,6 +191,52 @@ function ThemeForm({ initial, initialPrimary, defaultLocale }: { initial: TTheme
 					<Section title="Colors" description="Leave a color blank to keep the default. Primary is also the color of the admin; the other four change the light mode of the public website.">
 						<ColorFields value={colors} onChange={setColor} disabled={(key) => saving || !(key === 'primary' ? canManagePrimary : canManage)} />
 						{!canManagePrimary && <p className="text-muted-foreground text-xs">Changing the primary color needs access to Settings.</p>}
+					</Section>
+
+					<Section title="Look" description="The font, the shape of buttons and the space between the parts of a page, for the whole public website.">
+						<LayoutChoice
+							legend="Font"
+							values={SITE_FONT_KEYS}
+							info={FONT_INFO}
+							value={theme.font}
+							onChange={(value) => set('font', value)}
+							disabled={!canManage}
+							preview={(value) => (
+								<span className="bg-muted/40 block rounded-md border px-3 py-2" style={{ fontFamily: fontStack(value) }}>
+									<span className="block text-2xl leading-none font-semibold">Aa</span>
+									<span className="text-muted-foreground block text-sm">The quick brown fox jumps over the lazy dog</span>
+								</span>
+							)}
+						/>
+						<LayoutChoice
+							legend="Buttons"
+							values={BUTTON_SHAPES}
+							info={SHAPE_INFO}
+							value={theme.buttonShape}
+							onChange={(value) => set('buttonShape', value)}
+							disabled={!canManage}
+							preview={(value) => (
+								<span className="bg-muted/40 flex items-center gap-2 rounded-md border px-3 py-3">
+									<span className={cn('bg-primary text-primary-foreground inline-block px-4 py-1.5 text-sm font-medium', SHAPE_CLASSES[value])}>Button</span>
+									<span className={cn('inline-block border border-current px-4 py-1.5 text-sm font-medium', SHAPE_CLASSES[value])}>Outline</span>
+								</span>
+							)}
+						/>
+						<LayoutChoice
+							legend="Space between parts of a page"
+							values={SITE_SPACINGS}
+							info={SPACING_INFO}
+							value={theme.spacing}
+							onChange={(value) => set('spacing', value)}
+							disabled={!canManage}
+							preview={(value) => (
+								<span className={cn('bg-muted/40 flex flex-col rounded-md border p-2', SPACING_GAPS[value])}>
+									{[0, 1, 2].map((part) => (
+										<span key={part} className="bg-muted block h-3 rounded-sm" />
+									))}
+								</span>
+							)}
+						/>
 					</Section>
 
 					<Section title="Header" description="The arrangement of the header and how the navigation behaves.">

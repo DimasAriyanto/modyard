@@ -1,6 +1,7 @@
 /** Navigation menus, SEO entries, theme and the extra website information. Isomorphic */
 import { z } from 'zod';
 import { CONTENT_LOCALES } from '@/i18n/config';
+import { DEFAULT_SITE_FONT, SITE_FONT_KEYS } from '@/libs/site-fonts';
 import { linkUrl, sourceUrl } from './contracts';
 
 const optionalText = (max: number) => z.string().trim().max(max);
@@ -138,6 +139,10 @@ const translations = (max: number) => z.partialRecord(z.enum(CONTENT_LOCALES), o
 
 const color = z.union([z.literal(''), z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color such as #171717')]);
 
+/** The look of the whole public site. Named steps, so a theme keeps its character; `normal` and `rounded` are how the site looks until it is changed */
+export const BUTTON_SHAPES = ['square', 'rounded', 'pill'] as const;
+export const SITE_SPACINGS = ['compact', 'normal', 'airy'] as const;
+
 export const HEADER_LAYOUTS = ['classic', 'stacked', 'centered', 'actions'] as const;
 export const FOOTER_LAYOUTS = ['columns', 'compact', 'centered'] as const;
 export const BUTTON_VARIANTS = ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] as const;
@@ -147,6 +152,10 @@ export const HEADER_BUTTON_LIMIT = 2;
 export const themeSchema = z.object({
 	// The fifth color, primary, is the one of the application settings
 	colors: z.object({ accent: color, background: color, foreground: color, muted: color }),
+	// Added later, so a theme saved before them still reads: it takes their defaults
+	font: z.enum(SITE_FONT_KEYS).default(DEFAULT_SITE_FONT),
+	buttonShape: z.enum(BUTTON_SHAPES).default('rounded'),
+	spacing: z.enum(SITE_SPACINGS).default('normal'),
 	headerLayout: z.enum(HEADER_LAYOUTS),
 	footerLayout: z.enum(FOOTER_LAYOUTS),
 	megaMenu: z.boolean(),
@@ -179,6 +188,9 @@ export type TTheme = z.infer<typeof themeSchema>;
 /** Matches how the site looks before anyone touches the theme */
 export const DEFAULT_THEME: TTheme = {
 	colors: { accent: '', background: '', foreground: '', muted: '' },
+	font: DEFAULT_SITE_FONT,
+	buttonShape: 'rounded',
+	spacing: 'normal',
 	headerLayout: 'classic',
 	footerLayout: 'columns',
 	megaMenu: true,

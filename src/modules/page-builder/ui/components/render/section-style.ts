@@ -9,7 +9,8 @@ type TSettings = TPageSection['settings'];
 // Spelled out because Tailwind only sees class names that appear literally in the source.
 // A background always carries the text colour that reads on it
 const BACKGROUNDS = { none: '', muted: 'bg-muted text-foreground', primary: 'bg-primary text-primary-foreground', dark: 'bg-foreground text-background' };
-const PADDINGS = { none: 'py-0', sm: 'py-6', md: 'py-12', lg: 'py-20' };
+// The space of the site (see `lookStyles`) scales them; without one they are what they were
+const PADDINGS = { none: 'py-0', sm: 'py-[calc(1.5rem*var(--space,1))]', md: 'py-[calc(3rem*var(--space,1))]', lg: 'py-[calc(5rem*var(--space,1))]' };
 const HEIGHTS = { auto: '', md: 'min-h-[24rem]', lg: 'min-h-[36rem]', screen: 'min-h-screen' };
 const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end', stretch: '' };
 const BORDER_TOP = { none: '', thin: 'border-t border-border', thick: 'border-t-2 border-border' };

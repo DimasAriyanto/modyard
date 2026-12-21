@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMenuItem, moveItem, stepItem } from '@/modules/page-builder/ui/menu-tree';
 import { DEFAULT_INFORMATION, DEFAULT_THEME, type TMenuItem } from '@/modules/page-builder/site-contracts';
+import { lookStyles } from '@/modules/page-builder/site-style';
+import { siteSettingRepository } from '@/modules/page-builder/server/site-repository';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
 
 let next = 0;
@@ -190,4 +192,34 @@ test('a menu of another language starts as a copy, and links follow the visitor'
 	await ok('PUT', `/menus/${copy.id}`, { is_active: true });
 	assert.deepEqual((await links('en')).map((link: string[]) => link[0]), ['Our Home', 'Tulis sendiri']);
 	assert.deepEqual((await links('id')).map((link: string[]) => link[1]), ['/beranda-kami', '/beranda-kami']);
+});
+
+test('the look of the site is made only from named choices, and nothing at all while they are the defaults', async () => {
+	assert.equal(lookStyles(DEFAULT_THEME), '');
+	assert.equal(lookStyles({ font: 'inter', buttonShape: 'rounded', spacing: 'normal' }), ':root{--font-sans:var(--font-inter), ui-sans-serif, system-ui, sans-serif;}');
+	assert.match(lookStyles({ font: 'lora', buttonShape: 'rounded', spacing: 'normal' }), /var\(--font-lora\), ui-serif, Georgia, serif/);
+	assert.equal(lookStyles({ font: 'geist', buttonShape: 'pill', spacing: 'airy' }), ':root{--space:1.25;}[data-slot="button"]:not([data-size^="icon"]){border-radius:9999px}');
+	assert.match(lookStyles({ font: 'geist', buttonShape: 'square', spacing: 'compact' }), /--space:0\.75;.*border-radius:0\}/);
+});
+
+test('the look is saved with the theme, reaches the public site, and an older theme keeps reading', async () => {
+	// A theme saved before the look existed: its other settings stay, and the look is what it always was
+	await siteSettingRepository.set('theme', { ...DEFAULT_THEME, headerLayout: 'centered', font: undefined, buttonShape: undefined, spacing: undefined });
+	assert.deepEqual([(await ok('GET', '/site/theme')).headerLayout, (await ok('GET', '/site/theme')).font, (await chrome()).style], ['centered', 'geist', '']);
+
+	await ok('PUT', '/site/theme', { ...DEFAULT_THEME, font: 'poppins', buttonShape: 'pill', spacing: 'airy' });
+	const theme = await ok('GET', '/site/theme');
+	assert.deepEqual([theme.font, theme.buttonShape, theme.spacing], ['poppins', 'pill', 'airy']);
+	const { style } = await chrome();
+	assert.match(style, /--font-sans:var\(--font-poppins\)/);
+	assert.match(style, /--space:1\.25/);
+	assert.match(style, /border-radius:9999px/);
+
+	// Only the named choices are accepted, as the result ends up in a style tag
+	for (const bad of [{ font: 'Comic Sans' }, { font: 'x}body{display:none' }, { buttonShape: 'oval' }, { spacing: '2rem' }]) {
+		await fails('PUT', '/site/theme', { ...DEFAULT_THEME, ...bad }, 400, /./);
+	}
+
+	await ok('PUT', '/site/theme', DEFAULT_THEME);
+	assert.equal((await chrome()).style, '');
 });

@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError } from '@/server/errors';
 import { DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
 import { blankToNull } from '@/libs/string';
 import type { TSite, TSiteLink } from '@/types/site';
+import { lookStyles } from '../site-style';
 import {
 	DEFAULT_INFORMATION,
 	DEFAULT_THEME,
@@ -366,6 +367,7 @@ export const siteService = {
 				tagline,
 			},
 			colors: theme.colors,
+			style: lookStyles(theme),
 			whatsapp: information.whatsapp,
 			metadata: globalMetadata(globalSeo?.fields, information.faviconUrl),
 		};
