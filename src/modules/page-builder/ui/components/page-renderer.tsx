@@ -10,11 +10,13 @@ import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
 import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import type { TFlowSource } from '@/modules/page-builder/ui/flow';
-import { ELEMENT_LABELS, ITEM_TYPES, type TItemOp } from '@/modules/page-builder/ui/document';
+import { BLOCK_ITEM_TYPES, ELEMENT_LABELS, ITEM_TYPES } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { ImageLayer } from './render/image-layer';
 import { columnClasses, flowClasses } from './render/column-style';
 import { elementBody, elementClasses, fillsColumn, type TInlineEdit } from './render/elements';
+import type { TItemControls } from './render/item-controls';
+import type { TItemOp } from '@/modules/page-builder/ui/document';
 import { RevealOnScroll } from './render/reveal';
 import { rowClasses, sectionClasses, stretches } from './render/section-style';
 
@@ -31,7 +33,9 @@ export type TRendererEditor = {
 	/** Called with the new text of an element typed over on the canvas */
 	onText?: (id: string, path: string, text: string) => void;
 	/** Called when an item is added to or taken out of a list on the canvas */
-	onItems?: (id: string, op: TItemOp) => void;
+	onItems?: (id: string, op: TItemOp, focus?: boolean) => void;
+	/** The item that should receive the cursor, after one was added or removed */
+	itemFocus?: { id: string; index: number; seq: number } | null;
 	/** Called when an element that is changed in a dialog, such as an icon, is double-clicked */
 	onEdit?: (id: string) => void;
 	/** Shortcuts floating over the selected node */
@@ -101,14 +105,20 @@ function selectedBar(editor: TRendererEditor | undefined, id: string, position =
 
 const INLINE_TYPES = ['text', 'heading', 'paragraph', 'quote', 'badge', 'rich-text', 'button', 'list', 'image', 'table-of-contents', 'accordion', 'preformatted', 'table', 'info-grid', 'card-grid', 'pipeline', 'testimonials'];
 
+/** The add and remove buttons of the items of a selected element or section. None for anything else */
+function itemControls(editor: TRendererEditor, id: string, active: boolean, listed: boolean, items: unknown[] | undefined): TItemControls | undefined {
+	if (!active || !editor.onItems || !listed || !items) return undefined;
+	const focus = editor.itemFocus?.id === id ? editor.itemFocus : undefined;
+
+	return { count: items.length, onChange: (op, moveCursor) => editor.onItems?.(id, op, moveCursor), focus: focus && { index: focus.index, seq: focus.seq } };
+}
+
 /** Whether the text of this element is typed in place on the canvas */
 function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement): TInlineEdit | undefined {
 	if (!editor?.onText || !INLINE_TYPES.includes(element.type)) return undefined;
 
 	const active = editor.selectedId === element.id;
-	const items = (element.content as { items?: unknown[] }).items;
-	// The add and remove buttons show on the selected element only
-	const controls = active && editor.onItems && (ITEM_TYPES as readonly string[]).includes(element.type) && items ? { count: items.length, onChange: (op: TItemOp) => editor.onItems?.(element.id, op) } : undefined;
+	const controls = itemControls(editor, element.id, active, (ITEM_TYPES as readonly string[]).includes(element.type), (element.content as { items?: unknown[] }).items);
 
 	return { active, onText: (path, text) => editor.onText?.(element.id, path, text), items: controls };
 }
@@ -196,7 +206,15 @@ function Section({ section, document, data, editor }: TSectionProps) {
 						block={section.block}
 						data={data?.[section.id]}
 						editing={!!editor}
-						inline={editor?.onText ? { active: editor.selectedId === section.id, onText: (path, text) => editor.onText?.(section.id, path, text) } : undefined}
+						inline={
+							editor?.onText
+								? {
+										active: editor.selectedId === section.id,
+										onText: (path, text) => editor.onText?.(section.id, path, text),
+										items: itemControls(editor, section.id, editor.selectedId === section.id, (BLOCK_ITEM_TYPES as readonly string[]).includes(section.block.type), (section.block as { items?: unknown[] }).items),
+									}
+								: undefined
+						}
 					/>
 				</div>
 			) : (

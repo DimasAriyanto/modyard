@@ -25,6 +25,12 @@ interface InlineTextProps {
 	className?: string;
 	id?: string;
 	onCommit: (value: string) => void;
+	/** Moves the cursor to the end of this text when the number changes, such as for an item that was just added */
+	autoFocus?: number;
+	/** Enter adds the next item of a list instead of ending the edit */
+	onEnter?: () => void;
+	/** Backspace in an empty text takes its list item out */
+	onBackspaceEmpty?: () => void;
 }
 
 /** A text with icon marks as the editor holds it: one paragraph, line breaks and icon nodes */
@@ -98,10 +104,10 @@ const EXTENSIONS_OFF = {
 	link: false,
 } as const;
 
-type TEditorProps = Pick<InlineTextProps, 'as' | 'value' | 'placeholder' | 'single' | 'className' | 'id' | 'onCommit'>;
+type TEditorProps = Pick<InlineTextProps, 'as' | 'value' | 'placeholder' | 'single' | 'className' | 'id' | 'onCommit' | 'autoFocus' | 'onEnter' | 'onBackspaceEmpty'>;
 
 /** A text typed in place, with a "/" menu that adds icons and emojis. Held in a small editor that only exists while the element is selected */
-function IconText({ as, value, placeholder, single, className, id, onCommit }: TEditorProps) {
+function IconText({ as, value, placeholder, single, className, id, onCommit, autoFocus, onEnter, onBackspaceEmpty }: TEditorProps) {
 	const [picking, setPicking] = useState<TIconPick>(null);
 	const [emojiAt, setEmojiAt] = useState<number | null>(null);
 	const editor = useEditor({
@@ -109,17 +115,50 @@ function IconText({ as, value, placeholder, single, className, id, onCommit }: T
 		content: toDoc(value),
 		immediatelyRender: false,
 		shouldRerenderOnTransaction: true,
-		editorProps: { attributes: { class: 'outline-none' } },
+		editorProps: {
+			attributes: { class: 'outline-none' },
+			// Before the keymaps, and read again on every render, so a list item always acts on its current place in the list
+			handleKeyDown: (view, event) => {
+				if (SuggestionPluginKey.getState(view.state)?.active) return false;
+				if (event.key === 'Enter' && onEnter && !event.metaKey && !event.ctrlKey) {
+					event.preventDefault();
+					onEnter();
+
+					return true;
+				}
+				if (event.key === 'Backspace' && onBackspaceEmpty && view.state.doc.textContent === '' && view.state.doc.content.size <= 2) {
+					event.preventDefault();
+					onBackspaceEmpty();
+
+					return true;
+				}
+
+				return false;
+			},
+		},
 		onUpdate: ({ editor: current }) => onCommit(toText(current, single)),
 		// A draggable parent would turn selecting text into a drag
 		onFocus: ({ editor: current }) => current.view.dom.closest('[draggable]')?.setAttribute('draggable', 'false'),
-		onBlur: ({ editor: current }) => current.view.dom.closest('[draggable]')?.setAttribute('draggable', 'true'),
+		onBlur: ({ editor: current }) => {
+			current.view.dom.closest('[draggable]')?.setAttribute('draggable', 'true');
+			// Items above it may have been added or removed while it had the cursor, so it now stands for another item. Show what that item says
+			if (value !== toText(current, single)) current.commands.setContent(toDoc(value), { emitUpdate: false });
+		},
 	});
 
 	// Undo or a reload changes the text from outside; typing here already matches it
 	useEffect(() => {
 		if (editor && !editor.isFocused && value !== toText(editor, single)) editor.commands.setContent(toDoc(value), { emitUpdate: false });
 	}, [editor, value, single]);
+
+	useEffect(() => {
+		if (!editor || !autoFocus) return;
+		// The editor that has the cursor now may be the one asked for, now standing for another item: put that item's text in before going to its end
+		if (value !== toText(editor, single)) editor.commands.setContent(toDoc(value), { emitUpdate: false });
+		editor.commands.focus('end');
+		// Only when asked again: typing changes the text but must not pull the cursor back
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [editor, autoFocus]);
 
 	// A paragraph cannot hold the box of the editor, so it is a div while it is typed in
 	const Tag = as === 'p' ? 'div' : as;
@@ -142,8 +181,8 @@ function IconText({ as, value, placeholder, single, className, id, onCommit }: T
 }
 
 /** Text of an element on the editor canvas, typed over in place. It is saved as it changes. Icons are kept in the words as marks */
-export function InlineText({ as: Tag, value, placeholder, active, single, icons = true, className, id, onCommit }: InlineTextProps) {
-	if (active && icons) return <IconText as={Tag} value={value} placeholder={placeholder} single={single} className={className} id={id} onCommit={onCommit} />;
+export function InlineText({ as: Tag, value, placeholder, active, single, icons = true, className, id, onCommit, autoFocus, onEnter, onBackspaceEmpty }: InlineTextProps) {
+	if (active && icons) return <IconText as={Tag} value={value} placeholder={placeholder} single={single} className={className} id={id} onCommit={onCommit} autoFocus={autoFocus} onEnter={onEnter} onBackspaceEmpty={onBackspaceEmpty} />;
 
 	return (
 		<Tag

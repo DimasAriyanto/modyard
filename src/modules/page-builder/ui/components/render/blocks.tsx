@@ -7,6 +7,7 @@ import { AlbumPictures, DownloadList, PostCards } from './content';
 import { Gallery } from './gallery';
 import type { TInlineEdit } from './elements';
 import { InlineText } from './inline-text';
+import { AddItem, focusOf, ItemTools } from './item-controls';
 import { plain } from './plain-text';
 import { ButtonLink, Picture } from './parts';
 
@@ -123,7 +124,7 @@ function Separator({ block, inline }: { block: TBlockOf<'separator'>; inline?: T
 function Milestones({ block, inline }: { block: TBlockOf<'milestones'>; inline?: TInlineEdit }) {
 	const entries = inline ? block.items : block.items.filter((item) => item.title.trim() || item.period.trim());
 	const field = (index: number, name: 'period' | 'title' | 'text', value: string, placeholder: string, className: string, single = true) =>
-		inline ? <InlineText as="p" single={single} value={value} placeholder={placeholder} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.${name}`, text)} className={className} /> : null;
+		inline ? <InlineText as="p" single={single} value={value} placeholder={placeholder} {...(name === 'period' ? focusOf(inline.items, index) : {})} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.${name}`, text)} className={className} /> : null;
 
 	return (
 		<>
@@ -132,6 +133,7 @@ function Milestones({ block, inline }: { block: TBlockOf<'milestones'>; inline?:
 				<ol className="mx-auto max-w-2xl border-l-2 border-current/20 text-left">
 					{entries.map((item, index) => (
 						<li key={index} className="relative pb-8 pl-6 last:pb-0">
+							{inline && <ItemTools controls={inline.items} index={index} />}
 							<span className="absolute top-1 -left-[7px] size-3 rounded-full bg-current" />
 							{field(index, 'period', item.period, 'Period', 'text-sm font-semibold opacity-70') ?? <p className="text-sm font-semibold opacity-70">{plain(item.period)}</p>}
 							{field(index, 'title', item.title, 'Title', 'text-lg font-semibold') ?? <p className="text-lg font-semibold">{plain(item.title)}</p>}
@@ -144,7 +146,8 @@ function Milestones({ block, inline }: { block: TBlockOf<'milestones'>; inline?:
 			) : (
 				<ol className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
 					{entries.map((item, index) => (
-						<li key={index} className="rounded-lg border border-current/15 p-5">
+						<li key={index} className="relative rounded-lg border border-current/15 p-5">
+							{inline && <ItemTools controls={inline.items} index={index} />}
 							{field(index, 'period', item.period, 'Period', 'text-2xl font-bold') ?? <p className="text-2xl font-bold">{plain(item.period)}</p>}
 							{field(index, 'title', item.title, 'Title', 'mt-2 font-semibold') ?? <p className="mt-2 font-semibold">{plain(item.title)}</p>}
 							{inline
@@ -154,6 +157,7 @@ function Milestones({ block, inline }: { block: TBlockOf<'milestones'>; inline?:
 					))}
 				</ol>
 			)}
+			<AddItem controls={inline?.items} label="Add milestone" />
 		</>
 	);
 }
