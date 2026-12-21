@@ -4,6 +4,7 @@ import {
 	addColumn,
 	addSection,
 	BLOCK_LABELS,
+	changeItems,
 	createBlockSection,
 	createElement,
 	createReady,
@@ -14,6 +15,7 @@ import {
 	ELEMENT_LABELS,
 	findNode,
 	groupNode,
+	MAX_ITEMS,
 	moveNode,
 	removeNode,
 	rowOf,
@@ -794,6 +796,36 @@ test('a section keeps its picture, size and edges, and refuses unsafe or unknown
 		const broken = section(element('paragraph', { text: 'x' }));
 		broken.settings = { ...broken.settings, ...bad } as typeof broken.settings;
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);
+	}
+});
+
+test('items are added after another and taken out on the canvas, and the last one stays', () => {
+	const list = { ...createElement('list'), content: { items: ['a', 'b'], ordered: false } } as Extract<TPageElement, { type: 'list' }>;
+	const added = changeItems(list, { kind: 'add', after: 0 }) as typeof list;
+	assert.deepEqual(added.content.items, ['a', '', 'b']);
+	assert.deepEqual((changeItems(added, { kind: 'remove', index: 1 }) as typeof list).content.items, ['a', 'b']);
+
+	// A new item has the shape of the one it follows, with texts cleared and other values kept
+	const grid = createElement('card-grid') as Extract<TPageElement, { type: 'card-grid' }>;
+	const full = { ...grid, content: { ...grid.content, items: [{ imageUrl: '/a.png', title: 'One', text: 'x', linkUrl: '/x', linkLabel: 'Go' }] } };
+	const next = changeItems(full, { kind: 'add', after: 0 }) as typeof grid;
+	assert.deepEqual(next.content.items[1], { imageUrl: '', title: '', text: '', linkUrl: '', linkLabel: '' });
+	assert.equal(pageDocumentSchema.safeParse({ sections: [{ id: 's', settings: { background: 'none', padding: 'md', width: 'contained' }, columns: [{ id: 'c', width: { desktop: 12, tablet: 12, mobile: 12 }, elements: [next] }] }] }).success, true);
+
+	// The last item cannot be removed; the limit and unknown positions change nothing
+	const single = { ...list, content: { items: ['only'], ordered: false } };
+	assert.equal(changeItems(single, { kind: 'remove', index: 0 }), single);
+	assert.equal(changeItems(added, { kind: 'remove', index: 9 }), added);
+	const many = { ...list, content: { items: Array.from({ length: MAX_ITEMS }, () => 'x'), ordered: false } };
+	assert.equal(changeItems(many, { kind: 'add', after: 0 }), many);
+
+	// Other elements are left alone
+	const heading = createElement('heading');
+	assert.equal(changeItems(heading, { kind: 'add', after: 0 }), heading);
+	for (const type of ['accordion', 'info-grid', 'pipeline', 'testimonials'] as const) {
+		const element = createElement(type);
+		const count = (element.content as { items: unknown[] }).items.length;
+		assert.equal((changeItems(element, { kind: 'add', after: count - 1 }).content as { items: unknown[] }).items.length, count + 1);
 	}
 });
 

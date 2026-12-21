@@ -54,6 +54,14 @@ values do not change with the control.
 8. **Optional and additive.** A new setting is optional and an unset value looks like before, so saved pages stay valid
    and need no migration.
 
+## Items on the canvas
+
+A selected List, Accordion, Info grid, Card grid, Steps or Testimonials element shows a small button to add an item and an
+"x" on each item to take it out. The work is done by `changeItems` in `ui/document.ts`: a new item copies the shape of the
+one before it with its texts cleared, the last item cannot be removed (the element would vanish from the canvas), and the
+limit is `MAX_ITEMS`. To give another element this, add its type to `ITEM_TYPES` and render `AddItem` and `RemoveItem`
+(`render/item-controls.tsx`) in its `elementBody` case.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and
