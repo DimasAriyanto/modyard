@@ -106,6 +106,23 @@ tabs by group, and named tiles on a checkerboard. Pointing at a tile shows it on
 keeps this in `preview`, which is never put in the history. Use it for the next long list, such as background patterns
 or a library of pictures; `ShapePicker` is the example to copy.
 
+## Social icons, Counter, Alert and Progress bar
+
+Four small elements that store only text, numbers and addresses checked in `contracts.ts`, and are drawn by our own code,
+so there is no raw HTML and no script from elsewhere. They add no table and need no migration.
+
+- **Social icons** (`social`): up to 12 links, each a network from `SOCIAL_NETWORKS` and an address through `linkUrl`
+  (so `javascript:` is turned down). Size, shape and fill are the icon's. An address that starts with http opens in a new tab
+  with `rel="noopener noreferrer"`. The marks are in `render/social-glyphs.tsx`: this version of Lucide has no brand
+  icons, so they are simple outlines drawn here that hint at the network instead of copying its logo. To add a network,
+  add it to `SOCIAL_NETWORKS`, to `SOCIAL_NAMES` and to `STROKES`.
+- **Counter** (`counter`): a whole number up to a billion, with text before and after. The markup holds the final
+  number, so a page without script and a visitor who asks for less motion see it at once; `CountUp` (`render/count-up.tsx`)
+  counts up from 0 when it first comes into view. The canvas shows the plain number.
+- **Alert** (`alert`): four kinds (`info`, `success`, `warning`, `danger`) coloured with the theme tokens `primary`,
+  `success`, `warning` and `destructive`. An empty one is not drawn on the page.
+- **Progress bar** (`progress`): a percent from 0 to 100 and an optional label, with `role="progressbar"`.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and

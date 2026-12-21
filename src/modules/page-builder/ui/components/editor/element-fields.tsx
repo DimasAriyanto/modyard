@@ -1,17 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/icon';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
-import { type TPageElement } from '@/modules/page-builder/contracts';
+import { SOCIAL_NETWORKS, type TPageElement } from '@/modules/page-builder/contracts';
 import { useForms } from '@/modules/page-builder/ui/hooks/use-form';
 import { ChoiceField } from './choice-field';
 import type { TViewport } from './canvas';
 import { FlowFields } from './flow-fields';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
 import { IconDialog } from './icon-dialog';
+import { SOCIAL_NAMES } from '@/modules/page-builder/ui/components/render/social-glyphs';
 
 const COLUMN_CHOICES: [string, string][] = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
 
@@ -148,6 +149,60 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 				<>
 					<IconPicker value={element.content.name} onChange={(name) => patch(element, { name })} />
 					<TextField label="Link address" hint="Optional. Makes the icon a link" value={element.content.link} onChange={(link) => patch(element, { link })} />
+				</>
+			);
+		case 'social': {
+			const { items } = element.content;
+			const set = (next: typeof items) => patch(element, { items: next });
+			const move = (index: number) => set(items.map((item, at) => (at === index ? items[index - 1] : at === index - 1 ? items[index] : item)));
+
+			return (
+				<div className="grid gap-3">
+					{items.map((item, index) => (
+						<fieldset key={index} className="grid gap-2 rounded-md border p-2">
+							<div className="flex items-center gap-1">
+								<legend className="text-sm font-medium">Link {index + 1}</legend>
+								<Button variant="ghost" size="sm" className="ml-auto h-7 w-7 p-0" disabled={index === 0} onClick={() => move(index)} aria-label={`Move link ${index + 1} up`}>
+									<ArrowUp className="size-4" />
+								</Button>
+								<Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => set(items.filter((_, at) => at !== index))} aria-label={`Remove link ${index + 1}`}>
+									<Trash2 className="size-4" />
+								</Button>
+							</div>
+							<ChoiceField label="Network" value={item.network} options={SOCIAL_NETWORKS.map((network) => [network, SOCIAL_NAMES[network]])} onChange={(network) => set(items.map((other, at) => (at === index ? { ...other, network: network as typeof item.network } : other)))} />
+							<TextField label="Address" hint={item.network === 'email' ? 'Such as mailto:hello@example.com' : 'The full address of the profile'} value={item.url} onChange={(url) => set(items.map((other, at) => (at === index ? { ...other, url } : other)))} />
+						</fieldset>
+					))}
+					<Button variant="outline" size="sm" disabled={items.length >= 12} onClick={() => set([...items, { network: 'website', url: '' }])}>
+						<Plus className="mr-1 size-4" />
+						Add link
+					</Button>
+				</div>
+			);
+		}
+		case 'counter':
+			return (
+				<>
+					<TextField label="Number" hint="Counts up from 0 when it comes into view" value={String(element.content.value)} onChange={(value) => patch(element, { value: Math.min(Math.max(Math.round(Number(value.replace(/\D/g, '')) || 0), 0), 1_000_000_000) })} />
+					<TextField label="Before the number" hint="Such as $" value={element.content.prefix} onChange={(prefix) => patch(element, { prefix })} />
+					<TextField label="After the number" hint="Such as + or %" value={element.content.suffix} onChange={(suffix) => patch(element, { suffix })} />
+					<TextField label="Label" value={element.content.label} onChange={(label) => patch(element, { label })} />
+				</>
+			);
+		case 'alert':
+			return (
+				<>
+					<ChoiceField buttons label="Kind" value={element.content.variant} options={[['info', 'Info'], ['success', 'Success'], ['warning', 'Warning'], ['danger', 'Danger']]} onChange={(variant) => patch(element, { variant: variant as typeof element.content.variant })} />
+					<TextField label="Title" value={element.content.title} onChange={(title) => patch(element, { title })} />
+					<TextField label="Text" rows={4} value={element.content.text} onChange={(text) => patch(element, { text })} />
+				</>
+			);
+		case 'progress':
+			return (
+				<>
+					<TextField label="Label" value={element.content.label} onChange={(label) => patch(element, { label })} />
+					<TextField label="Percent" hint="0 to 100" value={String(element.content.value)} onChange={(value) => patch(element, { value: Math.min(Math.max(Math.round(Number(value.replace(/\D/g, '')) || 0), 0), 100) })} />
+					<SwitchField label="Show the percent" checked={element.content.showValue} onChange={(showValue) => patch(element, { showValue })} />
 				</>
 			);
 		case 'preformatted':

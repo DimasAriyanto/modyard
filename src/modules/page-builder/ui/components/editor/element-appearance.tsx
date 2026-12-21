@@ -55,12 +55,12 @@ export function ElementStyle({ element, onChange }: TStyleProps) {
 			{hasSize(type) && <ChoiceField buttons label="Text size" value={settings.textSize ?? 'base'} options={SIZE_LABELS} onChange={(v) => set({ textSize: v as TElementSettings['textSize'] })} />}
 			{element.type === 'image' && <PreviewField label="Shape" value={element.content.shape ?? 'rounded'} options={SHAPE_TILES} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof IMAGE_SHAPES)[number] } })} />}
 			{element.type === 'image' && <SwitchField label="Fill the column" checked={!!element.content.fill} onChange={(fill) => onChange({ ...element, content: { ...element.content, fill } })} />}
-			{element.type === 'icon' && (
+			{(element.type === 'icon' || element.type === 'social') && (
 				<>
-					<ChoiceField buttons label="Size" value={element.content.size ?? 'md'} options={ICON_SIZE_LABELS} onChange={(size) => onChange({ ...element, content: { ...element.content, size: size as (typeof ICON_SIZES)[number] } })} />
-					<ChoiceField buttons label="Shape behind" value={element.content.shape ?? 'none'} options={ICON_SHAPE_LABELS} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof ICON_SHAPES)[number] } })} />
-					{(element.content.shape ?? 'none') !== 'none' && (
-						<ChoiceField buttons label="Fill" value={element.content.fill ?? 'soft'} options={ICON_FILL_LABELS} onChange={(fill) => onChange({ ...element, content: { ...element.content, fill: fill as (typeof ICON_FILLS)[number] } })} />
+					<ChoiceField buttons label="Size" value={element.content.size ?? (element.type === 'social' ? 'sm' : 'md')} options={ICON_SIZE_LABELS} onChange={(size) => onChange({ ...element, content: { ...element.content, size: size as (typeof ICON_SIZES)[number] } } as TPageElement)} />
+					<ChoiceField buttons label="Shape behind" value={element.content.shape ?? (element.type === 'social' ? 'circle' : 'none')} options={ICON_SHAPE_LABELS} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof ICON_SHAPES)[number] } } as TPageElement)} />
+					{(element.content.shape ?? (element.type === 'social' ? 'circle' : 'none')) !== 'none' && (
+						<ChoiceField buttons label="Fill" value={element.content.fill ?? 'soft'} options={ICON_FILL_LABELS} onChange={(fill) => onChange({ ...element, content: { ...element.content, fill: fill as (typeof ICON_FILLS)[number] } } as TPageElement)} />
 					)}
 				</>
 			)}

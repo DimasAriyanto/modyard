@@ -904,6 +904,49 @@ test('a shape along the edge of a section is drawn in the colour of the section 
 	assert.equal(pageDocumentSchema.safeParse({ sections: [make('none')] }).success, true);
 });
 
+test('social icons, counter, alert and progress bar are stored as text and numbers, checked on the server, and drawn by us', () => {
+	const page = (element: TPageElement) => ({ sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [element] }] }] });
+	const valid = (element: TPageElement) => pageDocumentSchema.safeParse(page(element)).success;
+	const html = (element: TPageElement) => renderToStaticMarkup(h(PageRenderer, { document: page(element) }));
+	const edit = <T extends TElementType>(type: T, content: Partial<Extract<TPageElement, { type: T }>['content']>) => {
+		const element = createElement(type) as Extract<TPageElement, { type: T }>;
+
+		return { ...element, content: { ...element.content, ...content } } as TPageElement;
+	};
+
+	// What a new one starts as is valid
+	for (const type of ['social', 'counter', 'alert', 'progress'] as const) assert.equal(valid(createElement(type)), true, type);
+
+	// Out of range, unknown and unsafe values are turned down
+	assert.equal(valid(edit('counter', { value: -1 })), false);
+	assert.equal(valid(edit('counter', { value: 1.5 })), false);
+	assert.equal(valid(edit('counter', { value: 2_000_000_000 })), false);
+	assert.equal(valid(edit('progress', { value: 101 })), false);
+	assert.equal(valid(edit('alert', { variant: 'loud' as never })), false);
+	assert.equal(valid(edit('social', { items: [{ network: 'myspace' as never, url: '' }] })), false);
+	assert.equal(valid(edit('social', { items: [{ network: 'facebook', url: 'javascript:alert(1)' }] })), false);
+	assert.equal(valid(edit('social', { items: Array.from({ length: 13 }, () => ({ network: 'x' as const, url: '' })) })), false);
+	assert.equal(valid(edit('social', { items: [{ network: 'email', url: 'mailto:hello@example.com' }] })), true);
+
+	// Social icons: only those with an address, an outside one opens safely, and each is named for people who cannot see it
+	const social = html(edit('social', { items: [{ network: 'facebook', url: 'https://facebook.com/x' }, { network: 'instagram', url: '' }, { network: 'email', url: 'mailto:a@b.co' }] }));
+	assert.match(social, /<a href="https:\/\/facebook.com\/x" aria-label="Facebook" target="_blank" rel="noopener noreferrer"/);
+	assert.match(social, /<a href="mailto:a@b.co" aria-label="Email">/);
+	assert.equal(social.includes('Instagram'), false);
+	assert.equal(html(edit('social', { items: [{ network: 'x', url: '' }] })).includes('<ul'), false);
+
+	// Counter: the final number is in the markup, with its sign before and after
+	assert.match(html(edit('counter', { value: 12500, prefix: '$', suffix: '+', label: 'Sold' })), /\$.*12,500.*\+/);
+	// Alert: its colours are theme tokens, and an empty one is not drawn
+	assert.match(html(edit('alert', { variant: 'danger', title: 'Careful', text: 'Wet floor' })), /role="note"[^>]*border-destructive\/30 bg-destructive\/10/);
+	assert.equal(html(edit('alert', { title: '', text: '' })).includes('role="note"'), false);
+	// Progress bar: readable by assistive tools, and the length follows the number
+	const bar = html(edit('progress', { label: 'Design', value: 65, showValue: true }));
+	assert.match(bar, /role="progressbar"[^>]*aria-valuenow="65"/);
+	assert.match(bar, /width:65%/);
+	assert.match(bar, /65%/);
+});
+
 test('a text typed on the canvas is set by its path in the content, and nothing else changes', () => {
 	const make = <T extends TElementType>(type: T, content: Extract<TPageElement, { type: T }>['content']) => ({ id: type, type, settings: { align: 'left' }, content }) as Extract<TPageElement, { type: T }>;
 
