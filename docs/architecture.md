@@ -95,6 +95,16 @@ The public pages ask the site's own API for their data on every visit. To avoid 
 - **New public read.** Wrap the loader with `cachePublic('name', load)`. The arguments, such as the slug and language, become part of the key, and must be plain values.
 - **Measured** (production build, local Postgres with the demo data, 21 Dec 2026). Median time of a page: home 43 to 29 ms, a page by slug 36 to 27 ms, post list 29 to 22 ms. 300 requests of one page, 10 at a time: 9.4 to 6.0 seconds. With the database on the same machine the gain is modest; it grows with every round trip to a hosted database, since a hit skips the API call and its queries altogether.
 
+## Catalog items on the public site
+
+A module that sells or hires things registers a catalog source (`registerCatalogSource` in `src/server/catalog.ts`) with
+`options`, `resolve`, `find` and `listed`. The page builder shows each item on its own page, `/catalog/<source>/<id>`,
+and needs no SEO fields of its own for it:
+
+- **Title, description and picture** come from the item's name, description and photo. The address of the page is its canonical address, so the buttons and `?item=` links it can be reached from do not count as other pages.
+- **Structured data:** `Service` for the `service` source, `Product` for the others, with the price in the site's currency.
+- **Sitemap:** `listed` returns every item that `find` would show, with its last change, and `GET /pages/public/catalog-sitemap` feeds them to `/sitemap.xml`. A new source must implement it with the same rule as `find`, or hidden items would be listed.
+
 ## Shared data
 
 | Data | Notes |
