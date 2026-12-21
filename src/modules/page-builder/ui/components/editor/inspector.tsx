@@ -1,7 +1,7 @@
 'use client';
 
 import { createElement } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Columns3, Copy, Plus, Rows3, Trash2, Ungroup, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/libs/utils';
@@ -11,7 +11,9 @@ import {
 	dropNode,
 	duplicateNode,
 	findNode,
+	groupNode,
 	moveNode,
+	ungroupNode,
 	updateBlock,
 	updateColumn,
 	updateElement,
@@ -87,6 +89,18 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 	];
 	const sideways = node.kind === 'column';
 
+	const group = (flow: 'row' | 'stack') => {
+		const result = groupNode(document, id, flow);
+		if (!result) return;
+
+		onChange(result.document);
+		onSelect(result.id);
+	};
+	const ungroup = () => {
+		const result = ungroupNode(document, id);
+		onChange(result.document);
+		onSelect(result.id);
+	};
 	const setSection = (settings: TPageSection['settings']) => onChange(updateSection(document, node.section.id, (section) => ({ ...section, settings })));
 
 	return (
@@ -214,6 +228,24 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						{sideways ? 'Move right' : 'Move down'}
 					</Button>
 				</div>
+				{node.kind === 'element' && (
+					<div className="grid grid-cols-2 gap-2">
+						<Button variant="outline" size="sm" disabled={!groupNode(document, id, 'row')} title="With the next element, if there is one" onClick={() => group('row')}>
+							<Columns3 className="mr-1 size-4" />
+							Put in a row
+						</Button>
+						<Button variant="outline" size="sm" disabled={!groupNode(document, id, 'stack')} title="With the next element, if there is one" onClick={() => group('stack')}>
+							<Rows3 className="mr-1 size-4" />
+							Put in a stack
+						</Button>
+					</div>
+				)}
+				{node.kind === 'element' && node.element.type === 'group' && (
+					<Button variant="outline" size="sm" onClick={ungroup}>
+						<Ungroup className="mr-1 size-4" />
+						Ungroup
+					</Button>
+				)}
 				{node.kind !== 'column' && (
 					<Button variant="outline" size="sm" onClick={() => onChange(duplicateNode(document, id))}>
 						<Copy className="mr-1 size-4" />

@@ -317,6 +317,43 @@ export const updateElement = (document: TPageDocument, element: TPageElement): T
 	})),
 });
 
+/** The elements next to this one: those of its column, or of the group it sits in */
+const siblingsOf = (node: Extract<TNode, { kind: 'element' }>) => node.groups.at(-1)?.content.elements ?? node.column.elements;
+
+const levelsOf = (element: TPageElement) => (element.type === 'group' ? 1 + groupDepth(element.content.elements) : 0);
+
+/**
+ * Puts an element, and the one after it, into a new group laid out as a row or a stack. Without a next element the group
+ * holds just this one, and more can be dropped in. `null` when it would nest groups too deep
+ */
+export function groupNode(document: TPageDocument, id: string, flow: TGroupElement['content']['flow']): { document: TPageDocument; id: string } | null {
+	const node = findNode(document, id);
+	if (node?.kind !== 'element') return null;
+
+	const members = siblingsOf(node).slice(node.index, node.index + 2);
+	if (node.groups.length + 1 + Math.max(...members.map(levelsOf)) > GROUP_MAX_DEPTH) return null;
+
+	// A row starts where the first element was aligned, so a centred button stays centred
+	const group: TGroupElement = {
+		id: createId(),
+		type: 'group',
+		settings: { align: 'left' },
+		content: { flow, ...(flow === 'row' ? { spacing: 'md' as const, justify: node.element.settings.align } : {}), elements: members },
+	};
+
+	return { document: editList(document, containerId(node), (list) => list.toSpliced(node.index, members.length, group)), id: group.id };
+}
+
+/** Takes the elements out of a group, into the place it had */
+export function ungroupNode(document: TPageDocument, id: string): { document: TPageDocument; id: string | null } {
+	const node = findNode(document, id);
+	if (node?.kind !== 'element' || node.element.type !== 'group') return { document, id: null };
+
+	const children = node.element.content.elements;
+
+	return { document: editList(document, containerId(node), (list) => list.toSpliced(node.index, 1, ...children)), id: children[0]?.id ?? null };
+}
+
 /** Applies `edit` to the elements of the column or group with this id */
 export function editList(document: TPageDocument, id: string, edit: (list: TPageElement[]) => TPageElement[]): TPageDocument {
 	const inGroups = (list: TPageElement[]): TPageElement[] =>
