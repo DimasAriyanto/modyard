@@ -15,7 +15,7 @@ export const MENU_LINK_TYPES = ['heading', 'page', 'post', 'category', 'custom']
 export type TMenuLinkType = (typeof MENU_LINK_TYPES)[number];
 
 export const MENU_MAX_DEPTH = 3;
-const MENU_MAX_ITEMS = 100;
+export const MENU_MAX_ITEMS = 100;
 
 export type TMenuItem = {
 	id: string;
@@ -252,3 +252,27 @@ export type TWebsiteSummary = {
 	continue_editing: TDashboardEntry[];
 	recently_published: TDashboardEntry[];
 };
+
+// ============================================
+// SITE PACKAGES
+// ============================================
+
+/** A site package and the language to make it in */
+export const applySitePackageSchema = z.object({ package: z.string().trim().min(1).max(60), locale: z.enum(CONTENT_LOCALES) });
+export type TApplySitePackageRequest = z.infer<typeof applySitePackageSchema>;
+
+export const sitePackagesQuerySchema = z.object({ locale: z.enum(CONTENT_LOCALES) });
+
+/** What applying a package would do in a language: a page that already has its address is skipped, not made again */
+export type TSitePackagePlan = {
+	id: string;
+	name: string;
+	description: string;
+	pages: { title: string; slug: string; action: 'create' | 'skip' }[];
+	/** `reuse` when a form of that name and language exists */
+	form: { name: string; action: 'create' | 'reuse' } | null;
+	/** `none` when every page is in the menu already */
+	menu: { action: 'create' | 'extend' | 'none'; items: number };
+};
+
+export type TSitePackageResult = { plan: TSitePackagePlan; created_pages: { id: string; title: string; slug: string }[]; skipped_pages: string[]; menu_items_added: number; form_id: string | null };

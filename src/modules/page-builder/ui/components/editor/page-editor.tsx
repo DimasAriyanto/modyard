@@ -21,7 +21,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toastMutationError } from '@/libs/toast';
 import { pageDocumentSchema, type TPage, type TEntryType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { dropNode, findNode, removeNode, setBlockText, setContentText, updateBlock, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
-import { insertTemplate } from '@/modules/page-builder/ui/templates';
+import { insertTemplate } from '@/modules/page-builder/templates';
 import { createHistory, record, redo, replacePresent, undo } from '@/modules/page-builder/ui/history';
 import { useBlockData, usePage, usePublishPage, useSavePageDocument } from '@/modules/page-builder/ui/hooks/use-page';
 import { PageFormModal } from '@/modules/page-builder/ui/components/page-form-modal';

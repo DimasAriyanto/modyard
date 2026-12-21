@@ -11,6 +11,7 @@ import {
 	type TUpdatePageRequest,
 	type TUpdatePostRequest,
 } from '@/modules/page-builder/contracts';
+import type { TApplySitePackageRequest } from '@/modules/page-builder/site-contracts';
 import type { TContentLocale } from '@/contracts';
 
 export const pageKeys = {
@@ -47,6 +48,9 @@ export function useBlockData(document: TPageDocument, locale: string): TBlockDat
 
 export const useCatalogSources = () => useQuery({ queryKey: [...pageKeys.all, 'catalog-sources'], queryFn: () => pageApi.getCatalogSources(), staleTime: 60_000 });
 
+export const useSitePackages = (locale: TContentLocale, enabled = true) =>
+	useQuery({ queryKey: [...pageKeys.all, 'packages', locale], queryFn: () => pageApi.getSitePackages(locale), enabled });
+
 function usePageMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) {
 	const queryClient = useQueryClient();
 
@@ -67,3 +71,18 @@ export const useCreateTranslation = (type: TEntryType) =>
 export const usePublishPage = (type: TEntryType) => usePageMutation((id: string) => pageApi.publishPage(type, id));
 export const useUnpublishPage = (type: TEntryType) => usePageMutation((id: string) => pageApi.unpublishPage(type, id));
 export const useDeletePage = (type: TEntryType) => usePageMutation((id: string) => pageApi.deletePage(type, id));
+export function useApplySitePackage() {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (data: TApplySitePackageRequest) => pageApi.applySitePackage(data),
+		// New pages, and maybe a new form and menu
+		onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: pageKeys.all }), queryClient.invalidateQueries({ queryKey: ['menus'] }), queryClient.invalidateQueries({ queryKey: ['forms'] })]),
+	});
+}
+
+export function useAddPageToMenu() {
+	const queryClient = useQueryClient();
+
+	return useMutation({ mutationFn: (id: string) => pageApi.addPageToMenu(id), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['menus'] }) });
+}

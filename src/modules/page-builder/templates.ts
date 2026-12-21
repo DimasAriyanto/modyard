@@ -1,6 +1,6 @@
 /** Ready-made sections, offered in the Templates dialog. A template is an ordinary section: nothing about it is stored */
 import type { TColumnSettings, TElementType, TPageDocument, TPageElement, TPageSection } from '@/modules/page-builder/contracts';
-import { createId } from '@/modules/page-builder/ui/document';
+import { createId } from '@/modules/page-builder/ids';
 
 export const TEMPLATE_CATEGORIES = [
 	['intro', 'Intro'],
