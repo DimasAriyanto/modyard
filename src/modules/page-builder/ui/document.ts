@@ -17,8 +17,9 @@ import {
 
 import { flowFor, setFlowFor } from '@/modules/page-builder/ui/flow';
 
-// crypto.randomUUID only exists on https and localhost
-export const createId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+import { createId } from '@/modules/page-builder/ids';
+
+export { createId };
 
 export const ELEMENT_LABELS: Record<TElementType, string> = {
 	text: 'Text',

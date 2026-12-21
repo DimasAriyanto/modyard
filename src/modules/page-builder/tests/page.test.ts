@@ -24,9 +24,9 @@ import {
 	updateColumn,
 	updateElement,
 } from '@/modules/page-builder/ui/document';
-import { buildPageTemplate, findPageTemplate, PAGE_TEMPLATES, PAGE_TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
+import { buildPageTemplate, findPageTemplate, PAGE_TEMPLATES, PAGE_TEMPLATE_CATEGORIES } from '@/modules/page-builder/templates';
 import { OVERLAY_TILES } from '@/modules/page-builder/ui/components/editor/focus-field';
-import { insertTemplate, findTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
+import { insertTemplate, findTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/templates';
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
 import { IMAGE_OVERLAYS, flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';

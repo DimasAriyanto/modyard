@@ -90,6 +90,13 @@ const DEMO_FORMS: TDemoForm[] = [
 	},
 ];
 
+/** A demo form's fields and texts without its made-up submissions, for a site package to make */
+export function formDefinition(name: string): Pick<TFormRequest, 'name' | 'fields' | 'submit_label' | 'success_message'> | null {
+	const demo = DEMO_FORMS.find((form) => form.name === name);
+
+	return demo ? { name: demo.name, fields: demo.fields, submit_label: demo.submit_label, success_message: demo.success_message } : null;
+}
+
 /** Adds the demo forms that are missing, matched by name. Forms already there are left alone */
 export async function seedDemoForms() {
 	const existing = new Set((await formRepository.findAll()).map((form) => form.name));

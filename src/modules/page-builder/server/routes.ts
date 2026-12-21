@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { albumsController, categoriesController, downloadsController, mediaController, pagesController, postsController } from './controller';
+import { albumsController, categoriesController, downloadsController, mediaController, pagesController, postsController, sitePackagesController } from './controller';
 import { dashboardController, menusController, seoController, siteController } from './site-controller';
 import { auth } from '@/server/http/middlewares/auth';
 import { checkPermission } from '@/server/http/middlewares/permission';
@@ -8,6 +8,7 @@ import {
 	createAssetRequest,
 	createCategoryRequest,
 	createCollectionRequest,
+	applySitePackageRequest,
 	createPageRequest,
 	createPostRequest,
 	folderRequest,
@@ -27,6 +28,7 @@ import {
 	saveMenuItemsRequest,
 	translateMenuGroupRequest,
 	saveSeoRequest,
+	sitePackagesQuery,
 	siteQuery,
 	themeRequest,
 	updateMenuGroupRequest,
@@ -36,6 +38,7 @@ const page = { view: checkPermission('menu.page.view'), manage: checkPermission(
 const post = { view: checkPermission('menu.post.view'), manage: checkPermission('menu.post.manage') };
 const album = { view: checkPermission('menu.album.view'), manage: checkPermission('menu.album.manage') };
 const download = { view: checkPermission('menu.download.view'), manage: checkPermission('menu.download.manage') };
+const form = { manage: checkPermission('menu.form.manage') };
 const media = { view: checkPermission('menu.media.view'), manage: checkPermission('menu.media.manage') };
 
 const navigation = { view: checkPermission('menu.navigation.view'), manage: checkPermission('menu.navigation.manage') };
@@ -74,11 +77,14 @@ export const pagesRoutes = new Hono()
 	.post('/blocks', auth, page.view, blockDataRequest, pagesController.blocks)
 	.get('/', auth, page.view, pagesController.index)
 	.get('/catalog-sources', auth, page.view, pagesController.catalogSources)
+	.get('/packages', auth, page.manage, sitePackagesQuery, sitePackagesController.index)
+	.post('/packages/apply', auth, page.manage, navigation.manage, form.manage, applySitePackageRequest, sitePackagesController.apply)
 	.get('/:id', auth, page.view, pageIdParam, pagesController.show)
 	.post('/', auth, page.manage, createPageRequest, pagesController.create)
 	.put('/:id', auth, page.manage, pageIdParam, updatePageRequest, pagesController.update)
 	.put('/:id/document', auth, page.manage, pageIdParam, savePageDocumentRequest, pagesController.saveDocument)
 	.post('/:id/translations', auth, page.manage, pageIdParam, translationRequest, pagesController.translate)
+	.post('/:id/menu', auth, page.manage, navigation.manage, pageIdParam, sitePackagesController.addToMenu)
 	.post('/:id/publish', auth, page.manage, pageIdParam, pagesController.publish)
 	.post('/:id/unpublish', auth, page.manage, pageIdParam, pagesController.unpublish)
 	.delete('/:id', auth, page.manage, pageIdParam, pagesController.delete);

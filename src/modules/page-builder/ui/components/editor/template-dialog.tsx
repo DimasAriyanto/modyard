@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/libs/utils';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
 import type { TPageSection } from '@/modules/page-builder/contracts';
-import { buildPageTemplate, PAGE_TEMPLATE_CATEGORIES, PAGE_TEMPLATES, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
+import { buildPageTemplate, PAGE_TEMPLATE_CATEGORIES, PAGE_TEMPLATES, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/templates';
 
 /** A template is drawn as a wide screen and shrunk to the card, so the card shows the real section */
 const SCREEN_WIDTH = 1200;

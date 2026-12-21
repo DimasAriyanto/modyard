@@ -14,8 +14,9 @@ import { CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE, type TContentLocale } from '@/
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { slugify } from '@/libs/string';
 import { createPageSchema, type TPage, type TPageEntry } from '@/modules/page-builder/contracts';
-import { buildPageTemplate, findPageTemplate } from '@/modules/page-builder/ui/templates';
-import { useCreatePage, useUpdatePage } from '@/modules/page-builder/ui/hooks/use-page';
+import { buildPageTemplate, findPageTemplate } from '@/modules/page-builder/templates';
+import { useAddPageToMenu, useCreatePage, useUpdatePage } from '@/modules/page-builder/ui/hooks/use-page';
+import { useAuthContext } from '@/contexts/auth-context';
 
 interface PageFormModalProps {
 	isOpen: boolean;
@@ -40,6 +41,11 @@ const toFormValues = (page: TPageEntry | null) => ({
 export function PageFormModal({ isOpen, onClose, page, templateId = null, onCreated }: PageFormModalProps) {
 	const [values, setValues] = useState(() => toFormValues(page));
 	const [error, setError] = useState('');
+	const [addToMenu, setAddToMenu] = useState(false);
+	const { role, permissions } = useAuthContext();
+	// The menu is another right; without it the choice is not offered
+	const canEditMenu = role === 'admin' || (permissions ?? []).includes('menu.navigation.manage');
+	const menuMutation = useAddPageToMenu();
 
 	const createMutation = useCreatePage();
 	const updateMutation = useUpdatePage();
@@ -52,6 +58,7 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 		if (isOpen) {
 			setValues(toFormValues(page));
 			setError('');
+			setAddToMenu(false);
 		}
 	}
 
@@ -77,6 +84,14 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 			} else {
 				const { data } = await createMutation.mutateAsync(templateId ? { ...parsed.data, document: buildPageTemplate(templateId) } : parsed.data);
 				toast.success('Page created');
+				if (addToMenu && canEditMenu) {
+					// The page exists either way: a menu that could not be changed is told apart, not undone
+					try {
+						await menuMutation.mutateAsync(data.id);
+					} catch (menuError) {
+						toastMutationError(menuError);
+					}
+				}
 				onClose();
 				onCreated?.(data);
 			}
@@ -134,6 +149,15 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 							</div>
 							<Switch id="is_home" checked={values.is_home} onCheckedChange={(checked) => setField('is_home', checked)} disabled={isLoading} />
 						</div>
+						{!page && canEditMenu && (
+							<div className="flex items-center justify-between gap-4">
+								<div>
+									<Label htmlFor="add_to_menu">Add to the menu</Label>
+									<p className="text-xs text-muted-foreground">Puts a link to the page at the end of the header menu. It shows once the page is published.</p>
+								</div>
+								<Switch id="add_to_menu" checked={addToMenu} onCheckedChange={setAddToMenu} disabled={isLoading} />
+							</div>
+						)}
 						{error && <p className="text-sm text-destructive">{error}</p>}
 					</div>
 					<DialogFooter>

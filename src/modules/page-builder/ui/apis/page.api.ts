@@ -13,6 +13,7 @@ import type {
 	TUpdatePageRequest,
 	TUpdatePostRequest,
 } from '@/modules/page-builder/contracts';
+import type { TApplySitePackageRequest, TSitePackagePlan, TSitePackageResult } from '@/modules/page-builder/site-contracts';
 import type { TContentLocale } from '@/contracts';
 import type { TCatalogItem, TCatalogSourceOptions } from '@/contracts/catalog';
 import type { ApiSuccessResponse } from '@/types/api-response';
@@ -113,6 +114,13 @@ export async function getPublicPost(slug: string, locale?: TContentLocale): Prom
 
 	return orNull(handleResponse<TPublicPost>(client.api.v1.posts.public.slug[':slug'].$get(args)));
 }
+
+/** Every site package, and what it would do in this language */
+export const getSitePackages = (locale: TContentLocale) => handleResponse<TSitePackagePlan[]>(pages().packages.$get({ query: { locale } }));
+
+export const applySitePackage = (data: TApplySitePackageRequest) => handleResponse<TSitePackageResult>(pages().packages.apply.$post({ json: data }));
+
+export const addPageToMenu = (id: string) => handleResponse<{ added: number }>(pages()[':id'].menu.$post({ param: { id } }));
 
 export const getCatalogSources = () => handleResponse<TCatalogSourceOptions[]>(pages()['catalog-sources'].$get());
 

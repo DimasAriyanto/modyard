@@ -52,10 +52,21 @@ values do not change with the control.
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and
-no migration is needed. They live in `src/modules/page-builder/ui/templates.ts`.
+no migration is needed. They live in `src/modules/page-builder/templates.ts`, which the server can import too.
 
 - **Section templates** (`SECTION_TEMPLATES`): shown in the Templates dialog of the editor, with categories on the side and a scaled live preview. One is added after the selected section.
 - **Page templates** (`PAGE_TEMPLATES`): a list of section template ids. "Add Page" opens the gallery first (`PageTemplateDialog`), then the form that names the page; the new page is created with the template's document (`createPageSchema` takes an optional `document`, which is cleaned like any saved one). "Blank page" starts empty.
 - **Adding one:** write a `build()` that returns a section, using the element helpers in the file, and add it to the list. A page template only names section templates, so a new section template shows in both galleries as soon as a page uses it.
 - **Rules:** text in English, pictures from `public/demo/` (our own SVGs), no content that depends on a module that may not be installed. An element that needs data, such as a form, is left empty for the person to choose.
 
+## Site packages
+
+A site package is a bundle for one kind of business: a set of pages (each made from a page template), a demo form and the
+header menu that links them. They are data in `src/modules/page-builder/site-packages.ts` and need no migration.
+
+- **Where:** "Site package" in the page list opens `SitePackageDialog`. It shows the plan first (what is new, what is already there), then applies it with `POST /pages/packages/apply`.
+- **Safe to repeat:** a page whose slug exists is skipped, a form with the same name is reused, and the home page is only made when the language has none. Pages are always created as drafts, so nothing goes public by itself.
+- **Menu:** pages are appended to the "Main menu" header menu (made when missing), linked by page id, without duplicates and within `MENU_MAX_ITEMS`. A hand-made menu is extended, never replaced.
+- **Permissions:** the person needs `page.manage`, `navigation.manage` and `form.manage`, because the package touches all three.
+- **Add to the menu:** the page form has a switch (off by default) that adds a new page to the header menu after it is created (`POST /pages/:id/menu`). A failure there only shows a toast; the page is kept.
+- **Adding one:** add an entry to `SITE_PACKAGES` naming page templates by id; `site-package.test.ts` checks that every id and slug is valid.

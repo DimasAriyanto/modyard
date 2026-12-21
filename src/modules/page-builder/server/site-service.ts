@@ -7,6 +7,7 @@ import type { TSite, TSiteLink } from '@/types/site';
 import {
 	DEFAULT_INFORMATION,
 	DEFAULT_THEME,
+	MENU_MAX_ITEMS,
 	informationSchema,
 	themeSchema,
 	type TCreateMenuGroupRequest,
@@ -23,6 +24,7 @@ import {
 	type TTheme,
 	type TUpdateMenuGroupRequest,
 } from '../site-contracts';
+import { createId } from '../ids';
 import { addressesOf, categoryPath, collectionPath, entryPath } from './addresses';
 import { menuRepository, seoRepository, siteSettingRepository, targetRepository } from './site-repository';
 
@@ -89,6 +91,28 @@ export const menuService = {
 	async remove(id: string) {
 		await findGroup(id);
 		await menuRepository.delete(id);
+	},
+
+	/**
+	 * Puts pages at the end of the header menu of a language, which is made if there is none. A page that is
+	 * in it already is not added again
+	 */
+	async addPages(locale: string, pages: { id: string; title: string }[], userId?: string): Promise<{ added: number }> {
+		const found = (await menuRepository.findAll({ locale })).find((group) => group.placement === 'header-main');
+		const group = found ?? (await menuService.create({ title: 'Main menu', locale: locale as 'id' | 'en', placement: 'header-main', description: '', is_active: true, created_by: userId }));
+		const items = (group.items ?? []) as TMenuItem[];
+		const linked = new Set(items.filter((item) => item.link_type === 'page').map((item) => item.target_id));
+
+		const fresh: TMenuItem[] = pages
+			.filter((page) => !linked.has(page.id))
+			.slice(0, Math.max(0, MENU_MAX_ITEMS - items.length))
+			.map((page) => ({ id: createId(), title: page.title, description: '', link_type: 'page', target_id: page.id, url: '', new_tab: false, submenu: 'dropdown', visible: true, children: [] }));
+		if (fresh.length === 0) return { added: 0 };
+
+		const saved = await menuRepository.saveItems(group.id, group.revision, [...items, ...fresh], userId);
+		if (!saved) throw new ConflictError('This menu was changed somewhere else. Try again.');
+
+		return { added: fresh.length };
 	},
 
 	/** What an item of this language can link to */

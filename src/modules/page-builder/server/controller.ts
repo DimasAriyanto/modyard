@@ -23,6 +23,9 @@ import { findCatalogSource, listCatalogSources } from '@/server/catalog';
 import { isId, resolveBlocks } from './blocks';
 import { albumService, categoryService, downloadService, mediaService } from './content-service';
 import { listPublicPosts, pageService, postService } from './service';
+import { sitePackageService } from './site-package-service';
+import { menuService } from './site-service';
+import { applySitePackageSchema } from '../site-contracts';
 
 const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
 const paramId = (c: Context) => c.req.param('id') as string;
@@ -251,5 +254,25 @@ export const mediaController = {
 		await mediaService.removeFolder(paramId(c));
 
 		return response.success(c, 'Folder deleted');
+	},
+};
+
+export const sitePackagesController = {
+	/** Every package, and what it would do in the language of `?locale` */
+	async index(c: Context) {
+		return response.ok(c, await sitePackageService.list(c.req.query('locale') as string));
+	},
+
+	async apply(c: Context) {
+		const { package: id, locale } = await body(c, applySitePackageSchema);
+
+		return response.created(c, await sitePackageService.apply(id, locale, userId(c)), 'Site package applied');
+	},
+
+	/** Adds one page to the header menu of its language */
+	async addToMenu(c: Context) {
+		const page = await pageService.getById(paramId(c));
+
+		return response.ok(c, await menuService.addPages(page.locale, [{ id: page.id, title: page.title }], userId(c)), 'Added to the menu');
 	},
 };

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { parseAsInteger, useQueryState } from 'nuqs';
-import { Info, Plus } from 'lucide-react';
+import { Info, LayoutTemplate, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,7 @@ import { useDeletePage, usePages, useUnpublishPage } from '@/modules/page-builde
 import { createPageColumns } from './page-columns';
 import { PageFormModal } from './page-form-modal';
 import { PageTemplateDialog } from './editor/template-dialog';
+import { SitePackageDialog } from './site-package-dialog';
 
 export function PageListWrapper() {
 	const router = useRouter();
@@ -34,6 +35,7 @@ export function PageListWrapper() {
 	// A new page starts in the gallery of templates; what is picked there goes to the form that names it
 	const [choosing, setChoosing] = useState(false);
 	const [template, setTemplate] = useState<string | null>(null);
+	const [packaging, setPackaging] = useState(false);
 	const [deleteTarget, setDeleteTarget] = useState<TPageEntry | null>(null);
 	// The dashboard links here with `?new=1` to start a new entry
 	const [createRequested, setCreateRequested] = useQueryState('new');
@@ -43,6 +45,8 @@ export function PageListWrapper() {
 
 	const { role, permissions } = useAuthContext();
 	const canManage = role === 'admin' || (permissions ?? []).includes('menu.page.manage');
+	// A package makes pages, a menu and a form, so it takes the right to manage all three
+	const canPackage = role === 'admin' || ['menu.page.manage', 'menu.navigation.manage', 'menu.form.manage'].every((key) => (permissions ?? []).includes(key));
 
 	const { data, isLoading, isError } = usePages('page', { page, limit, search: keywords ?? undefined });
 	const deleteMutation = useDeletePage('page');
@@ -81,10 +85,18 @@ export function PageListWrapper() {
 	const columns = createPageColumns({ onSettings: openModal, onUnpublish: handleUnpublish, onDelete: setDeleteTarget, canManage, page, limit });
 
 	const Actions = () => (
-		<Button onClick={() => openModal(null)} size="sm">
-			<Plus className="w-4 h-4 mr-2" />
-			Add Page
-		</Button>
+		<div className="flex items-center gap-2">
+			{canPackage && (
+				<Button onClick={() => setPackaging(true)} size="sm" variant="outline">
+					<LayoutTemplate className="w-4 h-4 mr-2" />
+					Site package
+				</Button>
+			)}
+			<Button onClick={() => openModal(null)} size="sm">
+				<Plus className="w-4 h-4 mr-2" />
+				Add Page
+			</Button>
+		</div>
 	);
 
 	return (
@@ -116,6 +128,8 @@ export function PageListWrapper() {
 				isError={isError}
 				isLoading={isLoading}
 			/>
+
+			<SitePackageDialog open={packaging} onClose={() => setPackaging(false)} />
 
 			<PageTemplateDialog
 				open={choosing || (canManage && !!createRequested && !showModal)}

@@ -18,6 +18,8 @@ import {
 	updatePostSchema,
 } from '../contracts';
 import {
+	applySitePackageSchema,
+	sitePackagesQuerySchema,
 	createMenuGroupSchema,
 	informationSchema,
 	menuReferenceQuerySchema,
@@ -56,3 +58,5 @@ export const saveSeoRequest = validateJson(saveSeoSchema);
 export const themeRequest = validateJson(themeSchema);
 export const informationRequest = validateJson(informationSchema);
 export const siteQuery = validateQuery(siteQuerySchema);
+export const applySitePackageRequest = validateJson(applySitePackageSchema);
+export const sitePackagesQuery = validateQuery(sitePackagesQuerySchema);
