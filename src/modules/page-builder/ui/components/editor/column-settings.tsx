@@ -1,10 +1,10 @@
 'use client';
 
 import { COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
-import { AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart } from 'lucide-react';
 import { ChoiceField, type TChoice } from './choice-field';
 import type { TViewport } from './canvas';
 import { FlowFields } from './flow-fields';
+import { CONTENT_POSITIONS } from './item-choices';
 import { ImageField, SwitchField } from './fields';
 import { ANIMATION_TILES } from './animation-options';
 import { PreviewField, type TPreviewOption } from './preview-field';
@@ -30,7 +30,6 @@ const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom
 const OVERLAYS = label(IMAGE_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong', bright: 'Bright' });
 const HEIGHTS = label(COLUMN_HEIGHTS, { auto: 'Auto', sm: 'Small', md: 'Medium', lg: 'Large' });
 const ROWS: TChoice[] = COLUMN_ROWS.map((rows) => [String(rows), rows === 1 ? '1 row' : `${rows} rows`]);
-const ALIGNS: TChoice[] = [['top', 'Top', AlignVerticalJustifyStart], ['center', 'Middle', AlignVerticalJustifyCenter], ['bottom', 'Bottom', AlignVerticalJustifyEnd]];
 const WIDTHS: TChoice[] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
 
 type TProps = { column: TPageColumn; onChange: (column: TPageColumn) => void };
@@ -94,7 +93,7 @@ export function ColumnLayout({ column, onChange, grid = false, device = 'desktop
 			)}
 			</LayoutGroup>
 			<LayoutGroup title="Content">
-			<ChoiceField buttons label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TColumnSettings['align'] })} />
+			<ChoiceField buttons label="Content position" value={settings.align ?? 'top'} options={CONTENT_POSITIONS} onChange={(v) => set({ align: v as TColumnSettings['align'] })} />
 			<FlowFields source={settings} device={device} onChange={(next) => onChange({ ...column, settings: next })} />
 			</LayoutGroup>
 			<LayoutGroup title="Visibility">

@@ -1,21 +1,20 @@
 'use client';
 
-import { ALIGNMENTS, DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, ICON_FILLS, ICON_SHAPES, ICON_SIZES, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
+import { DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, ICON_FILLS, ICON_SHAPES, ICON_SIZES, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
 import { COLORED_TYPES, IMAGE_SHAPE_FORMS, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
-import { ChoiceField } from './choice-field';
-import { ROW_POSITIONS } from './item-choices';
+import { ChoiceField, type TChoice } from './choice-field';
+import { ROW_POSITIONS, TEXT_ALIGNMENTS } from './item-choices';
 import { SwitchField } from './fields';
 import { PreviewField, type TPreviewOption } from './preview-field';
 
-const ALIGNMENT_LABELS: [string, string][] = ALIGNMENTS.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)]);
-const SPACE_LABELS: [string, string][] = ELEMENT_SPACES.map((value) => [value, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' }[value]]);
-const WIDTH_LABELS: [string, string][] = ELEMENT_WIDTHS.map((value) => [value, { auto: 'Automatic', narrow: 'Narrow', full: 'Full width' }[value]]);
-const SIZE_LABELS: [string, string][] = TEXT_SIZES.map((value) => [value, { sm: 'Small', base: 'Normal', lg: 'Large', xl: 'Very large' }[value]]);
-const COLOR_LABELS: [string, string][] = TEXT_COLORS.map((value) => [value, { default: 'Normal', muted: 'Muted', primary: 'Primary', destructive: 'Alert' }[value]]);
+const SPACE_LABELS: TChoice[] = ELEMENT_SPACES.map((value) => [value, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' }[value]]);
+const WIDTH_LABELS: TChoice[] = ELEMENT_WIDTHS.map((value) => [value, { auto: 'Auto', narrow: 'Narrow', full: 'Full' }[value]]);
+const SIZE_LABELS: TChoice[] = TEXT_SIZES.map((value) => [value, { sm: 'Small', base: 'Normal', lg: 'Large', xl: 'Huge' }[value]]);
+const COLOR_LABELS: TChoice[] = TEXT_COLORS.map((value) => [value, { default: 'Normal', muted: 'Muted', primary: 'Primary', destructive: 'Alert' }[value]]);
 
-const ICON_SIZE_LABELS: [string, string][] = ICON_SIZES.map((value) => [value, { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Very large' }[value]]);
-const ICON_SHAPE_LABELS: [string, string][] = ICON_SHAPES.map((value) => [value, { none: 'None', circle: 'Circle', rounded: 'Rounded' }[value]]);
-const ICON_FILL_LABELS: [string, string][] = ICON_FILLS.map((value) => [value, { soft: 'Soft', solid: 'Solid', outline: 'Outline' }[value]]);
+const ICON_SIZE_LABELS: TChoice[] = ICON_SIZES.map((value) => [value, { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Huge' }[value]]);
+const ICON_SHAPE_LABELS: TChoice[] = ICON_SHAPES.map((value) => [value, { none: 'None', circle: 'Circle', rounded: 'Rounded' }[value]]);
+const ICON_FILL_LABELS: TChoice[] = ICON_FILLS.map((value) => [value, { soft: 'Soft', solid: 'Solid', outline: 'Outline' }[value]]);
 
 const SHAPE_NAMES: Record<(typeof IMAGE_SHAPES)[number], string> = {
 	rounded: 'Rounded',
@@ -53,18 +52,18 @@ export function ElementStyle({ element, onChange }: TStyleProps) {
 
 	return (
 		<div className="grid gap-4">
-			{hasSize(type) && <ChoiceField label="Text size" value={settings.textSize ?? 'base'} options={SIZE_LABELS} onChange={(v) => set({ textSize: v as TElementSettings['textSize'] })} />}
+			{hasSize(type) && <ChoiceField buttons label="Text size" value={settings.textSize ?? 'base'} options={SIZE_LABELS} onChange={(v) => set({ textSize: v as TElementSettings['textSize'] })} />}
 			{element.type === 'image' && <PreviewField label="Shape" value={element.content.shape ?? 'rounded'} options={SHAPE_TILES} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof IMAGE_SHAPES)[number] } })} />}
 			{element.type === 'icon' && (
 				<>
-					<ChoiceField label="Size" value={element.content.size ?? 'md'} options={ICON_SIZE_LABELS} onChange={(size) => onChange({ ...element, content: { ...element.content, size: size as (typeof ICON_SIZES)[number] } })} />
-					<ChoiceField label="Shape behind" value={element.content.shape ?? 'none'} options={ICON_SHAPE_LABELS} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof ICON_SHAPES)[number] } })} />
+					<ChoiceField buttons label="Size" value={element.content.size ?? 'md'} options={ICON_SIZE_LABELS} onChange={(size) => onChange({ ...element, content: { ...element.content, size: size as (typeof ICON_SIZES)[number] } })} />
+					<ChoiceField buttons label="Shape behind" value={element.content.shape ?? 'none'} options={ICON_SHAPE_LABELS} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof ICON_SHAPES)[number] } })} />
 					{(element.content.shape ?? 'none') !== 'none' && (
-						<ChoiceField label="Fill" value={element.content.fill ?? 'soft'} options={ICON_FILL_LABELS} onChange={(fill) => onChange({ ...element, content: { ...element.content, fill: fill as (typeof ICON_FILLS)[number] } })} />
+						<ChoiceField buttons label="Fill" value={element.content.fill ?? 'soft'} options={ICON_FILL_LABELS} onChange={(fill) => onChange({ ...element, content: { ...element.content, fill: fill as (typeof ICON_FILLS)[number] } })} />
 					)}
 				</>
 			)}
-			{COLORED_TYPES.includes(type) && <ChoiceField label="Color" value={settings.color ?? 'default'} options={COLOR_LABELS} onChange={(v) => set({ color: v as TElementSettings['color'] })} />}
+			{COLORED_TYPES.includes(type) && <ChoiceField buttons label="Color" value={settings.color ?? 'default'} options={COLOR_LABELS} onChange={(v) => set({ color: v as TElementSettings['color'] })} />}
 		</div>
 	);
 }
@@ -85,12 +84,12 @@ export function ElementLayout({ element, onChange, hiddenByColumn = [], row }: T
 				</>
 			) : (
 				<>
-					<ChoiceField label="Alignment" value={settings.align} options={ALIGNMENT_LABELS} onChange={(v) => set({ align: v as TElementSettings['align'] })} />
-					<ChoiceField label="Space above" value={settings.spaceBefore ?? 'none'} options={SPACE_LABELS} onChange={(v) => set({ spaceBefore: v as TElementSettings['spaceBefore'] })} />
-					<ChoiceField label="Space below" value={settings.spaceAfter ?? 'md'} options={SPACE_LABELS} onChange={(v) => set({ spaceAfter: v as TElementSettings['spaceAfter'] })} />
+					<ChoiceField buttons label="Alignment" value={settings.align} options={TEXT_ALIGNMENTS} onChange={(v) => set({ align: v as TElementSettings['align'] })} />
+					<ChoiceField buttons label="Space above" value={settings.spaceBefore ?? 'none'} options={SPACE_LABELS} onChange={(v) => set({ spaceBefore: v as TElementSettings['spaceBefore'] })} />
+					<ChoiceField buttons label="Space below" value={settings.spaceAfter ?? 'md'} options={SPACE_LABELS} onChange={(v) => set({ spaceAfter: v as TElementSettings['spaceAfter'] })} />
 				</>
 			)}
-			<ChoiceField label="Content width" value={settings.width ?? 'auto'} options={WIDTH_LABELS} onChange={(v) => set({ width: v as TElementSettings['width'] })} />
+			<ChoiceField buttons label="Content width" value={settings.width ?? 'auto'} options={WIDTH_LABELS} onChange={(v) => set({ width: v as TElementSettings['width'] })} />
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>
 				{hiddenByColumn.length > 0 && <p className="text-muted-foreground text-xs">Its column is already hidden on {hiddenByColumn.join(', ')}.</p>}

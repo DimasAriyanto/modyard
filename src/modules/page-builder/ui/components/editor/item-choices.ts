@@ -1,5 +1,11 @@
-import { AlignCenterHorizontal, AlignEndHorizontal, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignStartHorizontal, StretchHorizontal } from 'lucide-react';
+import { AlignCenterHorizontal, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, AlignCenter, AlignEndHorizontal, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignStartHorizontal, StretchHorizontal } from 'lucide-react';
 import type { TChoice } from './choice-field';
+
+/** Where content sits in a taller box: at the top, in the middle or at the bottom. Shared by a section and a column */
+export const CONTENT_POSITIONS: TChoice[] = [['top', 'Top', AlignVerticalJustifyStart], ['center', 'Middle', AlignVerticalJustifyCenter], ['bottom', 'Bottom', AlignVerticalJustifyEnd]];
+
+/** How the text of an element is aligned */
+export const TEXT_ALIGNMENTS: TChoice[] = [['left', 'Left', AlignLeft], ['center', 'Center', AlignCenter], ['right', 'Right', AlignRight]];
 
 /** Where a row sits: to the left, in the middle or to the right. Shared by a column, a group and the elements in them */
 export const ROW_POSITIONS: TChoice[] = [['left', 'Left', AlignHorizontalJustifyStart], ['center', 'Center', AlignHorizontalJustifyCenter], ['right', 'Right', AlignHorizontalJustifyEnd]];
