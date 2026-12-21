@@ -21,6 +21,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toastMutationError } from '@/libs/toast';
 import { pageDocumentSchema, type TPage, type TEntryType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { dropNode, findNode, removeNode, setBlockText, setContentText, updateBlock, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
+import { insertTemplate } from '@/modules/page-builder/ui/templates';
 import { createHistory, record, redo, replacePresent, undo } from '@/modules/page-builder/ui/history';
 import { useBlockData, usePage, usePublishPage, useSavePageDocument } from '@/modules/page-builder/ui/hooks/use-page';
 import { PageFormModal } from '@/modules/page-builder/ui/components/page-form-modal';
@@ -30,6 +31,7 @@ import { ComponentPanel } from './component-panel';
 import { IconDialog } from './icon-dialog';
 import { Inspector } from './inspector';
 import { QuickBar } from './quick-bar';
+import { TemplateDialog } from './template-dialog';
 import { VersionSwitcher } from '../versions';
 import { useEditorSettings } from './settings';
 import { Structure } from './structure';
@@ -60,6 +62,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 	const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 	// The icon element whose picture is being chosen in the dialog
 	const [iconTarget, setIconTarget] = useState<string | null>(null);
+	const [templatesOpen, setTemplatesOpen] = useState(false);
 	// Where to go once the changes are saved or given up
 	const [leavingTo, setLeavingTo] = useState<string | null>(null);
 	// Bumped by "Reload canvas", which restarts carousels and the like
@@ -176,6 +179,15 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 		setSelectedId(dropped.id);
 	};
 
+	/** A template goes after the selected section, else at the end */
+	const addTemplate = (templateId: string) => {
+		const inserted = insertTemplate(document, templateId, findNode(document, selectedId)?.section.id ?? null);
+		if (!inserted) return;
+
+		change(inserted.document);
+		setSelectedId(inserted.id);
+	};
+
 	const remove = (id: string) => {
 		const node = findNode(document, id);
 		if (!node) return;
@@ -225,6 +237,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					onRemove={requestRemove}
 					paletteDrag={drag.paletteProps}
 					viewport={viewport}
+					onTemplates={() => setTemplatesOpen(true)}
 				/>
 			}
 			structure={<Structure document={document} selectedId={selectedId} onSelect={setSelectedId} onEdit={select} onRemove={requestRemove} />}
@@ -290,6 +303,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					note={dirty ? 'Unsaved changes' : page.status === 'published' && page.has_unpublished_changes ? 'Saved, not yet published' : null}
 					onClearSelection={() => setSelectedId(null)}
 					onAdd={append}
+					onTemplates={() => setTemplatesOpen(true)}
 				/>
 			</div>
 
@@ -301,6 +315,8 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					</SheetContent>
 				</Sheet>
 			)}
+
+			<TemplateDialog open={templatesOpen} onPick={addTemplate} onClose={() => setTemplatesOpen(false)} />
 
 			{iconNode?.kind === 'element' && iconNode.element.type === 'icon' && (
 				<IconDialog

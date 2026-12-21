@@ -24,9 +24,10 @@ import {
 	updateColumn,
 	updateElement,
 } from '@/modules/page-builder/ui/document';
+import { insertTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
-import { pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
+import { flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { createElement as h, Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { withoutIcons } from '@/components/inline-icon';
@@ -831,4 +832,35 @@ test('a text typed in a block is set by its path in the block, and nothing else 
 	// Something that is not a text is left alone
 	assert.deepEqual(setBlockText(hero, 'minHeight', 'x'), hero);
 	assert.deepEqual(setBlockText(slides, 'showArrows', 'x'), slides);
+});
+
+test('every section template is a valid section with its own ids each time', () => {
+	const categories = TEMPLATE_CATEGORIES.map(([id]) => id);
+	assert.equal(new Set(SECTION_TEMPLATES.map((template) => template.id)).size, SECTION_TEMPLATES.length);
+
+	for (const template of SECTION_TEMPLATES) {
+		assert.ok(categories.includes(template.category), template.id);
+		const [first, second] = [template.build(), template.build()];
+		const parsed = pageDocumentSchema.safeParse({ sections: [first] });
+		assert.ok(parsed.success, `${template.id}: ${parsed.error?.issues[0]?.message}`);
+
+		const ids = (section: typeof first) => [section.id, ...section.columns.flatMap((column) => [column.id, ...flattenElements(column.elements).map((element) => element.id)])];
+		assert.equal(new Set(ids(first)).size, ids(first).length, `${template.id}: ids repeat inside one section`);
+		assert.ok(!ids(first).some((id) => ids(second).includes(id)), `${template.id}: two copies share an id`);
+		// What the template shows has to render
+		assert.ok(renderToStaticMarkup(h(PageRenderer, { document: { sections: [first] } })).length > 0);
+	}
+});
+
+test('a template is added after the selected section, or at the end', () => {
+	const base: TPageDocument = { sections: [createSection(1), createSection(1)] };
+	const middle = insertTemplate(base, 'call-to-action', base.sections[0].id)!;
+	assert.equal(middle.document.sections.length, 3);
+	assert.equal(middle.document.sections[1].id, middle.id);
+
+	const last = insertTemplate(base, 'mosaic', null)!;
+	assert.equal(last.document.sections.at(-1)?.id, last.id);
+	assert.equal(insertTemplate(base, 'nothing', null), null);
+	// The page the template went into is untouched
+	assert.equal(base.sections.length, 2);
 });
