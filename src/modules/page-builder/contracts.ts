@@ -99,7 +99,7 @@ const leafElementSchema = z.discriminatedUnion('type', [
 	element('paragraph', { text: text(5000) }),
 	element('rich-text', { html: text(100_000) }),
 	// `shape` is optional so documents saved before it existed stay valid
-	element('image', { url: sourceUrl, alt: text(300), caption: text(300), link: linkUrl, shape: z.enum(IMAGE_SHAPES).optional() }),
+	element('image', { url: sourceUrl, alt: text(300), caption: text(300), link: linkUrl, shape: z.enum(IMAGE_SHAPES).optional(), fill: z.boolean().optional() }),
 	element('button', { label: text(100), url: linkUrl, variant: z.enum(['primary', 'outline']), newTab: z.boolean() }),
 	element('list', { items: z.array(text(500)).max(50), ordered: z.boolean() }),
 	element('quote', { text: text(2000), author: text(150) }),
@@ -333,11 +333,13 @@ export type TBlockType = TPageBlock['type'];
 
 export const SECTION_BACKGROUNDS = ['none', 'muted', 'primary', 'dark'] as const;
 export const SECTION_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
-export const SECTION_WIDTHS = ['contained', 'full'] as const;
+/** `narrow` is a column of text, for long reading such as an article or a legal page */
+export const SECTION_WIDTHS = ['contained', 'narrow', 'full'] as const;
 export const SECTION_OVERLAYS = IMAGE_OVERLAYS;
 export const SECTION_HEIGHTS = ['auto', 'md', 'lg', 'screen'] as const;
 export const SECTION_BORDERS = ['none', 'thin', 'thick'] as const;
-export const SECTION_ALIGNS = ['top', 'center', 'bottom'] as const;
+/** Where the content sits in a taller section. `stretch` makes the row of columns as tall as the section, so every column fills it */
+export const SECTION_ALIGNS = ['top', 'center', 'bottom', 'stretch'] as const;
 /** Columns share a 12 column row; a grid also gives them a height in rows, so they can make a mosaic */
 export const SECTION_LAYOUTS = ['columns', 'grid'] as const;
 export const GRID_ROW_HEIGHTS = ['sm', 'md', 'lg'] as const;

@@ -11,7 +11,7 @@ type TSettings = TPageSection['settings'];
 const BACKGROUNDS = { none: '', muted: 'bg-muted text-foreground', primary: 'bg-primary text-primary-foreground', dark: 'bg-foreground text-background' };
 const PADDINGS = { none: 'py-0', sm: 'py-6', md: 'py-12', lg: 'py-20' };
 const HEIGHTS = { auto: '', md: 'min-h-[24rem]', lg: 'min-h-[36rem]', screen: 'min-h-screen' };
-const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end' };
+const ALIGNS = { top: '', center: 'justify-center', bottom: 'justify-end', stretch: '' };
 const BORDER_TOP = { none: '', thin: 'border-t border-border', thick: 'border-t-2 border-border' };
 const BORDER_BOTTOM = { none: '', thin: 'border-b border-border', thick: 'border-b-2 border-border' };
 
@@ -24,6 +24,9 @@ export function rowClasses(settings: TSettings) {
 
 	return cn('grid w-full grid-flow-dense grid-cols-12', GRID_ROWS[settings.rowHeight ?? 'md'], GRID_GAPS[settings.gap ?? 'md']);
 }
+
+/** Whether the row of columns grows to the height of the section: only where the section is taller than its content, and not in a grid, which sets its own rows */
+export const stretches = (settings: TSettings) => settings.align === 'stretch' && (settings.minHeight ?? 'auto') !== 'auto' && settings.layout !== 'grid';
 
 /** `editing` keeps a hidden section visible, dimmed */
 export function sectionClasses(settings: TSettings, editing: boolean) {

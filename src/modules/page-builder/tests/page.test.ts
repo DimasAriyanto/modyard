@@ -972,3 +972,42 @@ test('an element can be as small as its content, only where that makes sense, an
 	for (const type of ['badge', 'button', 'icon', 'quote'] as const) assert.equal(createElement(type).settings.width, 'fit', type);
 	for (const type of ['text', 'image', 'form', 'table', 'video'] as const) assert.equal(createElement(type).settings.width, undefined, type);
 });
+
+test('a section can be narrow or stretch its columns, and a picture can fill its column', async () => {
+	const settings = (extra: object) => ({ background: 'none', padding: 'md', width: 'contained', ...extra });
+	const photo = (extra: object = {}) => element('image', { url: '/demo/a.svg', alt: 'a', caption: '', link: '', ...extra });
+	const withSettings = (extra: object, ...elements: unknown[]) => ({ ...section(...elements), settings: settings(extra) });
+
+	const page = await save(
+		await create('Pengaturan kecil'),
+		withSettings({ width: 'narrow' }, element('badge', { text: 'Narrow' })),
+		withSettings({ minHeight: 'lg', align: 'stretch' }, photo({ fill: true })),
+		withSettings({ align: 'stretch' }, element('badge', { text: 'Short' })),
+		withSettings({ minHeight: 'lg', align: 'stretch', layout: 'grid' }, element('badge', { text: 'Grid' })),
+		withSettings({}, photo({ shape: 'circle' })),
+	);
+	const saved = page.document.sections as TPageDocument['sections'];
+	assert.deepEqual([saved[0].settings.width, saved[1].settings.align, (saved[1].columns[0].elements[0].content as { fill: boolean }).fill], ['narrow', 'stretch', true]);
+
+	const html = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
+	const bands = html.split('<section').slice(1);
+	assert.match(bands[0], /max-w-3xl/, 'a narrow section is a column of text');
+	assert.doesNotMatch(bands[0], /max-w-7xl/);
+	assert.match(bands[1], /max-w-7xl/, 'a contained one keeps its width');
+
+	// The row grows with the section only where the section is taller than its content, and not in a grid
+	assert.match(bands[1], /grid-cols-12[^"]*flex-1/);
+	assert.doesNotMatch(bands[2], /flex-1/, 'no minimum height, nothing to stretch to');
+	assert.doesNotMatch(bands[3], /grid-cols-12[^"]*flex-1/, 'a grid sets its own rows');
+
+	// A filling picture covers the room it is given; one that is not asked to keeps its proportions and shape
+	assert.match(bands[1], /min-h-48 flex-1/);
+	assert.match(bands[1], /object-cover/);
+	assert.doesNotMatch(bands[4], /min-h-48|flex-1/);
+	assert.match(bands[4], /aspect-square/);
+
+	const invalid = (extra: object) => fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [withSettings(extra, element('badge', { text: 'x' }))] } }, 400, /Validation failed/);
+	await invalid({ width: 'wide' });
+	await invalid({ align: 'fill' });
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(photo({ fill: 'yes' }))] } }, 400, /Validation failed/);
+});
