@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Columns3, Copy
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/libs/utils';
-import { maxColumns, type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
+import { maxColumns, type TGroupElement, type TPageDocument, type TPageSection } from '@/modules/page-builder/contracts';
 import {
 	addColumn,
 	dropNode,
@@ -226,7 +226,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						</TabsContent>
 					)}
 					<TabsContent value="layout" className="mt-0">
-						<ElementLayout row={elementRow ? { justify: elementRow.justify, onJustify: (justify) => onChange(setRowJustify(document, elementRow.id, justify as 'left' | 'center' | 'right', viewport)) } : undefined} element={node.element} hiddenByColumn={node.column.settings?.hideOn ?? []} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
+						<ElementLayout row={elementRow ? { justify: elementRow.justify, onJustify: (justify) => onChange(setRowJustify(document, elementRow.id, justify as NonNullable<TGroupElement['content']['justify']>, viewport)) } : undefined} element={node.element} hiddenByColumn={node.column.settings?.hideOn ?? []} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
 					</TabsContent>
 				</Tabs>
 			)}

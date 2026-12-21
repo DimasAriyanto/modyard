@@ -555,14 +555,14 @@ test('groups nest two deep at most, and refuse unknown layouts', async () => {
 	assert.equal(ok2.document.sections[0].columns[0].elements[0].type, 'group');
 
 	const page = await create('Tiga tingkat');
-	for (const bad of [deep(3), group('grid', []), group('row', [], { spacing: 'xl' }), group('row', [], { itemsAlign: 'baseline' })]) {
+	for (const bad of [deep(3), group('grid', []), group('row', [], { spacing: 'huge' }), group('row', [], { justify: 'evenly' }), group('row', [], { wrap: 'no' }), group('row', [], { itemsAlign: 'baseline' })]) {
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(bad)] } }, 400, /Validation failed/);
 	}
 });
 
 test('a row can differ per screen, and what a screen leaves out comes from the larger one', async () => {
 	const settings = { flow: 'row', spacing: 'lg', justify: 'center', tablet: { spacing: 'sm' }, mobile: { flow: 'stack' } };
-	assert.deepEqual(flowFor(settings as never, 'desktop'), { flow: 'row', spacing: 'lg', justify: 'center', itemsAlign: undefined });
+	assert.deepEqual(flowFor(settings as never, 'desktop'), { flow: 'row', spacing: 'lg', justify: 'center', itemsAlign: undefined, wrap: undefined });
 	assert.equal(flowFor(settings as never, 'tablet').spacing, 'sm');
 	assert.equal(flowFor(settings as never, 'tablet').flow, 'row');
 	assert.equal(flowFor(settings as never, 'mobile').flow, 'stack');
@@ -589,7 +589,7 @@ test('a row can differ per screen, and what a screen leaves out comes from the l
 	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
 	const inner = page.document.sections[0].columns[0].elements[1].content as { mobile: unknown; tablet: unknown };
 	assert.deepEqual(inner.mobile, { flow: 'stack' });
-	for (const bad of [{ mobile: { flow: 'grid' } }, { tablet: { spacing: 'xl' } }]) {
+	for (const bad of [{ mobile: { flow: 'grid' } }, { tablet: { spacing: 'huge' } }]) {
 		const invalid = section(element('badge', { text: 'x' }));
 		invalid.columns[0] = { ...invalid.columns[0], settings: bad } as (typeof invalid.columns)[0];
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [invalid] } }, 400, /Validation failed/);
@@ -612,7 +612,7 @@ test('a column can lay its elements in a row, and refuses unknown values', async
 	assert.match(flowClasses({ flow: 'row', itemsAlign: 'stretch' }), /@5xl:items-stretch/);
 	assert.match(flowClasses(undefined), /flex-col/);
 
-	for (const bad of [{ flow: 'grid' }, { spacing: 'xl' }, { justify: 'middle' }, { itemsAlign: 'baseline' }]) {
+	for (const bad of [{ flow: 'grid' }, { spacing: 'huge' }, { wrap: 'no' }, { justify: 'middle' }, { itemsAlign: 'baseline' }]) {
 		const invalid = section(element('badge', { text: 'x' }));
 		invalid.columns[0] = { ...invalid.columns[0], settings: bad } as (typeof invalid.columns)[0];
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [invalid] } }, 400, /Validation failed/);
@@ -910,4 +910,27 @@ test('a page can be created from a document, which is cleaned like any saved one
 
 	// A document that is not a page is refused
 	await fails('POST', '/pages', { title: 'Broken', locale: 'en', is_home: false, document: { sections: [{ id: 'x' }] } }, 400, /./);
+});
+
+test('a row can spread over the width, take a wider or no gap, and stay on one line', async () => {
+	const inner = group('row', [element('badge', { text: 'Logo' }), element('badge', { text: 'Buy' })], { spacing: 'none', justify: 'between', wrap: false, tablet: { spacing: 'xl', justify: 'around', wrap: true } });
+	const page = await save(await create('Baris lebar'), section(inner));
+	const saved = page.document.sections[0].columns[0].elements[0].content as { spacing: string; justify: string; wrap: boolean; tablet: { wrap: boolean } };
+	assert.deepEqual([saved.spacing, saved.justify, saved.wrap, saved.tablet.wrap], ['none', 'between', false, true]);
+
+	const html = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
+	// Desktop packs nothing and never wraps; tablet spreads the elements around with a huge gap and wraps
+	assert.match(html, /@5xl:flex-nowrap/);
+	assert.match(html, /@5xl:gap-0/);
+	assert.match(html, /@5xl:justify-between/);
+	assert.match(html, /@2xl:@max-5xl:flex-wrap/);
+	assert.match(html, /@2xl:@max-5xl:gap-12/);
+	assert.match(html, /@2xl:@max-5xl:justify-around/);
+	assert.doesNotMatch(html, /@5xl:flex-wrap/);
+
+	// A row that says nothing about it still wraps and keeps the middle gap, as rows saved before did
+	const plain = flowClasses({ flow: 'row' });
+	assert.match(plain, /@5xl:flex-wrap/);
+	assert.match(plain, /@5xl:gap-4/);
+	assert.doesNotMatch(plain, /nowrap/);
 });
