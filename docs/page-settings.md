@@ -3,6 +3,22 @@
 A page is a tree: **page → section → column → element**, and inside a text element, the words. Every setting lives at
 exactly one level. Before adding a setting, find its row here; if it does not fit, change this table first.
 
+## Which control a setting gets
+
+People who do not know the words should be able to see what a choice does, so a choice is drawn, not listed.
+
+| Choices | Control |
+|---|---|
+| Up to about five that fit in a row | `ChoiceField` with `buttons`: icons for direction and position, text or numbers otherwise. The names are in the tooltips |
+| Choices that look like something (shapes, shades, layouts) | `PreviewField`: a button with the chosen tile, and a grid of named tiles |
+| Where in a frame (the part of a picture to keep) | `FocusField`: a dot on a small frame |
+| The width of a column | `ColumnWidthField`: usual widths drawn as bars (full, 3/4, 2/3, 1/2, 1/3, 1/4) and 12 parts for any other width. The screen being previewed comes first, the others are folded away |
+| A list that comes from data (forms, categories, albums) | `ChoiceField` as a list. Over eight entries it gets a search box, and an empty list says so through `empty` |
+
+Names are in plain words ("Layer over the image", not "Overlay"). A list is only for what cannot be drawn: the stored
+values do not change with the control.
+
+
 | Level | Owns | Does not own |
 |---|---|---|
 | **Section** | The band across the page: background colour or picture (with its focus and overlay), minimum height and content position, top and bottom border, space between bands, page width, layout (columns, or a grid with its row height and space between cells), animation, hide on | What is inside it |

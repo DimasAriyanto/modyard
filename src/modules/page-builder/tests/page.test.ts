@@ -24,10 +24,11 @@ import {
 	updateColumn,
 	updateElement,
 } from '@/modules/page-builder/ui/document';
+import { OVERLAY_TILES } from '@/modules/page-builder/ui/components/editor/focus-field';
 import { insertTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
-import { flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
+import { IMAGE_OVERLAYS, flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { createElement as h, Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { withoutIcons } from '@/components/inline-icon';
@@ -863,4 +864,8 @@ test('a template is added after the selected section, or at the end', () => {
 	assert.equal(insertTemplate(base, 'nothing', null), null);
 	// The page the template went into is untouched
 	assert.equal(base.sections.length, 2);
+});
+
+test('every shade over a picture has a tile to choose it by', () => {
+	assert.deepEqual(OVERLAY_TILES.map((tile) => tile.value), [...IMAGE_OVERLAYS]);
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/icon';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
@@ -71,9 +72,10 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 				<>
 					<TextField label="Text" value={element.content.text} onChange={(text) => patch(element, { text })} />
 					<ChoiceField
+						buttons
 						label="Level"
 						value={String(element.content.level)}
-						options={[['1', 'Heading 1'], ['2', 'Heading 2'], ['3', 'Heading 3'], ['4', 'Heading 4']]}
+						options={[['1', 'H1'], ['2', 'H2'], ['3', 'H3'], ['4', 'H4']]}
 						onChange={(level) => patch(element, { level: Number(level) })}
 					/>
 				</>
@@ -98,6 +100,7 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 					<TextField label="Label" value={element.content.label} onChange={(label) => patch(element, { label })} />
 					<TextField label="Link" value={element.content.url} onChange={(url) => patch(element, { url })} />
 					<ChoiceField
+						buttons
 						label="Style"
 						value={element.content.variant}
 						options={[['primary', 'Filled'], ['outline', 'Outline']]}
@@ -166,7 +169,7 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 		case 'info-grid':
 			return (
 				<>
-					<ChoiceField label="Columns" value={String(element.content.columns)} options={COLUMN_CHOICES} onChange={(v) => patch(element, { columns: Number(v) })} />
+					<ChoiceField buttons label="Columns" value={String(element.content.columns)} options={COLUMN_CHOICES} onChange={(v) => patch(element, { columns: Number(v) })} />
 					<ItemsField
 						noun="entry"
 						items={element.content.items}
@@ -180,7 +183,7 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 		case 'card-grid':
 			return (
 				<>
-					<ChoiceField label="Columns" value={String(element.content.columns)} options={COLUMN_CHOICES} onChange={(v) => patch(element, { columns: Number(v) })} />
+					<ChoiceField buttons label="Columns" value={String(element.content.columns)} options={COLUMN_CHOICES} onChange={(v) => patch(element, { columns: Number(v) })} />
 					<ItemsField
 						noun="card"
 						items={element.content.items}
@@ -201,9 +204,10 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 			return (
 				<>
 					<ChoiceField
+						buttons
 						label="Direction"
 						value={element.content.direction}
-						options={[['horizontal', 'Side by side'], ['vertical', 'Top to bottom']]}
+						options={[['horizontal', 'Side by side', ArrowRight], ['vertical', 'Top to bottom', ArrowDown]]}
 						onChange={(direction) => patch(element, { direction: direction as 'horizontal' | 'vertical' })}
 					/>
 					<ItemsField
