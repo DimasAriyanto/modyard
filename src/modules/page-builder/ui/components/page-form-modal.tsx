@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE, type TContentLocale } from '@/contracts';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
+import { RedirectField } from './shared';
 import { slugify } from '@/libs/string';
 import { createPageSchema, type TPage, type TPageEntry } from '@/modules/page-builder/contracts';
 import { buildPageTemplate, findPageTemplate } from '@/modules/page-builder/templates';
@@ -42,6 +43,7 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 	const [values, setValues] = useState(() => toFormValues(page));
 	const [error, setError] = useState('');
 	const [addToMenu, setAddToMenu] = useState(false);
+	const [redirectOld, setRedirectOld] = useState(true);
 	const { role, permissions } = useAuthContext();
 	// The menu is another right; without it the choice is not offered
 	const canEditMenu = role === 'admin' || (permissions ?? []).includes('menu.navigation.manage');
@@ -50,6 +52,8 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 	const createMutation = useCreatePage();
 	const updateMutation = useUpdatePage();
 	const isLoading = createMutation.isPending || updateMutation.isPending;
+	// Only what was public has an old address worth keeping
+	const addressChanged = !!page && page.status !== 'draft' && !page.is_home && !values.is_home && !!values.slug && values.slug !== page.slug;
 
 	// Reset the form each time the dialog opens
 	const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -59,6 +63,7 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 			setValues(toFormValues(page));
 			setError('');
 			setAddToMenu(false);
+			setRedirectOld(true);
 		}
 	}
 
@@ -78,7 +83,7 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 
 		try {
 			if (page) {
-				await updateMutation.mutateAsync({ id: page.id, data: parsed.data });
+				await updateMutation.mutateAsync({ id: page.id, data: { ...parsed.data, create_redirect: redirectOld } });
 				toast.success('Page updated');
 				onClose();
 			} else {
@@ -124,6 +129,7 @@ export function PageFormModal({ isOpen, onClose, page, templateId = null, onCrea
 								disabled={isLoading}
 							/>
 							<p className="text-xs text-muted-foreground">{values.is_home ? 'The home page is shown at /' : `Shown at /${values.slug || slugify(values.title)}`}</p>
+							{addressChanged && <RedirectField checked={redirectOld} onChange={setRedirectOld} disabled={isLoading} />}
 						</div>
 						<div className="grid gap-2">
 							<Label htmlFor="locale">Language</Label>

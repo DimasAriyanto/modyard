@@ -105,6 +105,16 @@ and needs no SEO fields of its own for it:
 - **Structured data:** `Service` for the `service` source, `Product` for the others, with the price in the site's currency.
 - **Sitemap:** `listed` returns every item that `find` would show, with its last change, and `GET /pages/public/catalog-sitemap` feeds them to `/sitemap.xml`. A new source must implement it with the same rule as `find`, or hidden items would be listed.
 
+## Redirects
+
+An old address that leads to a new one is a row of `redirects` (page-builder): the language, the address without its language prefix (`/about`, `/posts/news`), where it leads (an address of this site or a full link) and whether it is permanent (308) or temporary (307).
+
+- **Automatic:** changing the address of a page or post that was once published adds a permanent redirect from the old one, in the transaction of the change. The switch "Redirect the old address" in the form turns it off (`create_redirect: false`). A draft never public has no old address worth keeping. Moving a page again points every earlier redirect straight at the newest address, and moving it back to an old address removes the redirect from it.
+- **Used only on a miss:** the public page and post routes ask for a redirect after they found nothing, then answer 404 as before (`followRedirect`). Redirects therefore cost the normal pages nothing, and the answer is cached like the rest of the public site.
+- **Safe:** a redirect cannot lead to its own address, cannot make a circle, and cannot start at an address where a page lives (it would never be used). A visitor is followed along at most five redirects, and nowhere when they loop.
+- **Reach:** only addresses that the page and post routes serve (`/<slug>` and `/posts/<slug>`) can be redirected. Other paths get the framework's own 404 before any of our code runs.
+- **Rights and log:** `menu.redirect.view` and `menu.redirect.manage`; every change is in the audit log as `redirect`.
+
 ## Shared data
 
 | Data | Notes |

@@ -1,4 +1,4 @@
-import { ClipboardList, Download, GalleryHorizontalEnd, Images, Info, Inbox, ListTree, Menu, Newspaper, Palette, PanelsTopLeft, SearchCheck, Tags } from 'lucide-react';
+import { ClipboardList, Download, GalleryHorizontalEnd, Images, Info, Inbox, ListTree, Menu, Milestone, Newspaper, Palette, PanelsTopLeft, SearchCheck, Tags } from 'lucide-react';
 import type { TModuleMenuItem } from '@/types/module';
 
 const base = '/gundala-admin/d';
@@ -18,6 +18,7 @@ const menu: TModuleMenuItem[] = [
 	{ ...files, title: 'Download Center', url: `${base}/downloads`, icon: Download, permission: 'menu.download.view' },
 	{ ...navigation, title: 'Menu Groups', url: `${base}/menu-groups`, icon: ListTree, permission: 'menu.navigation.view' },
 	{ ...navigation, title: 'Menu', url: `${base}/menu-builder`, icon: Menu, permission: 'menu.navigation.view' },
+	{ ...navigation, title: 'Redirects', url: `${base}/redirects`, icon: Milestone, permission: 'menu.redirect.view' },
 	{ ...settings, title: 'Theme', url: `${base}/theme`, icon: Palette, permission: 'menu.appearance.view', replaces: `${base}/appearance` },
 	{ ...settings, title: 'Information', url: `${base}/information`, icon: Info, permission: 'menu.appearance.view', replaces: `${base}/contact-social` },
 	{ ...settings, title: 'SEO', url: `${base}/seo`, icon: SearchCheck, permission: 'menu.seo.view', replaces: `${base}/analytics` },

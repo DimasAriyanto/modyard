@@ -5,6 +5,7 @@ import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
 import { getDefaultLocale, getLocalizer } from '@/features/setting/apis/get-localizer';
 import { getRequestPath } from '@/features/setting/apis/get-request-path';
 import { getCachedPublicPage } from '@/modules/page-builder/ui/apis/public.cached';
+import { followRedirect } from '@/modules/page-builder/ui/follow-redirect';
 import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
@@ -22,9 +23,14 @@ export async function generateMetadata({ params }: TProps): Promise<Metadata> {
 }
 
 export default async function PublicPage({ params }: TProps) {
-	const page = await loadPage((await params).slug);
+	const { slug } = await params;
+	const page = await loadPage(slug);
 
-	if (!page) notFound();
+	if (!page) {
+		// The address may have been moved
+		await followRedirect(`/${slug}`);
+		notFound();
+	}
 	// The page has one address, in its language: the home page, or the version in the visitor's language, lives elsewhere
 	const requested = await getRequestPath();
 	if (requested && requested !== page.path) redirect(page.path);

@@ -43,6 +43,11 @@
 			"export": "formsRoutes"
 		},
 		{
+			"path": "/redirects",
+			"file": "server/redirect-routes",
+			"export": "redirectsRoutes"
+		},
+		{
 			"path": "/menus",
 			"file": "server/routes",
 			"export": "menusRoutes"
@@ -106,6 +111,10 @@
 		{
 			"path": "(admin)/gundala-admin/d/menu-builder",
 			"file": "pages/menu-builder"
+		},
+		{
+			"path": "(admin)/gundala-admin/d/redirects",
+			"file": "pages/redirects"
 		},
 		{
 			"path": "(admin)/gundala-admin/d/seo",

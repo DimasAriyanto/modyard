@@ -3,6 +3,7 @@
 import { Loader2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CONTENT_LOCALES, type TContentLocale } from '@/contracts';
 
@@ -63,5 +64,21 @@ export function DeleteDialog({ title, target, description, busy, onClose, onConf
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>
+	);
+}
+
+/**
+ * Offered when the address of something already public is being changed: the old address can lead to the new one,
+ * so links and search results that still use it keep working
+ */
+export function RedirectField({ checked, onChange, disabled }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
+	return (
+		<div className="flex items-center justify-between gap-4 rounded-md border p-3">
+			<div className="grid gap-0.5">
+				<Label htmlFor="create_redirect">Redirect the old address</Label>
+				<p className="text-xs text-muted-foreground">Visitors who open the old address are sent to the new one.</p>
+			</div>
+			<Switch id="create_redirect" checked={checked} onCheckedChange={onChange} disabled={disabled} />
+		</div>
 	);
 }
