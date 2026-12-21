@@ -1,12 +1,14 @@
 'use client';
 
-import { DEVICES, GRID_GAPS, GRID_ROW_HEIGHTS, IMAGE_FOCUS, MAX_COLUMNS, SECTION_ALIGNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_LAYOUTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
+import { DEVICES, GRID_GAPS, GRID_ROW_HEIGHTS, IMAGE_FOCUS, MAX_COLUMNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
 import { ANIMATION_TILES } from './animation-options';
 import { PreviewField } from './preview-field';
-import { ChoiceField } from './choice-field';
+import { Columns3, LayoutGrid } from 'lucide-react';
+import { ChoiceField, type TChoice } from './choice-field';
+import { CONTENT_POSITIONS } from './item-choices';
 import { ImageField, SwitchField } from './fields';
 
-const label = <T extends string>(values: readonly T[], names: Record<T, string>): [string, string][] => values.map((value) => [value, names[value]]);
+const label = <T extends string>(values: readonly T[], names: Record<T, string>): TChoice[] => values.map((value) => [value, names[value]]);
 
 const BACKGROUNDS = label(SECTION_BACKGROUNDS, { none: 'None', muted: 'Muted', primary: 'Primary', dark: 'Dark' });
 const OVERLAYS = label(SECTION_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong', bright: 'Bright' });
@@ -14,11 +16,10 @@ const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom
 const BORDERS = label(SECTION_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
 const PADDINGS = label(SECTION_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const WIDTHS = label(SECTION_WIDTHS, { contained: 'Contained', full: 'Full' });
-const HEIGHTS = label(SECTION_HEIGHTS, { auto: 'Fit content', md: 'Medium', lg: 'Large', screen: 'Full screen' });
-const LAYOUTS = label(SECTION_LAYOUTS, { columns: 'Columns', grid: 'Grid' });
+const HEIGHTS = label(SECTION_HEIGHTS, { auto: 'Auto', md: 'Medium', lg: 'Large', screen: 'Screen' });
+const LAYOUTS: TChoice[] = [['columns', 'Columns', Columns3], ['grid', 'Grid', LayoutGrid]];
 const ROW_HEIGHTS = label(GRID_ROW_HEIGHTS, { sm: 'Small', md: 'Medium', lg: 'Large' });
 const GAPS = label(GRID_GAPS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
-const ALIGNS = label(SECTION_ALIGNS, { top: 'Top', center: 'Middle', bottom: 'Bottom' });
 
 type TSettings = TPageSection['settings'];
 type TProps = { section: TPageSection; onChange: (settings: TSettings) => void };
@@ -30,7 +31,7 @@ export function SectionStyle({ section, onChange }: TProps) {
 
 	return (
 		<div className="grid gap-4">
-			<ChoiceField label="Background" value={settings.background} options={BACKGROUNDS} onChange={(v) => set({ background: v as TSettings['background'] })} />
+			<ChoiceField buttons label="Background" value={settings.background} options={BACKGROUNDS} onChange={(v) => set({ background: v as TSettings['background'] })} />
 			<ImageField label="Background image" value={settings.image ?? ''} onChange={(image) => set({ image: image || undefined })} />
 			{settings.image && (
 				<>
@@ -38,8 +39,8 @@ export function SectionStyle({ section, onChange }: TProps) {
 					<ChoiceField label="Overlay" value={settings.overlay ?? 'none'} options={OVERLAYS} onChange={(v) => set({ overlay: v as TSettings['overlay'] })} />
 				</>
 			)}
-			<ChoiceField label="Top border" value={settings.borderTop ?? 'none'} options={BORDERS} onChange={(v) => set({ borderTop: v as TSettings['borderTop'] })} />
-			<ChoiceField label="Bottom border" value={settings.borderBottom ?? 'none'} options={BORDERS} onChange={(v) => set({ borderBottom: v as TSettings['borderBottom'] })} />
+			<ChoiceField buttons label="Top border" value={settings.borderTop ?? 'none'} options={BORDERS} onChange={(v) => set({ borderTop: v as TSettings['borderTop'] })} />
+			<ChoiceField buttons label="Bottom border" value={settings.borderBottom ?? 'none'} options={BORDERS} onChange={(v) => set({ borderBottom: v as TSettings['borderBottom'] })} />
 			<PreviewField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_TILES} onChange={(v) => set({ animation: v as TSettings['animation'] })} />
 		</div>
 	);
@@ -57,18 +58,18 @@ export function SectionLayout({ section, onChange }: TProps) {
 
 	return (
 		<div className="grid gap-4">
-			<ChoiceField label="Layout" value={layout} options={LAYOUTS} onChange={(v) => (v === 'columns' && tooMany ? undefined : set({ layout: v as TSettings['layout'] }))} />
+			<ChoiceField buttons label="Layout" value={layout} options={LAYOUTS} onChange={(v) => (v === 'columns' && tooMany ? undefined : set({ layout: v as TSettings['layout'] }))} />
 			{layout === 'grid' && (
 				<>
 					<p className="text-muted-foreground text-xs">Columns take a height in rows, and fill the gaps in the row above.{tooMany ? ` Remove columns down to ${MAX_COLUMNS} to go back to Columns.` : ''}</p>
-					<ChoiceField label="Row height" value={settings.rowHeight ?? 'md'} options={ROW_HEIGHTS} onChange={(v) => set({ rowHeight: v as TSettings['rowHeight'] })} />
-					<ChoiceField label="Space between cells" value={settings.gap ?? 'md'} options={GAPS} onChange={(v) => set({ gap: v as TSettings['gap'] })} />
+					<ChoiceField buttons label="Row height" value={settings.rowHeight ?? 'md'} options={ROW_HEIGHTS} onChange={(v) => set({ rowHeight: v as TSettings['rowHeight'] })} />
+					<ChoiceField buttons label="Space between cells" value={settings.gap ?? 'md'} options={GAPS} onChange={(v) => set({ gap: v as TSettings['gap'] })} />
 				</>
 			)}
-			<ChoiceField label="Page width" value={settings.width} options={WIDTHS} onChange={(v) => set({ width: v as TSettings['width'] })} />
-			<ChoiceField label="Space above and below" value={settings.padding} options={PADDINGS} onChange={(v) => set({ padding: v as TSettings['padding'] })} />
-			<ChoiceField label="Minimum height" value={minHeight} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TSettings['minHeight'] })} />
-			{minHeight !== 'auto' && <ChoiceField label="Content position" value={settings.align ?? 'top'} options={ALIGNS} onChange={(v) => set({ align: v as TSettings['align'] })} />}
+			<ChoiceField buttons label="Page width" value={settings.width} options={WIDTHS} onChange={(v) => set({ width: v as TSettings['width'] })} />
+			<ChoiceField buttons label="Space above and below" value={settings.padding} options={PADDINGS} onChange={(v) => set({ padding: v as TSettings['padding'] })} />
+			<ChoiceField buttons label="Minimum height" value={minHeight} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TSettings['minHeight'] })} />
+			{minHeight !== 'auto' && <ChoiceField buttons label="Content position" value={settings.align ?? 'top'} options={CONTENT_POSITIONS} onChange={(v) => set({ align: v as TSettings['align'] })} />}
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>
 				{DEVICES.map((device) => (
