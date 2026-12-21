@@ -281,7 +281,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 						dragProps: drag.nodeProps,
 						drop: drag.indicator,
 						guides: settings.showGuides,
-						toolbar: (id) => <QuickBar document={document} id={id} onChange={change} onRemove={requestRemove} />,
+						toolbar: (id) => <QuickBar document={document} id={id} onChange={change} onRemove={requestRemove} onSelect={setSelectedId} />,
 					}}
 					dragProps={drag.canvasProps}
 					published={page.status === 'published'}

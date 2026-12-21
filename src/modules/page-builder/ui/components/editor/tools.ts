@@ -81,8 +81,10 @@ export const COLUMN_ICON = Columns3;
 
 /** The older kinds of text are not offered any more: Text does all of it */
 const RETIRED: TElementType[] = ['heading', 'paragraph', 'rich-text'];
+/** A group is made from elements already on the page (Put in a row), not added empty */
+const MADE_FROM_ELEMENTS: TElementType[] = ['group'];
 
-export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).filter((type) => !RETIRED.includes(type)).map((type) => ({
+export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).filter((type) => !RETIRED.includes(type) && !MADE_FROM_ELEMENTS.includes(type)).map((type) => ({
 	id: type,
 	label: ELEMENT_LABELS[type],
 	icon: ELEMENT_ICONS[type],
@@ -106,14 +108,14 @@ export const QUICK_LAYOUTS = [
 
 export function nodeIcon(node: TNode) {
 	if (node.kind === 'column') return COLUMN_ICON;
-	if (node.kind === 'element') return ELEMENT_ICONS[node.element.type];
+	if (node.kind === 'element') return node.element.type === 'group' && node.element.content.flow === 'row' ? Columns3 : ELEMENT_ICONS[node.element.type];
 
 	return node.section.block ? BLOCK_ICONS[node.section.block.type] : SECTION_ICON;
 }
 
 export function nodeLabel(node: TNode) {
 	if (node.kind === 'column') return `Column ${node.index + 1}`;
-	if (node.kind === 'element') return ELEMENT_LABELS[node.element.type];
+	if (node.kind === 'element') return node.element.type === 'group' ? (node.element.content.flow === 'row' ? 'Row' : 'Stack') : ELEMENT_LABELS[node.element.type];
 
 	return node.section.block ? BLOCK_LABELS[node.section.block.type] : 'Section';
 }

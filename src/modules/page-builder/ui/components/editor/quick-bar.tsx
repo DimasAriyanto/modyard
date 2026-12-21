@@ -1,10 +1,10 @@
 'use client';
 
-import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Trash2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Columns3, Copy, Trash2, Ungroup } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
-import { duplicateNode, findNode, moveNode, updateElement } from '@/modules/page-builder/ui/document';
+import { duplicateNode, findNode, groupNode, moveNode, ungroupNode, updateElement } from '@/modules/page-builder/ui/document';
 import { nodeLabel } from './tools';
 
 const ALIGN_BUTTONS = [
@@ -18,10 +18,11 @@ interface QuickBarProps {
 	id: string;
 	onChange: (document: TPageDocument) => void;
 	onRemove: (id: string) => void;
+	onSelect: (id: string | null) => void;
 }
 
 /** Shortcuts for the selected node, floating over it on the canvas. The side panel has the same actions */
-export function QuickBar({ document, id, onChange, onRemove }: QuickBarProps) {
+export function QuickBar({ document, id, onChange, onRemove, onSelect }: QuickBarProps) {
 	const node = findNode(document, id);
 	if (!node) return null;
 
@@ -67,6 +68,40 @@ export function QuickBar({ document, id, onChange, onRemove }: QuickBarProps) {
 				<Button variant="ghost" size="sm" className={button} disabled={node.index === node.count - 1} aria-label={sideways ? 'Move right' : 'Move down'} title={sideways ? 'Move right' : 'Move down'} onClick={() => onChange(moveNode(document, id, 1))}>
 					{sideways ? <ArrowRight className="size-4" /> : <ArrowDown className="size-4" />}
 				</Button>
+				{node.kind === 'element' && node.element.type === 'group' && (
+					<Button
+						variant="ghost"
+						size="sm"
+						className={button}
+						aria-label="Ungroup"
+						title="Ungroup: take the elements out"
+						onClick={() => {
+							const result = ungroupNode(document, id);
+							onChange(result.document);
+							onSelect(result.id);
+						}}
+					>
+						<Ungroup className="size-4" />
+					</Button>
+				)}
+				{node.kind === 'element' && (
+					<Button
+						variant="ghost"
+						size="sm"
+						className={button}
+						disabled={!groupNode(document, id, 'row')}
+						aria-label="Put in a row"
+						title="Put in a row with the next element"
+						onClick={() => {
+							const result = groupNode(document, id, 'row');
+							if (!result) return;
+							onChange(result.document);
+							onSelect(result.id);
+						}}
+					>
+						<Columns3 className="size-4" />
+					</Button>
+				)}
 				{node.kind !== 'column' && (
 					<Button variant="ghost" size="sm" className={button} aria-label="Duplicate" title="Duplicate" onClick={() => onChange(duplicateNode(document, id))}>
 						<Copy className="size-4" />

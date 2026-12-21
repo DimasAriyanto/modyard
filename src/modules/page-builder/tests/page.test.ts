@@ -12,10 +12,12 @@ import {
 	editList,
 	ELEMENT_LABELS,
 	findNode,
+	groupNode,
 	moveNode,
 	removeNode,
 	setBlockText,
 	setContentText,
+	ungroupNode,
 	updateColumn,
 	updateElement,
 } from '@/modules/page-builder/ui/document';
@@ -389,6 +391,46 @@ test('the editor finds, moves, copies and removes elements inside groups', () =>
 	document = updateElement(document, { ...two, settings: { align: 'center' } } as TPageElement);
 	const moved = findNode(document, two.id);
 	assert.equal(moved?.kind === 'element' && moved.element.settings.align, 'center');
+});
+
+test('an element is put in a row or a stack with the next one, and taken out again', () => {
+	const [a, b, c] = [createElement('button'), createElement('button'), createElement('badge')];
+	a.settings.align = 'center';
+	const section = createSection(1);
+	let document: TPageDocument = updateColumn({ sections: [section] }, section.columns[0].id, (column) => ({ ...column, elements: [a, b, c] }));
+
+	const row = groupNode(document, a.id, 'row')!;
+	document = row.document;
+	const grouped = findNode(document, row.id);
+	assert.ok(grouped?.kind === 'element' && grouped.element.type === 'group');
+	if (grouped?.kind === 'element' && grouped.element.type === 'group') {
+		assert.deepEqual(grouped.element.content.elements.map((e) => e.id), [a.id, b.id]);
+		assert.equal(grouped.element.content.flow, 'row');
+		assert.equal(grouped.element.content.justify, 'center');
+	}
+	assert.deepEqual(document.sections[0].columns[0].elements.map((e) => e.id), [row.id, c.id]);
+
+	// The last element has no next one, so the group holds just it
+	const alone = groupNode(document, c.id, 'stack')!;
+	assert.equal(alone.document.sections[0].columns[0].elements.length, 2);
+
+	// Taking the elements out puts them back where the group was
+	const undone = ungroupNode(document, row.id);
+	assert.deepEqual(undone.document.sections[0].columns[0].elements.map((e) => e.id), [a.id, b.id, c.id]);
+	assert.equal(undone.id, a.id);
+
+	// Groups nest two deep, so a third level is refused
+	let deep = document;
+	let target = row.id;
+	for (let i = 0; i < 2; i++) {
+		const next = groupNode(deep, target, 'stack');
+		if (i === 0) assert.ok(next);
+		if (next) {
+			deep = next.document;
+			target = next.id;
+		}
+	}
+	assert.equal(groupNode(deep, target, 'row'), null);
 });
 
 test('elements are dropped into, out of and between groups, within the depth limit', () => {
