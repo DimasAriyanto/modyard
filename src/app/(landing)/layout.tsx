@@ -5,7 +5,7 @@ import { permanentRedirect, redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import { AppLayout } from '@/layouts/app-layout';
-import { getSettings } from '@/features/setting/apis/setting.api';
+import { getCachedSettings } from '@/features/setting/apis/setting.cached';
 import { getReadableForeground } from '@/libs/color';
 import { REQUEST_PATH_HEADER, localizePath, splitLocalePath } from '@/i18n/config';
 import { LocalePathProvider } from '@/providers/locale-path-provider';
@@ -50,7 +50,7 @@ export default async function RootLayout({
 	children: React.ReactNode;
 }>) {
 	const locale = await getLocale();
-	const [{ data: settings }, site] = await Promise.all([getSettings(locale as TContentLocale), loadSite()]);
+	const [{ data: settings }, site] = await Promise.all([getCachedSettings(locale as TContentLocale), loadSite()]);
 	const styles = site ? colorStyles(site.colors) : '';
 	const defaultLocale = settings.default_content_locale;
 

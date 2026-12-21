@@ -5,11 +5,11 @@ import { notFound, redirect } from 'next/navigation';
 import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
 import { getDefaultLocale, getLocalizer } from '@/features/setting/apis/get-localizer';
 import { getRequestPath } from '@/features/setting/apis/get-request-path';
-import { getSettings } from '@/features/setting/apis/setting.api';
+import { getCachedSettings } from '@/features/setting/apis/setting.cached';
 import dayjs from '@/libs/dayjs';
 import { getAppUrl, toJsonLdScript } from '@/libs/seo';
 import type { TPublicPost } from '@/modules/page-builder/contracts';
-import { getPublicPost } from '@/modules/page-builder/ui/apis/page.api';
+import { getCachedPublicPost } from '@/modules/page-builder/ui/apis/public.cached';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
 import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
@@ -18,7 +18,7 @@ import { formatDay, PostCards } from '@/modules/page-builder/ui/components/rende
 type TProps = { params: Promise<{ slug: string }> };
 
 // Shared by the metadata and the page, so one visit asks the API once
-const loadPost = cache(async (slug: string) => getPublicPost(slug, await getChosenLocale()));
+const loadPost = cache(async (slug: string) => getCachedPublicPost(slug, await getChosenLocale()));
 
 export async function generateMetadata({ params }: TProps): Promise<Metadata> {
 	const post = await loadPost((await params).slug);
@@ -62,7 +62,7 @@ export default async function PublicPostPage({ params }: TProps) {
 	const requested = await getRequestPath();
 	if (requested && requested !== post.path) redirect(post.path);
 
-	const [{ data: settings }, localize] = await Promise.all([getSettings(), getLocalizer()]);
+	const [{ data: settings }, localize] = await Promise.all([getCachedSettings(), getLocalizer()]);
 	const en = post.locale === 'en';
 
 	return (

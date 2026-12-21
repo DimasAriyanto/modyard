@@ -84,6 +84,17 @@ Available: `rental` (company, contact, tax, uom, product, invoice, payment, rent
 - An invoice stores `tax_id` and keeps `tax_rate` as a snapshot, so changing or deleting a tax never changes an existing invoice. The invoice API still accepts a plain `tax_rate` when there is no `tax_id`.
 - A product stores `unit_id` and keeps the unit name in `unit`. Product upgrade 2 creates units from the existing `unit` text and links them, so run `db:migrate` then `db:upgrade`.
 
+## Public site cache
+
+The public pages ask the site's own API for their data on every visit. To avoid doing that again for each visitor, the server components of the public site read through `@/libs/public-cache` (`cachePublic`, built on Next's `unstable_cache`). The wrapped reads live in `getCachedSettings` (`features/setting/apis/setting.cached.ts`) and in `modules/page-builder/ui/apis/public.cached.ts`: home page, page by slug, post, post list, catalog item and the site's header and footer.
+
+- **One tag.** Everything shares the tag `public-content`. The middleware `expirePublicContentOnChange` expires it after any successful write (anything but GET, HEAD and OPTIONS) made by a signed-in user, so a published, archived or deleted page, a menu or a setting shows on the next visit. Requests from visitors, such as a form sent, do not expire it.
+- **Lifetime.** An answer is also dropped after 60 seconds (`PUBLIC_CONTENT_LIFETIME`), for what changes by the clock, such as a post scheduled for later.
+- **Not cached.** The editor, the draft preview and the admin use the plain reads (`getPublicPage`, `getSettings` and so on), so they always show the draft and the latest state. Add the cached read only to server components of the public site, never to client code.
+- **Several servers.** `unstable_cache` keeps its entries in the server's own cache, so each instance expires its own. Behind a load balancer, expire through a shared cache handler, or accept up to 60 seconds of difference.
+- **New public read.** Wrap the loader with `cachePublic('name', load)`. The arguments, such as the slug and language, become part of the key, and must be plain values.
+- **Measured** (production build, local Postgres with the demo data, 21 Dec 2026). Median time of a page: home 43 to 29 ms, a page by slug 36 to 27 ms, post list 29 to 22 ms. 300 requests of one page, 10 at a time: 9.4 to 6.0 seconds. With the database on the same machine the gain is modest; it grows with every round trip to a hosted database, since a hit skips the API call and its queries altogether.
+
 ## Shared data
 
 | Data | Notes |

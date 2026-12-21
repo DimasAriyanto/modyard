@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { getContentLocale } from '@/features/setting/apis/get-content-locale';
 import { getDefaultLocale, getLocalizer } from '@/features/setting/apis/get-localizer';
 import type { TModuleHome } from '@/types/module';
-import { getPublicHomePage } from '@/modules/page-builder/ui/apis/page.api';
+import { getCachedPublicHomePage } from '@/modules/page-builder/ui/apis/public.cached';
 import type { TPublicPage } from '@/modules/page-builder/contracts';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
 import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
@@ -24,7 +24,7 @@ function homeMetadata({ seo, seo_description, path, alternates }: Pick<TPublicPa
 }
 
 const home: TModuleHome = cache(async () => {
-	const page = await getPublicHomePage(await getContentLocale());
+	const page = await getCachedPublicHomePage(await getContentLocale());
 	if (!page) return null;
 
 	return {

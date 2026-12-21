@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
 import { getContentLocale } from '@/features/setting/apis/get-content-locale';
 import { getLocalizer, getPageAlternates } from '@/features/setting/apis/get-localizer';
-import { getPublicPosts } from '@/modules/page-builder/ui/apis/content.api';
+import { getCachedPublicPosts } from '@/modules/page-builder/ui/apis/public.cached';
 import { PostCards } from '@/modules/page-builder/ui/components/render/content';
 import { PublicShell } from '@/modules/page-builder/ui/components/site/public-shell';
 
@@ -20,7 +20,7 @@ export default async function PublicPostsPage({ searchParams }: TProps) {
 	const { category, page } = await searchParams;
 	const current = Math.max(1, Number(page) || 1);
 	// A category has an address per language, which says the language until the visitor picks one
-	const listing = await getPublicPosts({ locale: category ? await getChosenLocale() : locale, category, page: current });
+	const listing = await getCachedPublicPosts({ locale: category ? await getChosenLocale() : locale, category, page: current });
 	// The category in the visitor's language lives elsewhere
 	if (category && listing.category_slug && listing.category_slug !== category) {
 		redirect(localize(`/posts?category=${encodeURIComponent(listing.category_slug)}${current > 1 ? `&page=${current}` : ''}`));

@@ -6,7 +6,7 @@ import './globals.css';
 import { getLocale } from 'next-intl/server';
 import { Toaster } from '@/components/ui/sonner';
 import { Providers } from '@/providers';
-import { getSettings } from '@/features/setting/apis/setting.api';
+import { getCachedSettings } from '@/features/setting/apis/setting.cached';
 import { getReadableForeground } from '@/libs/color';
 import { getAppUrl, toJsonLdScript } from '@/libs/seo';
 import type { TContentLocale, TSetting } from '@/contracts';
@@ -54,7 +54,7 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
 	const locale = await getLocale();
-	const { data } = await getSettings(locale as TContentLocale);
+	const { data } = await getCachedSettings(locale as TContentLocale);
 	const appUrl = getAppUrl();
 	const ogImage = data.og_image_url || data.logo_url;
 
@@ -91,7 +91,7 @@ export default async function RootLayout({
 	children: React.ReactNode;
 }>) {
 	const locale = await getLocale();
-	const { data } = await getSettings(locale as TContentLocale);
+	const { data } = await getCachedSettings(locale as TContentLocale);
 	const primaryColor = data.primary_color;
 	const { ga_id: gaId, gtm_id: gtmId } = data;
 
