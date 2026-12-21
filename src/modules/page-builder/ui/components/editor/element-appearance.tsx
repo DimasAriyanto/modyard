@@ -4,7 +4,7 @@ import { ALIGNMENTS, DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, ICON_FILLS, ICON_S
 import { COLORED_TYPES, IMAGE_SHAPE_FORMS, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
 import { ChoiceField } from './choice-field';
 import { SwitchField } from './fields';
-import { ShapeField, type TShapeOption } from './shape-field';
+import { PreviewField, type TPreviewOption } from './preview-field';
 
 const ALIGNMENT_LABELS: [string, string][] = ALIGNMENTS.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)]);
 const SPACE_LABELS: [string, string][] = ELEMENT_SPACES.map((value) => [value, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' }[value]]);
@@ -31,7 +31,7 @@ const SHAPE_NAMES: Record<(typeof IMAGE_SHAPES)[number], string> = {
 	star: 'Star',
 };
 // The tiles draw the same outline as the page; an arch and a pill take their own proportions
-const SHAPE_TILES: TShapeOption[] = IMAGE_SHAPES.map((shape) => ({
+const SHAPE_TILES: TPreviewOption[] = IMAGE_SHAPES.map((shape) => ({
 	value: shape,
 	name: SHAPE_NAMES[shape],
 	preview: shape === 'arch' ? `h-7 w-5 ${IMAGE_SHAPE_FORMS.arch}` : shape === 'pill' ? `h-4 w-7 ${IMAGE_SHAPE_FORMS.pill}` : IMAGE_SHAPE_FORMS[shape],
@@ -53,7 +53,7 @@ export function ElementStyle({ element, onChange }: TStyleProps) {
 	return (
 		<div className="grid gap-4">
 			{hasSize(type) && <ChoiceField label="Text size" value={settings.textSize ?? 'base'} options={SIZE_LABELS} onChange={(v) => set({ textSize: v as TElementSettings['textSize'] })} />}
-			{element.type === 'image' && <ShapeField label="Shape" value={element.content.shape ?? 'rounded'} options={SHAPE_TILES} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof IMAGE_SHAPES)[number] } })} />}
+			{element.type === 'image' && <PreviewField label="Shape" value={element.content.shape ?? 'rounded'} options={SHAPE_TILES} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof IMAGE_SHAPES)[number] } })} />}
 			{element.type === 'icon' && (
 				<>
 					<ChoiceField label="Size" value={element.content.size ?? 'md'} options={ICON_SIZE_LABELS} onChange={(size) => onChange({ ...element, content: { ...element.content, size: size as (typeof ICON_SIZES)[number] } })} />
