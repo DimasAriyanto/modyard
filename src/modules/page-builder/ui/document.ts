@@ -348,24 +348,42 @@ export const MAX_ITEMS = 50;
 
 export type TItemOp = { kind: 'add'; after: number } | { kind: 'remove'; index: number };
 
-/** Adds an empty item after the given one, or takes one out. The last item stays, so the element never vanishes from the canvas. Anything else changes nothing */
-export function changeItems(element: TPageElement, op: TItemOp): TPageElement {
-	if (!(ITEM_TYPES as readonly string[]).includes(element.type)) return element;
-	const content = element.content as { items: unknown[] };
+/** Adds an empty item after the given one, or takes one out of `content.items`. The last item stays, so the element never vanishes from the canvas */
+function changeList<T extends { items: unknown[] }>(content: T, op: TItemOp, fallback: unknown): T {
 	const items = content.items;
 
 	if (op.kind === 'remove') {
-		if (items.length <= 1 || op.index < 0 || op.index >= items.length) return element;
+		if (items.length <= 1 || op.index < 0 || op.index >= items.length) return content;
 
-		return { ...element, content: { ...content, items: items.filter((_, at) => at !== op.index) } } as TPageElement;
+		return { ...content, items: items.filter((_, at) => at !== op.index) };
 	}
-	if (items.length >= MAX_ITEMS) return element;
+	if (items.length >= MAX_ITEMS) return content;
 	// An item has the shape of the one it follows, with its texts cleared
-	const sample = items[Math.min(Math.max(op.after, 0), items.length - 1)] ?? (DEFAULT_CONTENT[element.type as (typeof ITEM_TYPES)[number]] as { items: unknown[] }).items[0];
+	const sample = items[Math.min(Math.max(op.after, 0), items.length - 1)] ?? fallback;
 	const blank = typeof sample === 'string' ? '' : Object.fromEntries(Object.entries(sample as Record<string, unknown>).map(([key, value]) => [key, typeof value === 'string' ? '' : value]));
 	const at = Math.min(Math.max(op.after + 1, 0), items.length);
 
-	return { ...element, content: { ...content, items: [...items.slice(0, at), blank, ...items.slice(at)] } } as TPageElement;
+	return { ...content, items: [...items.slice(0, at), blank, ...items.slice(at)] };
+}
+
+/** Adds or takes out an item of an element. Anything else changes nothing */
+export function changeItems(element: TPageElement, op: TItemOp): TPageElement {
+	if (!(ITEM_TYPES as readonly string[]).includes(element.type)) return element;
+	const content = element.content as { items: unknown[] };
+	const next = changeList(content, op, (DEFAULT_CONTENT[element.type as (typeof ITEM_TYPES)[number]] as { items: unknown[] }).items[0]);
+
+	return next === content ? element : ({ ...element, content: next } as TPageElement);
+}
+
+/** Blocks made of items that can be added and removed on the canvas */
+export const BLOCK_ITEM_TYPES = ['milestones'] as const;
+
+/** The same for a block */
+export function changeBlockItems(block: TPageBlock, op: TItemOp): TPageBlock {
+	if (!(BLOCK_ITEM_TYPES as readonly string[]).includes(block.type)) return block;
+	const sample = (DEFAULT_BLOCKS[block.type as (typeof BLOCK_ITEM_TYPES)[number]] as { items: unknown[] }).items[0];
+
+	return changeList(block as TPageBlock & { items: unknown[] }, op, sample);
 }
 
 /** Sets one text of a block, found by its path in the block, such as `heading` or `items.1.title` */

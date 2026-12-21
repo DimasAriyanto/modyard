@@ -10,7 +10,7 @@ import { FormView } from './form-view';
 import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
 import { InlineRichText } from './inline-rich-text';
 import { InlineText } from './inline-text';
-import { AddItem, RemoveItem, type TItemControls } from './item-controls';
+import { AddItem, focusOf, ItemTools, listKeys, type TItemControls } from './item-controls';
 import { plain } from './plain-text';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
 
@@ -216,8 +216,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						{items.map((item, index) =>
 							inline ? (
 								<li key={index} className="relative">
-									<InlineText as="span" single value={item} placeholder="List item" active={inline.active} onCommit={(text) => inline.onText(`items.${index}`, text)} className="block" />
-									<RemoveItem controls={inline.items} index={index} />
+									<InlineText as="span" single value={item} placeholder="List item" active={inline.active} onCommit={(text) => inline.onText(`items.${index}`, text)} className="block" {...listKeys(inline.items, index)} />
+									<ItemTools controls={inline.items} index={index} />
 								</li>
 							) : (
 								<li key={index}>{plain(item)}</li>
@@ -265,8 +265,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						inline ? (
 							// Open and without the toggle, so both the question and the answer can be typed into
 							<div key={index} className="relative px-4 py-3">
-								<RemoveItem controls={inline.items} index={index} />
-								<InlineText as="p" single value={item.title} placeholder="Question" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-medium" />
+								<ItemTools controls={inline.items} index={index} />
+								<InlineText as="p" single value={item.title} placeholder="Question" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-medium" />
 								<InlineText as="p" value={item.text} placeholder="Answer" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80" />
 							</div>
 						) : (
@@ -349,8 +349,8 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						<div key={index} className="relative rounded-lg border border-current/15 p-4">
 							{inline ? (
 								<>
-									<RemoveItem controls={inline.items} index={index} />
-									<InlineText as="dt" single value={item.label} placeholder="Label" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.label`, text)} className="text-sm opacity-70" />
+									<ItemTools controls={inline.items} index={index} />
+									<InlineText as="dt" single value={item.label} placeholder="Label" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.label`, text)} className="text-sm opacity-70" />
 									<InlineText as="dd" single value={item.value} placeholder="Value" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.value`, text)} className="mt-1 text-xl font-semibold" />
 								</>
 							) : (
@@ -374,7 +374,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 					{cards.map((item, index) =>
 						inline ? (
 							<div key={index} className="relative">
-								<RemoveItem controls={inline.items} index={index} />
+								<ItemTools controls={inline.items} index={index} />
 								<Card {...item} inline={{ active: inline.active, onText: (field, text) => inline.onText(`items.${index}.${field}`, text) }} />
 							</div>
 						) : (
@@ -394,12 +394,12 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				<ol className={cn('flex flex-col gap-4 text-left', horizontal && '@2xl:flex-row')}>
 					{steps.map((step, index) => (
 						<li key={index} className={cn('relative flex flex-1 gap-3', horizontal && '@2xl:flex-col')}>
-							{inline && <RemoveItem controls={inline.items} index={index} />}
+							{inline && <ItemTools controls={inline.items} index={index} />}
 							<span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-current/30 text-sm font-semibold">{index + 1}</span>
 							<div>
 								{inline ? (
 									<>
-										<InlineText as="p" single value={step.title} placeholder="Step" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-semibold" />
+										<InlineText as="p" single value={step.title} placeholder="Step" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-semibold" />
 										{(step.text || inline.active) && (
 											<InlineText as="p" value={step.text} placeholder="Description" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="mt-1 text-sm whitespace-pre-line opacity-80" />
 										)}
@@ -425,10 +425,10 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				<div className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[Math.min(entries.length, 3)])}>
 					{entries.map((item, index) => (
 						<figure key={index} className="relative flex flex-col gap-4 rounded-lg border border-current/15 p-5 text-left">
-							{inline && <RemoveItem controls={inline.items} index={index} />}
+							{inline && <ItemTools controls={inline.items} index={index} />}
 							<blockquote className="flex-1 whitespace-pre-line">
 								“
-								{inline ? <InlineText as="span" value={item.quote} placeholder="What they said" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.quote`, text)} /> : plain(item.quote)}”
+								{inline ? <InlineText as="span" value={item.quote} placeholder="What they said" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.quote`, text)} /> : plain(item.quote)}”
 							</blockquote>
 							<figcaption className="flex items-center gap-3">
 								{item.imageUrl && <Picture src={item.imageUrl} alt="" className="size-10 rounded-full object-cover" />}

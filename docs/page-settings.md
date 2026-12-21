@@ -56,11 +56,17 @@ values do not change with the control.
 
 ## Items on the canvas
 
-A selected List, Accordion, Info grid, Card grid, Steps or Testimonials element shows a small button to add an item and an
-"x" on each item to take it out. The work is done by `changeItems` in `ui/document.ts`: a new item copies the shape of the
-one before it with its texts cleared, the last item cannot be removed (the element would vanish from the canvas), and the
-limit is `MAX_ITEMS`. To give another element this, add its type to `ITEM_TYPES` and render `AddItem` and `RemoveItem`
-(`render/item-controls.tsx`) in its `elementBody` case.
+A selected List, Accordion, Info grid, Card grid, Steps, Testimonials or Milestones shows a button to add an item after
+the last one, and a "+" and an "x" on each item. A new item takes the cursor. In a List, Enter adds an item after the
+current one and Backspace in an empty item takes it out.
+
+The work is done by `changeItems` (elements) and `changeBlockItems` (blocks) in `ui/document.ts`: a new item copies the
+shape of the one before it with its texts cleared, the last item cannot be removed (the element would vanish from the
+canvas), and the limit is `MAX_ITEMS`. To give another element or block this, add its type to `ITEM_TYPES` or
+`BLOCK_ITEM_TYPES`, render `AddItem` and `ItemTools` (`render/item-controls.tsx`) in its view, and pass `focusOf` (or
+`listKeys` for a one-line list) to the text that should take the cursor. Items have no ids, so a text editor that holds
+the cursor can end up standing for another item after a change; `InlineText` puts the right text back when it is asked
+for the cursor and when it loses it.
 
 ## Templates
 

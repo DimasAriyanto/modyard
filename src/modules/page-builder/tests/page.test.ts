@@ -4,6 +4,7 @@ import {
 	addColumn,
 	addSection,
 	BLOCK_LABELS,
+	changeBlockItems,
 	changeItems,
 	createBlockSection,
 	createElement,
@@ -827,6 +828,18 @@ test('items are added after another and taken out on the canvas, and the last on
 		const count = (element.content as { items: unknown[] }).items.length;
 		assert.equal((changeItems(element, { kind: 'add', after: count - 1 }).content as { items: unknown[] }).items.length, count + 1);
 	}
+});
+
+test('milestones get items added and removed like elements, and other blocks are left alone', () => {
+	const block = createBlockSection('milestones').block as Extract<NonNullable<ReturnType<typeof createBlockSection>['block']>, { type: 'milestones' }>;
+	const added = changeBlockItems(block, { kind: 'add', after: 0 }) as typeof block;
+	assert.deepEqual(added.items.map((item) => item.title), ['Milestone', '']);
+	assert.equal(added.items[1].period, '');
+	assert.equal((changeBlockItems(added, { kind: 'remove', index: 1 }) as typeof block).items.length, 1);
+	assert.equal(changeBlockItems(block, { kind: 'remove', index: 0 }), block);
+
+	const hero = createBlockSection('hero').block!;
+	assert.equal(changeBlockItems(hero, { kind: 'add', after: 0 }), hero);
 });
 
 test('a text typed on the canvas is set by its path in the content, and nothing else changes', () => {

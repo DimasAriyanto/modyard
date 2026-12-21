@@ -20,7 +20,7 @@ import { useWorkspace } from '@/contexts/admin-layout-context';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toastMutationError } from '@/libs/toast';
 import { pageDocumentSchema, type TPage, type TEntryType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
-import { changeItems, dropNode, findNode, removeNode, setBlockText, setContentText, updateBlock, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
+import { changeBlockItems, changeItems, dropNode, findNode, removeNode, setBlockText, setContentText, updateBlock, updateElement, type TDragSource } from '@/modules/page-builder/ui/document';
 import { insertTemplate } from '@/modules/page-builder/templates';
 import { createHistory, record, redo, replacePresent, undo } from '@/modules/page-builder/ui/history';
 import { useBlockData, usePage, usePublishPage, useSavePageDocument } from '@/modules/page-builder/ui/hooks/use-page';
@@ -54,6 +54,13 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 	const document = history.present;
 	const blockData = useBlockData(document, initial.locale);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const [itemFocus, setItemFocus] = useState<{ id: string; index: number; seq: number } | null>(null);
+	// A request for the cursor is for the element that is selected now; it must not wait for a later selection
+	const [focusSelection, setFocusSelection] = useState(selectedId);
+	if (focusSelection !== selectedId) {
+		setFocusSelection(selectedId);
+		setItemFocus(null);
+	}
 	const [viewport, setViewport] = useState<TViewport>('desktop');
 	const [showSettings, setShowSettings] = useState(false);
 	const [settings, setSettings] = useEditorSettings();
@@ -292,10 +299,15 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 							// The texts of a block, such as its heading, belong to the section that holds it
 							if (node?.kind === 'section' && node.section.block) change(updateBlock(document, id, setBlockText(node.section.block, path, text)), `${id}:${path}`);
 						},
-						onItems: (id, op) => {
+						itemFocus,
+						onItems: (id, op, focus) => {
 							const node = findNode(document, id);
 							// No merge key: each added or removed item is a step of its own to undo
 							if (node?.kind === 'element') change(updateElement(document, changeItems(node.element, op)));
+							else if (node?.kind === 'section' && node.section.block) change(updateBlock(document, id, changeBlockItems(node.section.block, op)));
+							else return;
+							// The cursor goes to the new item, or to the one before the item that was removed
+							if (focus) setItemFocus((current) => ({ id, index: op.kind === 'add' ? op.after + 1 : Math.max(op.index - 1, 0), seq: (current?.seq ?? 0) + 1 }));
 						},
 						dragProps: drag.nodeProps,
 						drop: drag.indicator,
