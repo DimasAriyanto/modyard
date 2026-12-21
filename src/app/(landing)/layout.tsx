@@ -51,7 +51,7 @@ export default async function RootLayout({
 }>) {
 	const locale = await getLocale();
 	const [{ data: settings }, site] = await Promise.all([getCachedSettings(locale as TContentLocale), loadSite()]);
-	const styles = site ? colorStyles(site.colors) : '';
+	const styles = site ? colorStyles(site.colors) + (site.style ?? '') : '';
 	const defaultLocale = settings.default_content_locale;
 
 	// A language named in the address that is not the one shown has no page of its own: the default

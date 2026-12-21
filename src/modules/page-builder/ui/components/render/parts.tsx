@@ -29,6 +29,7 @@ interface ButtonLinkProps {
 export function ButtonLink({ label, url, variant = 'primary', newTab, children }: ButtonLinkProps & { children?: React.ReactNode }) {
 	return (
 		<a
+			data-slot="button"
 			// With its own content the label is typed in place on the canvas, so the button must not be a working link
 			href={children ? undefined : url || undefined}
 			target={newTab ? '_blank' : undefined}

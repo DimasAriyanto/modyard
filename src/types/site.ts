@@ -66,6 +66,8 @@ export type TSite = {
 	footer: TSiteFooter;
 	/** Empty strings keep the default */
 	colors: TSiteColors;
+	/** Styles for the whole site that the module makes from its own settings, such as the font. Empty when nothing was changed */
+	style?: string;
 	/** Number of the chat button; empty uses the phone number of the settings */
 	whatsapp: string;
 	metadata: Metadata;

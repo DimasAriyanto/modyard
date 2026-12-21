@@ -75,3 +75,16 @@ header menu that links them. They are data in `src/modules/page-builder/site-pac
 - **Permissions:** the person needs `page.manage`, `navigation.manage` and `form.manage`, because the package touches all three.
 - **Add to the menu:** the page form has a switch (off by default) that adds a new page to the header menu after it is created (`POST /pages/:id/menu`). A failure there only shows a toast; the page is kept.
 - **Adding one:** add an entry to `SITE_PACKAGES` naming page templates by id; `site-package.test.ts` checks that every id and slug is valid.
+
+## The look of the whole site
+
+Some choices belong to the site, not to a page. They live in the theme (`Theme` screen, section *Look*) next to the colors, and
+reach every public page. They are named steps, never free values, and the defaults add no CSS at all, so a site that was
+never changed has the styles it always had (`lookStyles` in `src/modules/page-builder/site-style.ts`).
+
+- **Font** (`font`): one of the few in `src/libs/site-fonts.ts`, all packaged with the app through `next/font` (`src/app/fonts.ts`), so a visitor never asks another service for a font. Only the default, Geist, is preloaded; the others cost nothing until the theme uses them. To add one, add it to both files. The choice replaces `--font-sans` on the public site only; the admin keeps Geist.
+- **Buttons** (`buttonShape`): square, rounded (the default) or pill. It restyles every `data-slot="button"` on the public site, the buttons of a page and of the header alike, except icon buttons.
+- **Space** (`spacing`): compact, normal or airy. It scales the space above and below each section (`--space`); the other space around elements keeps the steps of the element and column settings.
+- **Colors** stay tokens in `globals.css`; the theme only changes their values.
+- A theme saved before a choice existed has no value for it, so each is read with a default (`.default()` in `themeSchema`). Give every new theme field one, or the stored theme stops reading and the site falls back to the default theme.
+- The font variables are set on `<html>`, not `<body>`: the theme names them in `:root`, where a variable that is only set further down does not exist.
