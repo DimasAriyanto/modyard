@@ -1,20 +1,39 @@
 'use client';
 
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { AlignCenter, ArrowDown, ArrowUp, Columns2, Image as ImageIcon, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, RectangleHorizontal, RectangleVertical, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ALIGNMENTS, type TPageBlock } from '@/modules/page-builder/contracts';
+import { SearchableSelect } from '@/components/ui/searchable-select';
+import { type TPageBlock } from '@/modules/page-builder/contracts';
 import { useCategories, useCollections } from '@/modules/page-builder/ui/hooks/use-content';
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { ChoiceField } from './choice-field';
+import { TEXT_ALIGNMENTS } from './item-choices';
+import { PreviewField, type TPreviewOption } from './preview-field';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
 
-const HEIGHTS: [string, string][] = [['240', 'Short'], ['420', 'Medium'], ['560', 'Tall'], ['720', 'Very tall']];
+const HEIGHTS: [string, string][] = [['240', 'Short'], ['420', 'Medium'], ['560', 'Tall'], ['720', 'Huge']];
 const choices = (values: string[]): [string, string][] => values.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)]);
 
 type TBlockOf<T extends TPageBlock['type']> = Extract<TPageBlock, { type: T }>;
 
 const COLUMNS: [string, string][] = [['2', '2'], ['3', '3'], ['4', '4']];
+
+const HERO_LAYOUTS: TPreviewOption[] = [
+	{ value: 'center', name: 'Centered', icon: AlignCenter },
+	{ value: 'split', name: 'Text beside image', icon: Columns2 },
+	{ value: 'overlay', name: 'Text on image', icon: Layers },
+];
+const GALLERY_LAYOUTS: TPreviewOption[] = [
+	{ value: 'grid', name: 'Grid', icon: LayoutGrid },
+	{ value: 'featured', name: 'Featured', icon: LayoutTemplate },
+	{ value: 'masonry', name: 'Masonry', icon: LayoutDashboard },
+];
+const PICTURE_SHAPES: TPreviewOption[] = [
+	{ value: 'square', name: 'Square', icon: Square },
+	{ value: 'landscape', name: 'Landscape', icon: RectangleHorizontal },
+	{ value: 'portrait', name: 'Portrait', icon: RectangleVertical },
+	{ value: 'original', name: 'Original', icon: ImageIcon },
+];
 // A Select cannot hold an empty value
 const NONE = 'none';
 
@@ -25,9 +44,9 @@ function LatestPostsFields({ block, onChange }: { block: TBlockOf<'latest-posts'
 	return (
 		<>
 			<TextField label="Heading" value={block.heading} onChange={(heading) => onChange({ ...block, heading })} />
-			<ChoiceField label="Category" value={block.category_id || NONE} options={[[NONE, 'All categories'], ...options]} onChange={(v) => onChange({ ...block, category_id: v === NONE ? '' : v })} />
+			<ChoiceField label="Category" empty={options.length === 0 ? 'No categories yet.' : undefined} value={block.category_id || NONE} options={[[NONE, 'All categories'], ...options]} onChange={(v) => onChange({ ...block, category_id: v === NONE ? '' : v })} />
 			<ChoiceField label="Number of posts" value={String(block.limit)} options={['1', '2', '3', '4', '6', '8', '9', '12'].map((v) => [v, v])} onChange={(v) => onChange({ ...block, limit: Number(v) })} />
-			<ChoiceField label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
+			<ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
 		</>
 	);
 }
@@ -48,12 +67,12 @@ function CollectionFields({ block, onChange }: { block: TBlockOf<'album' | 'down
 
 	return (
 		<>
-			<ChoiceField label={isAlbum ? 'Album' : 'Download collection'} value={chosen || NONE} options={[[NONE, 'Choose one'], ...options]} onChange={choose} />
+			<ChoiceField label={isAlbum ? 'Album' : 'Download collection'} empty={options.length === 0 ? (isAlbum ? 'No published album yet.' : 'No published download collection yet.') : undefined} value={chosen || NONE} options={[[NONE, 'Choose one'], ...options]} onChange={choose} />
 			<p className="text-muted-foreground text-xs">Only published ones are listed.</p>
 			<TextField label="Heading" value={block.heading} onChange={(heading) => onChange({ ...block, heading })} hint="Left blank, the title is used." />
 			{block.type === 'album' && (
 				<>
-					<ChoiceField label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
+					<ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
 					<SwitchField label="Enlarge on click" checked={block.lightbox} onChange={(lightbox) => onChange({ ...block, lightbox })} />
 				</>
 			)}
@@ -102,19 +121,17 @@ function CatalogFields({ block, onChange }: { block: TBlockOf<'catalog'>; onChan
 					);
 				})}
 				{free.length > 0 && block.item_ids.length < 24 && (
-					<Select value="" onValueChange={(itemId) => itemId && set({ item_ids: [...block.item_ids, itemId] })}>
-						<SelectTrigger className="w-full" aria-label="Add an item">
-							<SelectValue placeholder="Add an item…" />
-						</SelectTrigger>
-						<SelectContent>
-							{free.map((item) => (
-								<SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					<SearchableSelect
+						options={free.map((item) => ({ value: item.id, label: item.label }))}
+						value=""
+						onValueChange={(itemId) => itemId && set({ item_ids: [...block.item_ids, itemId] })}
+						placeholder="Add an item…"
+						searchPlaceholder="Search"
+						className="h-9"
+					/>
 				)}
 			</div>
-			<ChoiceField label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => set({ columns: Number(v) })} />
+			<ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => set({ columns: Number(v) })} />
 			<SwitchField label="Show prices" checked={block.showPrice} onChange={(showPrice) => set({ showPrice })} />
 			<SwitchField label="Cards open the item's page" checked={block.detail} onChange={(detail) => set({ detail })} />
 			<TextField label="Button label" value={block.buttonLabel} onChange={(buttonLabel) => set({ buttonLabel })} hint="Leave empty for no button. On the item's page it also becomes a button, and a form there can fill in the item's name." />
@@ -131,8 +148,8 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 		case 'hero':
 			return (
 				<>
-					<ChoiceField label="Layout" value={block.layout} options={[['center', 'Centered'], ['split', 'Text beside image'], ['overlay', 'Text on image']]} onChange={(v) => patch(block, { layout: v as typeof block.layout })} />
-					<ChoiceField label="Height" value={String(block.minHeight)} options={HEIGHTS} onChange={(v) => patch(block, { minHeight: Number(v) })} />
+					<PreviewField label="Layout" value={block.layout} options={HERO_LAYOUTS} onChange={(v) => patch(block, { layout: v as typeof block.layout })} />
+					<ChoiceField buttons label="Height" value={String(block.minHeight)} options={HEIGHTS} onChange={(v) => patch(block, { minHeight: Number(v) })} />
 					<TextField label="Small text above" value={block.eyebrow} onChange={(eyebrow) => patch(block, { eyebrow })} />
 					<TextField label="Heading" value={block.heading} onChange={(heading) => patch(block, { heading })} />
 					<TextField label="Underlined words" value={block.highlight} onChange={(highlight) => patch(block, { highlight })} />
@@ -148,8 +165,8 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 		case 'carousel':
 			return (
 				<>
-					<ChoiceField label="Height" value={String(block.minHeight)} options={HEIGHTS} onChange={(v) => patch(block, { minHeight: Number(v) })} />
-					<ChoiceField label="Autoplay" value={String(block.autoplay)} options={[['0', 'Off'], ['3', 'Every 3 seconds'], ['5', 'Every 5 seconds'], ['8', 'Every 8 seconds']]} onChange={(v) => patch(block, { autoplay: Number(v) })} />
+					<ChoiceField buttons label="Height" value={String(block.minHeight)} options={HEIGHTS} onChange={(v) => patch(block, { minHeight: Number(v) })} />
+					<ChoiceField buttons label="Autoplay (seconds per slide)" value={String(block.autoplay)} options={[['0', 'Off'], ['3', '3'], ['5', '5'], ['8', '8']]} onChange={(v) => patch(block, { autoplay: Number(v) })} />
 					<SwitchField label="Arrows" checked={block.showArrows} onChange={(showArrows) => patch(block, { showArrows })} />
 					<SwitchField label="Dots" checked={block.showDots} onChange={(showDots) => patch(block, { showDots })} />
 					<ItemsField
@@ -174,7 +191,7 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 			return (
 				<>
 					<TextField label="Heading" value={block.heading} onChange={(heading) => patch(block, { heading })} />
-					<ChoiceField label="Cards per view on desktop" value={String(block.perView)} options={[['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]} onChange={(v) => patch(block, { perView: Number(v) })} />
+					<ChoiceField buttons label="Cards per view on desktop" value={String(block.perView)} options={[['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]} onChange={(v) => patch(block, { perView: Number(v) })} />
 					<ItemsField
 						noun="card"
 						items={block.items}
@@ -195,9 +212,9 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 			return (
 				<>
 					<TextField label="Heading" value={block.heading} onChange={(heading) => patch(block, { heading })} />
-					<ChoiceField label="Layout" value={block.layout} options={choices(['grid', 'featured', 'masonry'])} onChange={(v) => patch(block, { layout: v as typeof block.layout })} />
-					<ChoiceField label="Columns" value={String(block.columns)} options={[['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]} onChange={(v) => patch(block, { columns: Number(v) })} />
-					<ChoiceField label="Picture shape" value={block.aspect} options={choices(['square', 'landscape', 'portrait', 'original'])} onChange={(v) => patch(block, { aspect: v as typeof block.aspect })} />
+					<PreviewField label="Layout" value={block.layout} options={GALLERY_LAYOUTS} onChange={(v) => patch(block, { layout: v as typeof block.layout })} />
+					<ChoiceField buttons label="Columns" value={String(block.columns)} options={[['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]} onChange={(v) => patch(block, { columns: Number(v) })} />
+					<PreviewField label="Picture shape" value={block.aspect} options={PICTURE_SHAPES} onChange={(v) => patch(block, { aspect: v as typeof block.aspect })} />
 					<SwitchField label="Captions" checked={block.showCaptions} onChange={(showCaptions) => patch(block, { showCaptions })} />
 					<SwitchField label="Enlarge on click" checked={block.lightbox} onChange={(lightbox) => patch(block, { lightbox })} />
 					<ItemsField
@@ -221,7 +238,7 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 			return (
 				<>
 					<TextField label="Heading" value={block.heading} onChange={(heading) => patch(block, { heading })} />
-					<ChoiceField label="Layout" value={block.variant} options={choices(['timeline', 'cards'])} onChange={(v) => patch(block, { variant: v as typeof block.variant })} />
+					<ChoiceField buttons label="Layout" value={block.variant} options={choices(['timeline', 'cards'])} onChange={(v) => patch(block, { variant: v as typeof block.variant })} />
 					<ItemsField
 						noun="milestone"
 						items={block.items}
@@ -236,8 +253,8 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 			return (
 				<>
 					<TextField label="Label" value={block.label} onChange={(label) => patch(block, { label })} />
-					<ChoiceField label="Line" value={block.line} options={choices(['solid', 'dashed', 'dotted'])} onChange={(v) => patch(block, { line: v as typeof block.line })} />
-					<ChoiceField label="Label position" value={block.align} options={choices([...ALIGNMENTS])} onChange={(v) => patch(block, { align: v as typeof block.align })} />
+					<ChoiceField buttons label="Line" value={block.line} options={choices(['solid', 'dashed', 'dotted'])} onChange={(v) => patch(block, { line: v as typeof block.line })} />
+					<ChoiceField buttons label="Label position" value={block.align} options={TEXT_ALIGNMENTS} onChange={(v) => patch(block, { align: v as typeof block.align })} />
 				</>
 			);
 	}

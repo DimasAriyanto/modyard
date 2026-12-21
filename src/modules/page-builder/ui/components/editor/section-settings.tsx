@@ -1,18 +1,17 @@
 'use client';
 
-import { DEVICES, GRID_GAPS, GRID_ROW_HEIGHTS, IMAGE_FOCUS, MAX_COLUMNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
+import { DEVICES, GRID_GAPS, GRID_ROW_HEIGHTS, MAX_COLUMNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
 import { ANIMATION_TILES } from './animation-options';
 import { PreviewField } from './preview-field';
 import { Columns3, LayoutGrid } from 'lucide-react';
 import { ChoiceField, type TChoice } from './choice-field';
+import { FocusField, OVERLAY_TILES } from './focus-field';
 import { CONTENT_POSITIONS } from './item-choices';
 import { ImageField, SwitchField } from './fields';
 
 const label = <T extends string>(values: readonly T[], names: Record<T, string>): TChoice[] => values.map((value) => [value, names[value]]);
 
 const BACKGROUNDS = label(SECTION_BACKGROUNDS, { none: 'None', muted: 'Muted', primary: 'Primary', dark: 'Dark' });
-const OVERLAYS = label(SECTION_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong', bright: 'Bright' });
-const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' });
 const BORDERS = label(SECTION_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
 const PADDINGS = label(SECTION_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const WIDTHS = label(SECTION_WIDTHS, { contained: 'Contained', full: 'Full' });
@@ -35,8 +34,8 @@ export function SectionStyle({ section, onChange }: TProps) {
 			<ImageField label="Background image" value={settings.image ?? ''} onChange={(image) => set({ image: image || undefined })} />
 			{settings.image && (
 				<>
-					<ChoiceField label="Focus" value={settings.focus ?? 'center'} options={FOCUS} onChange={(v) => set({ focus: v as TSettings['focus'] })} />
-					<ChoiceField label="Overlay" value={settings.overlay ?? 'none'} options={OVERLAYS} onChange={(v) => set({ overlay: v as TSettings['overlay'] })} />
+					<FocusField label="Part of the image to keep" value={settings.focus ?? 'center'} onChange={(focus) => set({ focus })} />
+					<PreviewField label="Layer over the image" value={settings.overlay ?? 'none'} options={OVERLAY_TILES} onChange={(v) => set({ overlay: v as TSettings['overlay'] })} />
 				</>
 			)}
 			<ChoiceField buttons label="Top border" value={settings.borderTop ?? 'none'} options={BORDERS} onChange={(v) => set({ borderTop: v as TSettings['borderTop'] })} />

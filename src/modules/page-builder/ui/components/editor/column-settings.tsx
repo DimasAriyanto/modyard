@@ -1,7 +1,11 @@
 'use client';
 
-import { COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
+import { ChevronDown } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, DEVICES, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
 import { ChoiceField, type TChoice } from './choice-field';
+import { ColumnWidthField } from './column-width-field';
+import { FocusField, OVERLAY_TILES } from './focus-field';
 import type { TViewport } from './canvas';
 import { FlowFields } from './flow-fields';
 import { CONTENT_POSITIONS } from './item-choices';
@@ -26,11 +30,8 @@ const RADII: TPreviewOption[] = [
 ];
 const SHADOWS = label(COLUMN_SHADOWS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const PADDINGS = label(COLUMN_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
-const FOCUS = label(IMAGE_FOCUS, { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' });
-const OVERLAYS = label(IMAGE_OVERLAYS, { none: 'None', light: 'Light', medium: 'Medium', strong: 'Strong', bright: 'Bright' });
 const HEIGHTS = label(COLUMN_HEIGHTS, { auto: 'Auto', sm: 'Small', md: 'Medium', lg: 'Large' });
-const ROWS: TChoice[] = COLUMN_ROWS.map((rows) => [String(rows), rows === 1 ? '1 row' : `${rows} rows`]);
-const WIDTHS: TChoice[] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
+const ROWS: TChoice[] = COLUMN_ROWS.map((rows) => [String(rows), String(rows)]);
 
 type TProps = { column: TPageColumn; onChange: (column: TPageColumn) => void };
 
@@ -45,8 +46,8 @@ export function ColumnStyle({ column, onChange }: TProps) {
 			<ImageField label="Background image" value={settings.image ?? ''} onChange={(image) => set({ image: image || undefined })} />
 			{settings.image && (
 				<>
-					<ChoiceField label="Focus" value={settings.focus ?? 'center'} options={FOCUS} onChange={(v) => set({ focus: v as TColumnSettings['focus'] })} />
-					<ChoiceField label="Overlay" value={settings.overlay ?? 'none'} options={OVERLAYS} onChange={(v) => set({ overlay: v as TColumnSettings['overlay'] })} />
+					<FocusField label="Part of the image to keep" value={settings.focus ?? 'center'} onChange={(focus) => set({ focus })} />
+					<PreviewField label="Layer over the image" value={settings.overlay ?? 'none'} options={OVERLAY_TILES} onChange={(v) => set({ overlay: v as TColumnSettings['overlay'] })} />
 				</>
 			)}
 			<ChoiceField buttons label="Border" value={settings.border ?? 'none'} options={BORDERS} onChange={(v) => set({ border: v as TColumnSettings['border'] })} />
@@ -73,21 +74,25 @@ export function ColumnLayout({ column, onChange, grid = false, device = 'desktop
 	const settings = column.settings ?? {};
 	const set = (changes: Partial<TColumnSettings>) => onChange({ ...column, settings: { ...settings, ...changes } });
 	const hidden = settings.hideOn ?? [];
+	const setWidth = (screen: TViewport, parts: number) => onChange({ ...column, width: { ...column.width, [screen]: parts } });
 
 	return (
 		<div className="grid gap-6">
 			<LayoutGroup title="Size">
-			{DEVICES.map((device) => (
-				<ChoiceField
-					key={device}
-					label={`Column width on ${device}`}
-					value={String(column.width[device])}
-					options={WIDTHS}
-					onChange={(v) => onChange({ ...column, width: { ...column.width, [device]: Number(v) } })}
-				/>
-			))}
+			<ColumnWidthField label={device === 'desktop' ? 'Column width' : `Column width on ${device}`} value={column.width[device]} onChange={(parts) => setWidth(device, parts)} />
+			<Collapsible className="grid gap-3">
+				<CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs [&[data-state=open]>svg]:rotate-180">
+					Width on the other screens
+					<ChevronDown className="size-3.5 transition-transform" />
+				</CollapsibleTrigger>
+				<CollapsibleContent className="grid gap-4">
+					{DEVICES.filter((other) => other !== device).map((other) => (
+						<ColumnWidthField key={other} label={`Column width on ${other}`} value={column.width[other]} onChange={(parts) => setWidth(other, parts)} />
+					))}
+				</CollapsibleContent>
+			</Collapsible>
 			{grid ? (
-				<ChoiceField label="Height" value={String(settings.rows ?? 1)} options={ROWS} onChange={(v) => set({ rows: Number(v) })} />
+				<ChoiceField buttons label="Height in rows" value={String(settings.rows ?? 1)} options={ROWS} onChange={(v) => set({ rows: Number(v) })} />
 			) : (
 				<ChoiceField buttons label="Minimum height" value={settings.minHeight ?? 'auto'} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TColumnSettings['minHeight'] })} />
 			)}
