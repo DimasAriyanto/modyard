@@ -3,6 +3,7 @@
 import { COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, COLUMN_SPACINGS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
 import { AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Columns3, Rows3 } from 'lucide-react';
 import { ChoiceField, type TChoice } from './choice-field';
+import { ITEM_CHOICES } from './item-choices';
 import { ImageField, SwitchField } from './fields';
 import { ANIMATION_TILES } from './animation-options';
 import { PreviewField, type TPreviewOption } from './preview-field';
@@ -100,6 +101,7 @@ export function ColumnLayout({ column, onChange, grid = false }: TProps & { grid
 			{settings.flow === 'row' && (
 				<>
 					<ChoiceField buttons label="Space between" value={settings.spacing ?? 'md'} options={SPACINGS} onChange={(v) => set({ spacing: v as TColumnSettings['spacing'] })} />
+					<ChoiceField buttons label="Items" value={settings.itemsAlign ?? 'center'} options={ITEM_CHOICES} onChange={(v) => set({ itemsAlign: v as TColumnSettings['itemsAlign'] })} />
 					<ChoiceField buttons label="Row position" value={settings.justify ?? 'left'} options={JUSTIFIES} onChange={(v) => set({ justify: v as TColumnSettings['justify'] })} />
 				</>
 			)}

@@ -107,7 +107,7 @@ function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement):
 
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
 
-type TListProps = { elements: TPageElement[]; flow: Pick<TColumnSettings, 'flow' | 'spacing' | 'justify'> | undefined; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
+type TListProps = { elements: TPageElement[]; flow: Pick<TColumnSettings, 'flow' | 'spacing' | 'justify' | 'itemsAlign'> | undefined; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
 
 /** The elements of a column or of a group, laid out one under the other or side by side. A group is an element that holds such a list */
 function ElementList({ elements, flow, document, data, editor }: TListProps) {

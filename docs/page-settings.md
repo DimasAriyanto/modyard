@@ -20,7 +20,8 @@ exactly one level. Before adding a setting, find its row here; if it does not fi
    box (padding), the element owns the space to its neighbours. The column adds no gap of its own between elements: an
    element leaves a medium space below it unless set otherwise (the last one leaves none), so *None* really is none.
    The exception is a column set to *Side by side*: it then owns the space between its elements (small, medium or large)
-   and the elements' own space above and below is ignored.
+   and the elements' own space above and below is ignored. It also sets where elements of unequal height sit (top, middle,
+   bottom or stretched), which is the middle when unset.
    A *Group* element does the same for the elements inside it: it has its own direction (stack or row), space between and row
    position, and may hold other groups, two deep at most. Where an element's space is owned depends on the box that holds it.
 5. **Animation only on columns and sections.** Stacked animations are noisy.
