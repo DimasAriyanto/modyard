@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getSettings } from '@/features/setting/apis/setting.api';
+import { getCachedSettings } from '@/features/setting/apis/setting.cached';
 import { CONTENT_LOCALES, localizePath } from '@/i18n/config';
 import { MODULE_SITEMAPS } from '@/modules/_generated/sitemap';
 
@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const moduleEntries = (await Promise.all(MODULE_SITEMAPS.map((entries) => entries(appUrl)))).flat();
 
 	// A language that cannot be switched to has no pages of its own
-	const { data: settings } = await getSettings();
+	const { data: settings } = await getCachedSettings();
 	const defaultLocale = settings.default_content_locale;
 	const shown = settings.language_switcher_enabled ? CONTENT_LOCALES : [defaultLocale];
 	const addressOf = (path: string, locale: (typeof CONTENT_LOCALES)[number]) => `${appUrl}${localizePath(path, locale, defaultLocale)}`.replace(/\/$/, '');

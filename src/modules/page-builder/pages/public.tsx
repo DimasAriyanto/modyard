@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getChosenLocale } from '@/features/setting/apis/get-chosen-locale';
 import { getDefaultLocale, getLocalizer } from '@/features/setting/apis/get-localizer';
 import { getRequestPath } from '@/features/setting/apis/get-request-path';
-import { getPublicPage } from '@/modules/page-builder/ui/apis/page.api';
+import { getCachedPublicPage } from '@/modules/page-builder/ui/apis/public.cached';
 import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
@@ -12,7 +12,7 @@ import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer
 type TProps = { params: Promise<{ slug: string }> };
 
 // Shared by the metadata and the page, so one visit asks the API once
-const loadPage = cache(async (slug: string) => getPublicPage(slug, await getChosenLocale()));
+const loadPage = cache(async (slug: string) => getCachedPublicPage(slug, await getChosenLocale()));
 
 export async function generateMetadata({ params }: TProps): Promise<Metadata> {
 	const page = await loadPage((await params).slug);

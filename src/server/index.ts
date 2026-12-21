@@ -7,6 +7,7 @@ import { handle } from 'hono/vercel';
 import { errorHandler } from '@/server/errors';
 import { apiRoutes } from '@/server/http/routes';
 import { env } from '@/server/env';
+import { expirePublicContentOnChange } from '@/server/http/middlewares/expire-public-content';
 
 // No route accepts a larger body than a video upload — sized off the same env var
 // the upload controller uses, plus headroom for multipart boundary/field overhead.
@@ -48,6 +49,7 @@ const app = new Hono()
 		}
 		return enforceBodyLimit(c, next);
 	})
+	.use(expirePublicContentOnChange())
 	.onError(errorHandler);
 
 // Main Routes v1.0

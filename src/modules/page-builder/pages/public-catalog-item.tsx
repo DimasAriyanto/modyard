@@ -3,13 +3,13 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { formatCurrency } from '@/libs/currency';
 import { linkUrl } from '@/modules/page-builder/contracts';
-import { getPublicCatalogItem } from '@/modules/page-builder/ui/apis/page.api';
+import { getCachedPublicCatalogItem } from '@/modules/page-builder/ui/apis/public.cached';
 import { ButtonLink, Picture } from '@/modules/page-builder/ui/components/render/parts';
 
 type TProps = { params: Promise<{ source: string; id: string }>; searchParams: Promise<{ cta?: string; to?: string }> };
 
 // Shared by the metadata and the page, so one visit asks the API once
-const loadItem = cache((source: string, id: string) => getPublicCatalogItem(source, id));
+const loadItem = cache((source: string, id: string) => getCachedPublicCatalogItem(source, id));
 
 export async function generateMetadata({ params }: TProps): Promise<Metadata> {
 	const { source, id } = await params;
