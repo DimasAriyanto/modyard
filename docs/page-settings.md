@@ -68,6 +68,21 @@ canvas), and the limit is `MAX_ITEMS`. To give another element or block this, ad
 the cursor can end up standing for another item after a change; `InlineText` puts the right text back when it is asked
 for the cursor and when it loses it.
 
+## Column width on the canvas
+
+A selected column has a handle on its right edge. Pulling it moves the border between this column and the next one on
+the same line, in steps of 1/12, for the screen size that is shown on the canvas (`width.desktop`, `.tablet` or
+`.mobile`). The arrow keys do it one part at a time, and the width panel stays for touch screens. A label and 11 guide
+lines show the new widths while pulling.
+
+- The pure part is `neighbourColumn` and `resizeColumn` in `ui/document.ts`. A line holds 12 parts, so a column that
+  wraps to the next line at that screen size has no neighbour and no handle, and neither column goes under one part.
+  Grid sections and blocks place their columns themselves and have no handle.
+- The handle is `ColumnResizer` (`editor/column-resizer.tsx`), given to the renderer as `editor.resizer`. It measures the
+  row on the screen, so a canvas that is shrunk to fit still counts right, and it draws its guides in a portal for the
+  same reason. It turns off the column's own dragging while it is held.
+- One pull is one undo step (a shared merge key), as long as it is not paused for over a second.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and

@@ -40,6 +40,8 @@ export type TRendererEditor = {
 	onEdit?: (id: string) => void;
 	/** Shortcuts floating over the selected node */
 	toolbar?: (id: string) => React.ReactNode;
+	/** A handle on the edge of the selected column, for changing its width */
+	resizer?: (columnId: string) => React.ReactNode;
 };
 
 // Spelled out because Tailwind only sees class names that appear literally in the source
@@ -182,6 +184,7 @@ function Column({ column, document, data, editor, grid }: TColumnProps) {
 			{editor && column.elements.length === 0 && placeholder('Empty column')}
 			{grip(editor)}
 			{selectedBar(editor, column.id)}
+			{editor?.selectedId === column.id && editor.resizer?.(column.id)}
 		</div>
 	);
 }
