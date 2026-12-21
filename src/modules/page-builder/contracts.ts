@@ -67,6 +67,8 @@ export const TEXT_COLORS = ['default', 'muted', 'primary', 'destructive'] as con
 /** An icon element: how big it is, the shape behind it and how that shape is filled. Its colour is the element's own colour */
 export const ICON_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
 export const ICON_SHAPES = ['none', 'circle', 'rounded'] as const;
+export const SOCIAL_NETWORKS = ['facebook', 'instagram', 'x', 'linkedin', 'youtube', 'tiktok', 'whatsapp', 'github', 'email', 'website'] as const;
+export const ALERT_VARIANTS = ['info', 'success', 'warning', 'danger'] as const;
 export const ICON_FILLS = ['soft', 'solid', 'outline'] as const;
 export const DEVICES = ['desktop', 'tablet', 'mobile'] as const;
 
@@ -108,6 +110,11 @@ const leafElementSchema = z.discriminatedUnion('type', [
 	element('badge', { text: text(100) }),
 	// A Lucide icon by name. Size, shape and fill are optional so the first choice is what an unset value means
 	element('icon', { name: text(60), link: linkUrl, size: z.enum(ICON_SIZES).optional(), shape: z.enum(ICON_SHAPES).optional(), fill: z.enum(ICON_FILLS).optional() }),
+	// Links to profiles. Size, shape and fill are the icon's, and optional for the same reason
+	element('social', { items: z.array(z.object({ network: z.enum(SOCIAL_NETWORKS), url: linkUrl })).max(12), size: z.enum(ICON_SIZES).optional(), shape: z.enum(ICON_SHAPES).optional(), fill: z.enum(ICON_FILLS).optional() }),
+	element('counter', { value: z.number().int().min(0).max(1_000_000_000), prefix: text(20), suffix: text(20), label: text(150) }),
+	element('alert', { variant: z.enum(ALERT_VARIANTS), title: text(150), text: text(2000) }),
+	element('progress', { label: text(150), value: z.number().int().min(0).max(100), showValue: z.boolean() }),
 	element('preformatted', { text: text(20_000) }),
 	element('table', { rows: z.array(z.array(text(500)).max(12)).max(100), header: z.boolean(), caption: text(300) }),
 	element('info-grid', { columns: z.number().int().min(1).max(4), items: items({ label: text(150), value: text(300) }) }),

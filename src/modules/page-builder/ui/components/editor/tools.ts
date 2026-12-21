@@ -1,6 +1,10 @@
 /** Icons and names of everything that can be put on a page */
 import {
 	Badge,
+	ChartNoAxesGantt,
+	Hash,
+	Share2,
+	TriangleAlert,
 	Clapperboard,
 	CodeXml,
 	Columns3,
@@ -51,6 +55,10 @@ const ELEMENT_ICONS: Record<TElementType, LucideIcon> = {
 	accordion: ListCollapse,
 	badge: Badge,
 	icon: Smile,
+	social: Share2,
+	counter: Hash,
+	alert: TriangleAlert,
+	progress: ChartNoAxesGantt,
 	preformatted: CodeXml,
 	table: Table2,
 	'info-grid': Grid3x3,
