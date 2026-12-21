@@ -107,6 +107,9 @@ const WIDTH_CLASSES = {
 	full: '[&_img]:w-full [&_video]:w-full [&_a]:flex-1 [&_a]:justify-center',
 };
 
+/** A picture set to fill its column: the box takes the room the column has left, and the picture covers it */
+export const fillsColumn = (element: TPageElement) => element.type === 'image' && !!element.content.fill;
+
 /** Whether the box of this element can be made as small as its content */
 export const isFit = (element: TPageElement) => (FIT_TYPES as readonly string[]).includes(element.type);
 
@@ -175,12 +178,13 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				<div className={RICH_TEXT} dangerouslySetInnerHTML={{ __html: sanitizeHtml(element.content.html) }} />
 			) : null;
 		case 'image': {
-			const { url, alt, caption, link, shape = 'rounded' } = element.content;
+			const { url, alt, caption, link, shape = 'rounded', fill } = element.content;
 			if (!url) return null;
-			const image = <Picture src={url} alt={alt} className={cn('inline-block max-w-full', IMAGE_SHAPE_CLASSES[shape])} />;
+			// Filling keeps the outline of the shape but not its proportions: the picture covers the room it is given
+			const image = <Picture src={url} alt={alt} className={fill ? cn('block min-h-0 w-full flex-1 object-cover', IMAGE_SHAPE_FORMS[shape]) : cn('inline-block max-w-full', IMAGE_SHAPE_CLASSES[shape])} />;
 			return (
-				<figure>
-					{link ? <a href={link}>{image}</a> : image}
+				<figure className={fill ? 'flex h-full flex-col' : undefined}>
+					{link ? <a href={link} className={fill ? 'flex min-h-0 flex-1 flex-col' : undefined}>{image}</a> : image}
 					{inline && (caption || inline.active) ? (
 						<InlineText as="figcaption" single value={caption} placeholder="Add a caption" active={inline.active} onCommit={(text) => inline.onText('caption', text)} className="mt-2 text-sm opacity-70" />
 					) : (

@@ -1,8 +1,11 @@
-import { AlignCenterHorizontal, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, AlignCenter, AlignEndHorizontal, AlignHorizontalJustifyCenter, AlignHorizontalSpaceAround, AlignHorizontalSpaceBetween, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignStartHorizontal, StretchHorizontal } from 'lucide-react';
+import { AlignCenterHorizontal, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, StretchVertical, AlignCenter, AlignEndHorizontal, AlignHorizontalJustifyCenter, AlignHorizontalSpaceAround, AlignHorizontalSpaceBetween, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignStartHorizontal, StretchHorizontal } from 'lucide-react';
 import type { TChoice } from './choice-field';
 
 /** Where content sits in a taller box: at the top, in the middle or at the bottom. Shared by a section and a column */
 export const CONTENT_POSITIONS: TChoice[] = [['top', 'Top', AlignVerticalJustifyStart], ['center', 'Middle', AlignVerticalJustifyCenter], ['bottom', 'Bottom', AlignVerticalJustifyEnd]];
+
+/** Where the content of a taller section sits; a section can also stretch its columns to its whole height. Not in a grid, which sets its own rows */
+export const SECTION_POSITIONS: TChoice[] = [...CONTENT_POSITIONS, ['stretch', 'Stretch', StretchVertical]];
 
 /** How the text of an element is aligned */
 export const TEXT_ALIGNMENTS: TChoice[] = [['left', 'Left', AlignLeft], ['center', 'Center', AlignCenter], ['right', 'Right', AlignRight]];

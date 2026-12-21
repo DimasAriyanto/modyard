@@ -6,7 +6,7 @@ import { PreviewField } from './preview-field';
 import { Columns3, LayoutGrid } from 'lucide-react';
 import { ChoiceField, type TChoice } from './choice-field';
 import { FocusField, OVERLAY_TILES } from './focus-field';
-import { CONTENT_POSITIONS } from './item-choices';
+import { CONTENT_POSITIONS, SECTION_POSITIONS } from './item-choices';
 import { ImageField, SwitchField } from './fields';
 
 const label = <T extends string>(values: readonly T[], names: Record<T, string>): TChoice[] => values.map((value) => [value, names[value]]);
@@ -14,7 +14,7 @@ const label = <T extends string>(values: readonly T[], names: Record<T, string>)
 const BACKGROUNDS = label(SECTION_BACKGROUNDS, { none: 'None', muted: 'Muted', primary: 'Primary', dark: 'Dark' });
 const BORDERS = label(SECTION_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
 const PADDINGS = label(SECTION_PADDINGS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
-const WIDTHS = label(SECTION_WIDTHS, { contained: 'Contained', full: 'Full' });
+const WIDTHS = label(SECTION_WIDTHS, { contained: 'Contained', narrow: 'Narrow', full: 'Full' });
 const HEIGHTS = label(SECTION_HEIGHTS, { auto: 'Auto', md: 'Medium', lg: 'Large', screen: 'Screen' });
 const LAYOUTS: TChoice[] = [['columns', 'Columns', Columns3], ['grid', 'Grid', LayoutGrid]];
 const ROW_HEIGHTS = label(GRID_ROW_HEIGHTS, { sm: 'Small', md: 'Medium', lg: 'Large' });
@@ -68,7 +68,7 @@ export function SectionLayout({ section, onChange }: TProps) {
 			<ChoiceField buttons label="Page width" value={settings.width} options={WIDTHS} onChange={(v) => set({ width: v as TSettings['width'] })} />
 			<ChoiceField buttons label="Space above and below" value={settings.padding} options={PADDINGS} onChange={(v) => set({ padding: v as TSettings['padding'] })} />
 			<ChoiceField buttons label="Minimum height" value={minHeight} options={HEIGHTS} onChange={(v) => set({ minHeight: v as TSettings['minHeight'] })} />
-			{minHeight !== 'auto' && <ChoiceField buttons label="Content position" value={settings.align ?? 'top'} options={CONTENT_POSITIONS} onChange={(v) => set({ align: v as TSettings['align'] })} />}
+			{minHeight !== 'auto' && <ChoiceField buttons label="Content position" value={settings.align ?? 'top'} options={settings.layout === 'grid' ? CONTENT_POSITIONS : SECTION_POSITIONS} onChange={(v) => set({ align: v as TSettings['align'] })} />}
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>
 				{DEVICES.map((device) => (

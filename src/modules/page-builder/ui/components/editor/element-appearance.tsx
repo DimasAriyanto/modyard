@@ -54,6 +54,7 @@ export function ElementStyle({ element, onChange }: TStyleProps) {
 		<div className="grid gap-4">
 			{hasSize(type) && <ChoiceField buttons label="Text size" value={settings.textSize ?? 'base'} options={SIZE_LABELS} onChange={(v) => set({ textSize: v as TElementSettings['textSize'] })} />}
 			{element.type === 'image' && <PreviewField label="Shape" value={element.content.shape ?? 'rounded'} options={SHAPE_TILES} onChange={(shape) => onChange({ ...element, content: { ...element.content, shape: shape as (typeof IMAGE_SHAPES)[number] } })} />}
+			{element.type === 'image' && <SwitchField label="Fill the column" checked={!!element.content.fill} onChange={(fill) => onChange({ ...element, content: { ...element.content, fill } })} />}
 			{element.type === 'icon' && (
 				<>
 					<ChoiceField buttons label="Size" value={element.content.size ?? 'md'} options={ICON_SIZE_LABELS} onChange={(size) => onChange({ ...element, content: { ...element.content, size: size as (typeof ICON_SIZES)[number] } })} />

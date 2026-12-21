@@ -14,9 +14,9 @@ import { ELEMENT_LABELS } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { ImageLayer } from './render/image-layer';
 import { columnClasses, flowClasses } from './render/column-style';
-import { elementBody, elementClasses, type TInlineEdit } from './render/elements';
+import { elementBody, elementClasses, fillsColumn, type TInlineEdit } from './render/elements';
 import { RevealOnScroll } from './render/reveal';
-import { rowClasses, sectionClasses } from './render/section-style';
+import { rowClasses, sectionClasses, stretches } from './render/section-style';
 
 /** Present only in the editor, where nodes can be clicked to select them */
 export type TRendererEditor = {
@@ -113,7 +113,7 @@ type TListProps = { elements: TPageElement[]; flow: TFlowSource | undefined; doc
 /** The elements of a column or of a group, laid out one under the other or side by side. A group is an element that holds such a list */
 function ElementList({ elements, flow, document, data, editor }: TListProps) {
 	return (
-		<div className={flowClasses(flow)}>
+		<div className={cn(flowClasses(flow), elements.some(fillsColumn) && 'flex-1')}>
 			{elements.map((element) => {
 				const body =
 					element.type === 'group' ? (
@@ -126,9 +126,9 @@ function ElementList({ elements, flow, document, data, editor }: TListProps) {
 				if (!body && !editor) return null;
 
 				return (
-					<div key={element.id} data-width={element.settings.width ?? 'auto'} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
+					<div key={element.id} data-width={element.settings.width ?? 'auto'} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor), fillsColumn(element) && 'relative min-h-48 flex-1', outline(editor, element.id))}>
 						{/* An iframe or player would swallow the click that selects the element */}
-						<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
+						<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none', fillsColumn(element) && 'absolute inset-0')}>
 							{body ?? placeholder(`Empty ${ELEMENT_LABELS[element.type].toLowerCase()}`)}
 						</div>
 						{editor && element.type === 'group' && element.content.elements.length === 0 && placeholder('Empty group')}
@@ -173,7 +173,7 @@ type TSectionProps = { section: TPageSection; document: TPageDocument; data?: TB
 
 function Section({ section, document, data, editor }: TSectionProps) {
 	const { background, width, image, overlay, focus, animation } = section.settings;
-	const container = width === 'contained' && 'mx-auto max-w-7xl px-4 @2xl:px-6';
+	const container = width !== 'full' && ['mx-auto px-4 @2xl:px-6', width === 'narrow' ? 'max-w-3xl' : 'max-w-7xl'];
 
 	return (
 		<section
@@ -193,7 +193,7 @@ function Section({ section, document, data, editor }: TSectionProps) {
 					/>
 				</div>
 			) : (
-				<div className={cn(rowClasses(section.settings), container)}>
+				<div className={cn(rowClasses(section.settings), container, stretches(section.settings) && 'flex-1')}>
 					{section.columns.map((column) => (
 						<Column key={column.id} column={column} document={document} data={data} editor={editor} grid={section.settings.layout === 'grid'} />
 					))}
