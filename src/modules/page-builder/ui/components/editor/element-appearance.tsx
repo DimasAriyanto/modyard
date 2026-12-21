@@ -1,14 +1,14 @@
 'use client';
 
 import { DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, ICON_FILLS, ICON_SHAPES, ICON_SIZES, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
-import { COLORED_TYPES, IMAGE_SHAPE_FORMS, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
+import { COLORED_TYPES, IMAGE_SHAPE_FORMS, isFit, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
 import { ChoiceField, type TChoice } from './choice-field';
 import { ROW_POSITIONS, TEXT_ALIGNMENTS } from './item-choices';
 import { SwitchField } from './fields';
 import { PreviewField, type TPreviewOption } from './preview-field';
 
 const SPACE_LABELS: TChoice[] = ELEMENT_SPACES.map((value) => [value, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' }[value]]);
-const WIDTH_LABELS: TChoice[] = ELEMENT_WIDTHS.map((value) => [value, { auto: 'Auto', narrow: 'Narrow', full: 'Full' }[value]]);
+const WIDTH_LABELS: TChoice[] = ELEMENT_WIDTHS.map((value) => [value, { auto: 'Auto', fit: 'Fit', narrow: 'Narrow', full: 'Full' }[value]]);
 const SIZE_LABELS: TChoice[] = TEXT_SIZES.map((value) => [value, { sm: 'Small', base: 'Normal', lg: 'Large', xl: 'Huge' }[value]]);
 const COLOR_LABELS: TChoice[] = TEXT_COLORS.map((value) => [value, { default: 'Normal', muted: 'Muted', primary: 'Primary', destructive: 'Alert' }[value]]);
 
@@ -89,7 +89,7 @@ export function ElementLayout({ element, onChange, hiddenByColumn = [], row }: T
 					<ChoiceField buttons label="Space below" value={settings.spaceAfter ?? 'md'} options={SPACE_LABELS} onChange={(v) => set({ spaceAfter: v as TElementSettings['spaceAfter'] })} />
 				</>
 			)}
-			<ChoiceField buttons label="Content width" value={settings.width ?? 'auto'} options={WIDTH_LABELS} onChange={(v) => set({ width: v as TElementSettings['width'] })} />
+			<ChoiceField buttons label="Content width" value={settings.width ?? 'auto'} options={isFit(element) ? WIDTH_LABELS : WIDTH_LABELS.filter(([value]) => value !== 'fit')} onChange={(v) => set({ width: v as TElementSettings['width'] })} />
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>
 				{hiddenByColumn.length > 0 && <p className="text-muted-foreground text-xs">Its column is already hidden on {hiddenByColumn.join(', ')}.</p>}

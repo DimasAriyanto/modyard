@@ -32,6 +32,11 @@ values do not change with the control.
 2. **The inner level wins**, except *hide on*: a hidden parent hides everything in it, and the panel of a child says so.
 3. **Different things get different names.** Three kinds of width: *Page width* (section), *Column width* (the share of the
    12-column row), *Content width* (the element inside its column).
+   *Content width* is *Auto* (the box is as wide as its column and the content is aligned inside it), *Fit* (the box is as
+   small as its content, and sits at the side it is aligned to; long text still wraps at the column), *Narrow* or *Full*.
+   *Fit* is offered only for small things and text (badge, button, icon, quote and text), never for pictures, videos, forms,
+   tables and cards. It is the starting value of a new badge, button, icon or quote; text keeps *Auto*. A saved page that
+   says nothing is *Auto*, so it looks as it always did. In a row, a fit element is positioned by the row, not by its own margins.
 4. **Space has three owners**: the section owns the space above and below its band, the column owns the space inside its
    box (padding), the element owns the space to its neighbours. The column adds no gap of its own between elements: an
    element leaves a medium space below it unless set otherwise (the last one leaves none), so *None* really is none.

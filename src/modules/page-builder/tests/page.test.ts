@@ -934,3 +934,41 @@ test('a row can spread over the width, take a wider or no gap, and stay on one l
 	assert.match(plain, /@5xl:gap-4/);
 	assert.doesNotMatch(plain, /nowrap/);
 });
+
+test('an element can be as small as its content, only where that makes sense, and a row keeps deciding where it sits', async () => {
+	const fit = (type: string, content: object, align = 'left') => ({ ...element(type, content), settings: { align, width: 'fit' } });
+	const page = await save(
+		await create('Pas isi'),
+		section(
+			fit('badge', { text: 'New' }),
+			fit('button', { label: 'Go', url: '', variant: 'primary', newTab: false }, 'center'),
+			fit('quote', { text: 'Said', author: '' }, 'right'),
+			fit('image', { url: '/demo/a.svg', alt: 'a', caption: '', link: '' }),
+		),
+	);
+	assert.deepEqual(page.document.sections[0].columns[0].elements.map((item: TPageElement) => item.settings.width), ['fit', 'fit', 'fit', 'fit'], 'the choice is saved as it was made');
+
+	const html = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
+	assert.match(html, /w-fit max-w-full mr-auto/, 'aligned to the left');
+	assert.match(html, /w-fit max-w-full mx-auto/, 'aligned to the middle');
+	assert.match(html, /w-fit max-w-full ml-auto/, 'aligned to the right');
+	assert.equal(html.match(/w-fit/g)?.length, 3, 'a picture is as wide as its column whatever it says');
+
+	// Not chosen, nothing changes: the width of the column, as before
+	const old = await save(await create('Tanpa pas isi'), section(element('badge', { text: 'Old' })));
+	const plain = renderToStaticMarkup(h(PageRenderer, { document: old.document }));
+	assert.doesNotMatch(plain, /w-fit/);
+
+	// In a row the box leaves the sides to the row, on every screen
+	const row = flowClasses({ flow: 'row' });
+	assert.match(row, /@5xl:\[&>\[data-width=fit\]\]:mx-0/);
+	assert.match(row, /@5xl:\[&>\[data-width=full\]\]:basis-full/);
+	const stack = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
+	assert.match(stack, /data-width="fit"/);
+
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section({ ...element('badge', { text: 'x' }), settings: { align: 'left', width: 'tight' } })] } }, 400, /Validation failed/);
+
+	// Small things start out fit when they are added; running text and pictures keep the width of the column
+	for (const type of ['badge', 'button', 'icon', 'quote'] as const) assert.equal(createElement(type).settings.width, 'fit', type);
+	for (const type of ['text', 'image', 'form', 'table', 'video'] as const) assert.equal(createElement(type).settings.width, undefined, type);
+});

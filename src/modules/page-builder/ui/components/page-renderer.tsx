@@ -134,7 +134,7 @@ function ElementList({ elements, flow, document, data, editor }: TListProps) {
 						{editor && element.type === 'group' && element.content.elements.length === 0 && placeholder('Empty group')}
 						{editor && element.settings.hideOn?.length ? <p className="mt-1 text-[11px] opacity-70">Hidden on {element.settings.hideOn.join(', ')}</p> : null}
 						{grip(editor)}
-						{selectedBar(editor, element.id)}
+						{selectedBar(editor, element.id, element.settings.width === 'fit' && element.settings.align === 'right' ? '-top-9 right-0' : undefined)}
 					</div>
 				);
 			})}
