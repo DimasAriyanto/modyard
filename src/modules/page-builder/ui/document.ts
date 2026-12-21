@@ -1,5 +1,6 @@
 /** Pure edits on a page document. Every function returns a new document */
 import {
+	FIT_BY_DEFAULT,
 	flattenElements,
 	GROUP_MAX_DEPTH,
 	groupDepth,
@@ -159,7 +160,7 @@ export function createReady(type: TReadyType): TPageElement {
 }
 
 export const createElement = (type: TElementType) =>
-	({ id: createId(), type, settings: { align: 'left' }, content: structuredClone(DEFAULT_CONTENT[type]) }) as TPageElement;
+	({ id: createId(), type, settings: { align: 'left', ...((FIT_BY_DEFAULT as readonly string[]).includes(type) && { width: 'fit' }) }, content: structuredClone(DEFAULT_CONTENT[type]) }) as TPageElement;
 
 const createColumn = (desktop: number): TPageColumn => ({
 	id: createId(),

@@ -56,7 +56,11 @@ export const IMAGE_SHAPES = ['rounded', 'square', 'leaf-left', 'leaf-right', 'ar
 export const ALIGNMENTS = ['left', 'center', 'right'] as const;
 
 export const ELEMENT_SPACES = ['none', 'sm', 'md', 'lg'] as const;
-export const ELEMENT_WIDTHS = ['auto', 'narrow', 'full'] as const;
+/** `fit` makes the box of an element as small as what it holds, kept to the side it is aligned to. Only the kinds in `FIT_TYPES` take it */
+export const ELEMENT_WIDTHS = ['auto', 'fit', 'narrow', 'full'] as const;
+export const FIT_TYPES = ['badge', 'button', 'icon', 'heading', 'quote', 'text', 'paragraph', 'rich-text'] as const;
+/** Small things that are fit from the start when added; running text keeps the width of its column until told otherwise */
+export const FIT_BY_DEFAULT = ['badge', 'button', 'icon', 'heading', 'quote'] as const;
 export const TEXT_SIZES = ['sm', 'base', 'lg', 'xl'] as const;
 /** Colours of the theme, so a page keeps its look when the theme changes */
 export const TEXT_COLORS = ['default', 'muted', 'primary', 'destructive'] as const;

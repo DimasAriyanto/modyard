@@ -47,21 +47,21 @@ export function columnClasses(settings: TColumnSettings | undefined, editing: bo
 // that screen (mobile below 2xl, tablet from 2xl up to 5xl, desktop from 5xl), so each can lay out differently
 const FLOW_SCREENS = {
 	mobile: {
-		row: ['@max-2xl:flex-row @max-2xl:*:my-0 @max-2xl:*:max-w-full @max-2xl:*:min-w-0 @max-2xl:[&>[data-width=full]]:basis-full'],
+		row: ['@max-2xl:flex-row @max-2xl:*:my-0 @max-2xl:*:max-w-full @max-2xl:*:min-w-0 @max-2xl:[&>[data-width=full]]:basis-full @max-2xl:[&>[data-width=fit]]:mx-0'],
 		items: { top: '@max-2xl:items-start', center: '@max-2xl:items-center', bottom: '@max-2xl:items-end', stretch: '@max-2xl:items-stretch' },
 		spacing: { none: '@max-2xl:gap-0', xs: '@max-2xl:gap-1', sm: '@max-2xl:gap-2', md: '@max-2xl:gap-4', lg: '@max-2xl:gap-8', xl: '@max-2xl:gap-12' },
 		wrap: { true: '@max-2xl:flex-wrap', false: '@max-2xl:flex-nowrap' },
 		justify: { left: '@max-2xl:justify-start', center: '@max-2xl:justify-center', right: '@max-2xl:justify-end', between: '@max-2xl:justify-between', around: '@max-2xl:justify-around' },
 	},
 	tablet: {
-		row: ['@2xl:@max-5xl:flex-row @2xl:@max-5xl:*:my-0 @2xl:@max-5xl:*:max-w-full @2xl:@max-5xl:*:min-w-0 @2xl:@max-5xl:[&>[data-width=full]]:basis-full'],
+		row: ['@2xl:@max-5xl:flex-row @2xl:@max-5xl:*:my-0 @2xl:@max-5xl:*:max-w-full @2xl:@max-5xl:*:min-w-0 @2xl:@max-5xl:[&>[data-width=full]]:basis-full @2xl:@max-5xl:[&>[data-width=fit]]:mx-0'],
 		items: { top: '@2xl:@max-5xl:items-start', center: '@2xl:@max-5xl:items-center', bottom: '@2xl:@max-5xl:items-end', stretch: '@2xl:@max-5xl:items-stretch' },
 		spacing: { none: '@2xl:@max-5xl:gap-0', xs: '@2xl:@max-5xl:gap-1', sm: '@2xl:@max-5xl:gap-2', md: '@2xl:@max-5xl:gap-4', lg: '@2xl:@max-5xl:gap-8', xl: '@2xl:@max-5xl:gap-12' },
 		wrap: { true: '@2xl:@max-5xl:flex-wrap', false: '@2xl:@max-5xl:flex-nowrap' },
 		justify: { left: '@2xl:@max-5xl:justify-start', center: '@2xl:@max-5xl:justify-center', right: '@2xl:@max-5xl:justify-end', between: '@2xl:@max-5xl:justify-between', around: '@2xl:@max-5xl:justify-around' },
 	},
 	desktop: {
-		row: ['@5xl:flex-row @5xl:*:my-0 @5xl:*:max-w-full @5xl:*:min-w-0 @5xl:[&>[data-width=full]]:basis-full'],
+		row: ['@5xl:flex-row @5xl:*:my-0 @5xl:*:max-w-full @5xl:*:min-w-0 @5xl:[&>[data-width=full]]:basis-full @5xl:[&>[data-width=fit]]:mx-0'],
 		items: { top: '@5xl:items-start', center: '@5xl:items-center', bottom: '@5xl:items-end', stretch: '@5xl:items-stretch' },
 		spacing: { none: '@5xl:gap-0', xs: '@5xl:gap-1', sm: '@5xl:gap-2', md: '@5xl:gap-4', lg: '@5xl:gap-8', xl: '@5xl:gap-12' },
 		wrap: { true: '@5xl:flex-wrap', false: '@5xl:flex-nowrap' },

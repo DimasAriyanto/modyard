@@ -4,7 +4,7 @@ import { withoutIcons } from '@/components/inline-icon';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/libs/utils';
-import { flattenElements, type TBlockData, type TElementSettings, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
+import { FIT_TYPES, flattenElements, type TBlockData, type TElementSettings, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
 import { FormView } from './form-view';
 import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
@@ -102,8 +102,13 @@ const WIDTH_CLASSES = {
 	auto: '',
 	// Kept to the side the element is aligned to
 	narrow: { left: 'max-w-xl mr-auto', center: 'max-w-xl mx-auto', right: 'max-w-xl ml-auto' },
+	// As small as the content, but never wider than the column, so long text still wraps. A row decides the sides itself (see `flowClasses`)
+	fit: { left: 'w-fit max-w-full mr-auto', center: 'w-fit max-w-full mx-auto', right: 'w-fit max-w-full ml-auto' },
 	full: '[&_img]:w-full [&_video]:w-full [&_a]:flex-1 [&_a]:justify-center',
 };
+
+/** Whether the box of this element can be made as small as its content */
+export const isFit = (element: TPageElement) => (FIT_TYPES as readonly string[]).includes(element.type);
 
 /** The classes the settings of an element put on the box around it. `editing` keeps hidden elements visible, dimmed. Where a column or group lays its elements side by side, it switches off the space above and below them (see `flowClasses`) */
 export function elementClasses(element: TPageElement, editing: boolean) {
@@ -114,7 +119,7 @@ export function elementClasses(element: TPageElement, editing: boolean) {
 		ALIGNS[align],
 		SPACE_BEFORE[spaceBefore],
 		spaceAfter ? SPACE_AFTER[spaceAfter] : DEFAULT_SPACE_AFTER,
-		width === 'narrow' ? WIDTH_CLASSES.narrow[align] : WIDTH_CLASSES[width],
+		width === 'narrow' ? WIDTH_CLASSES.narrow[align] : width === 'fit' ? isFit(element) && WIDTH_CLASSES.fit[align] : WIDTH_CLASSES[width],
 		sized && TEXT_SIZE_CLASSES[textSize],
 		COLORED_TYPES.includes(element.type) && TEXT_COLOR_CLASSES[color],
 		editing ? hideOn.length > 0 && 'opacity-40' : hideOn.map((device) => HIDE_ON[device]),
