@@ -36,3 +36,24 @@ test('rental items and services are offered to the website under their own rules
 	assert.ok(!serviceIds.includes(goods.id));
 	assert.equal((await call('GET', `/pages/public/catalog/service/${goods.id}`, undefined, undefined, visitor)).status, 404);
 });
+
+test('the sitemap lists exactly the items that have a public page', async () => {
+	const product = (name: string, extra: object) => ok('POST', '/products', { type: 'product', name, price: 10, sku: `M-${name}`, ...extra });
+	const unit = (product_id: string, extra: object = {}) => ok('POST', '/rentals/units', { product_id, daily_rate: 5, quantity: 1, is_active: true, ...extra });
+
+	const shown = await unit((await product('Map bike', { show_on_website: true })).id);
+	const hidden = await unit((await product('Map hidden bike', {})).id);
+	const service = await ok('POST', '/products', { type: 'service', name: 'Map service', price: 1, sku: 'M-svc', show_on_website: true });
+	const retired = await ok('POST', '/products', { type: 'service', name: 'Map retired', price: 1, sku: 'M-old', show_on_website: true, is_active: false });
+
+	const listed = await call('GET', '/pages/public/catalog-sitemap', undefined, undefined, visitor);
+	assert.equal(listed.status, 200);
+	const paths = (listed.data as { path: string; updated_at: string }[]).map((item) => item.path);
+
+	assert.ok(paths.includes(`/catalog/rental/${shown.id}`));
+	assert.ok(paths.includes(`/catalog/service/${service.id}`));
+	assert.ok(paths.includes(`/catalog/product/${service.id}`), 'a service is also among the products and services');
+	assert.ok(!paths.includes(`/catalog/rental/${hidden.id}`));
+	assert.ok(!paths.some((path) => path.endsWith(retired.id)));
+	assert.ok((listed.data as { updated_at: string }[]).every((item) => !!item.updated_at));
+});

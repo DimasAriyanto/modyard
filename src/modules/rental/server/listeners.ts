@@ -36,4 +36,10 @@ registerCatalogSource({
 
 		return item ?? null;
 	},
+	listed: () =>
+		db
+			.select({ id: RentalUnitsTable.id, updated_at: RentalUnitsTable.updated_at })
+			.from(RentalUnitsTable)
+			.innerJoin(ProductsTable, eq(ProductsTable.id, RentalUnitsTable.product_id))
+			.where(and(eq(RentalUnitsTable.is_active, true), eq(ProductsTable.is_active, true), eq(ProductsTable.show_on_website, true))),
 });

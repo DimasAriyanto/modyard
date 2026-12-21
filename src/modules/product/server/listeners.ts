@@ -37,6 +37,11 @@ const offer = (key: string, label: string, type?: TProductType) =>
 
 			return item ?? null;
 		},
+		listed: () =>
+			db
+				.select({ id: ProductsTable.id, updated_at: ProductsTable.updated_at })
+				.from(ProductsTable)
+				.where(and(eq(ProductsTable.is_active, true), eq(ProductsTable.show_on_website, true), type ? eq(ProductsTable.type, type) : undefined)),
 	});
 
 offer('product', 'Products and services');

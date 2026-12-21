@@ -13,6 +13,8 @@ export type TCatalogSource = {
 	resolve: (ids: string[]) => Promise<TCatalogItem[]>;
 	/** One item for its own page, under the same rule as `resolve` */
 	find: (id: string) => Promise<TCatalogItem | null>;
+	/** Every item that has its own page, with when it last changed, for the sitemap. Same rule as `find` */
+	listed: () => Promise<{ id: string; updated_at: string }[]>;
 };
 
 const sources = new Map<string, TCatalogSource>();

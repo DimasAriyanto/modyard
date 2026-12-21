@@ -124,6 +124,8 @@ export const addPageToMenu = (id: string) => handleResponse<{ added: number }>(p
 
 export const getCatalogSources = () => handleResponse<TCatalogSourceOptions[]>(pages()['catalog-sources'].$get());
 
+export const getCatalogSitemap = async () => (await handleResponse<{ path: string; updated_at: string }[]>(pages().public['catalog-sitemap'].$get())).data;
+
 export async function getPublicCatalogItem(source: string, id: string): Promise<TCatalogItem | null> {
 	const args = { param: { source, id } } as { param: { source: string; id: string } };
 

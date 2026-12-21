@@ -111,6 +111,13 @@ export const pagesController = {
 		return response.ok(c, item);
 	},
 
+	/** The address of every item that has its own page, for the sitemap */
+	async catalogSitemap(c: Context) {
+		const lists = await Promise.all(listCatalogSources().map(async ({ key, listed }) => (await listed()).map((item) => ({ path: `/catalog/${key}/${item.id}`, updated_at: item.updated_at }))));
+
+		return response.ok(c, lists.flat());
+	},
+
 	/** What the editor canvas shows inside blocks that list other content */
 	async blocks(c: Context) {
 		const { document, locale } = await body(c, blockDataSchema);
