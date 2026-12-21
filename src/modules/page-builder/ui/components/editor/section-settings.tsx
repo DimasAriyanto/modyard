@@ -8,6 +8,9 @@ import { ChoiceField, type TChoice } from './choice-field';
 import { FocusField, OVERLAY_TILES } from './focus-field';
 import { CONTENT_POSITIONS, SECTION_POSITIONS } from './item-choices';
 import { ImageField, SwitchField } from './fields';
+import { Label } from '@/components/ui/label';
+import { DIVIDERS } from '@/modules/page-builder/dividers';
+import type { TEdge } from './shape-picker';
 
 const label = <T extends string>(values: readonly T[], names: Record<T, string>): TChoice[] => values.map((value) => [value, names[value]]);
 
@@ -23,8 +26,20 @@ const GAPS = label(GRID_GAPS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'La
 type TSettings = TPageSection['settings'];
 type TProps = { section: TPageSection; onChange: (settings: TSettings) => void };
 
+/** A row that shows the shape on an edge and opens the choice of shapes */
+function ShapeRow({ label, shape, onOpen }: { label: string; shape: string | undefined; onOpen: () => void }) {
+	return (
+		<div className="grid gap-1.5">
+			<Label>{label}</Label>
+			<button type="button" aria-label={`${label}: ${shape ? DIVIDERS[shape as keyof typeof DIVIDERS].name : 'None'}`} onClick={onOpen} className="flex h-9 w-full items-center rounded-md border border-input bg-background px-3 text-left text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+				{shape ? DIVIDERS[shape as keyof typeof DIVIDERS].name : 'None'}
+			</button>
+		</div>
+	);
+}
+
 /** The band's looks: background, picture, edges and entrance */
-export function SectionStyle({ section, onChange }: TProps) {
+export function SectionStyle({ section, onChange, onShape }: TProps & { onShape: (edge: TEdge) => void }) {
 	const settings = section.settings;
 	const set = (changes: Partial<TSettings>) => onChange({ ...settings, ...changes });
 
@@ -40,6 +55,8 @@ export function SectionStyle({ section, onChange }: TProps) {
 			)}
 			<ChoiceField buttons label="Top border" value={settings.borderTop ?? 'none'} options={BORDERS} onChange={(v) => set({ borderTop: v as TSettings['borderTop'] })} />
 			<ChoiceField buttons label="Bottom border" value={settings.borderBottom ?? 'none'} options={BORDERS} onChange={(v) => set({ borderBottom: v as TSettings['borderBottom'] })} />
+			<ShapeRow label="Top shape" shape={settings.dividerTop?.shape} onOpen={() => onShape('top')} />
+			<ShapeRow label="Bottom shape" shape={settings.dividerBottom?.shape} onOpen={() => onShape('bottom')} />
 			<PreviewField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_TILES} onChange={(v) => set({ animation: v as TSettings['animation'] })} />
 		</div>
 	);

@@ -873,6 +873,37 @@ test('a column border is moved in parts of 12 and the line keeps its total', () 
 	assert.equal(resizeColumn(document, 'missing', 'desktop', 6), document);
 });
 
+test('a shape along the edge of a section is drawn in the colour of the section next to it', () => {
+	const make = (background: 'none' | 'muted' | 'primary' | 'dark', settings: object = {}) => {
+		const section = createSection(1);
+		section.settings = { ...section.settings, background, ...settings };
+
+		return section;
+	};
+	const html = (sections: ReturnType<typeof make>[]) => renderToStaticMarkup(h(PageRenderer, { document: { sections } }));
+
+	// The bottom shape takes the colour of the section below it, the top one of the section above it
+	const middle = make('muted', { dividerTop: { shape: 'wave' }, dividerBottom: { shape: 'tilt', height: 'lg', flip: true } });
+	const page = html([make('dark'), middle, make('primary')]);
+	assert.match(page, /<svg[^>]*fill-foreground[^>]*top-0[^>]*>/);
+	assert.match(page, /<svg[^>]*fill-primary[^>]*bottom-0[^>]*-scale-x-100[^>]*>/);
+	assert.equal((page.match(/<svg/g) ?? []).length, 2);
+	// Nothing is drawn without a shape, and the first and last section lead into the page itself
+	assert.equal(html([make('muted')]).includes('<svg'), false);
+	assert.match(html([make('muted', { dividerTop: { shape: 'arch' }, dividerBottom: { shape: 'arch' } })]), /fill-background/);
+	// A section with a picture has no one colour, so its neighbour's shape takes the page's
+	assert.match(html([make('muted', { dividerBottom: { shape: 'wave' } }), make('dark', { image: '/demo/mosaic-1.svg' })]), /fill-background/);
+	// A section with little space of its own makes room for the shape
+	assert.match(html([make('none', { padding: 'sm', dividerBottom: { shape: 'wave' } })]), /pb-12/);
+	assert.equal(html([make('none', { padding: 'lg', dividerBottom: { shape: 'wave' } })]).includes('pb-12'), false);
+
+	// Saved sections stay valid, and an unknown shape is turned down
+	const valid = { sections: [middle] };
+	assert.equal(pageDocumentSchema.safeParse(valid).success, true);
+	assert.equal(pageDocumentSchema.safeParse({ sections: [{ ...middle, settings: { ...middle.settings, dividerTop: { shape: 'spiral' } } }] }).success, false);
+	assert.equal(pageDocumentSchema.safeParse({ sections: [make('none')] }).success, true);
+});
+
 test('a text typed on the canvas is set by its path in the content, and nothing else changes', () => {
 	const make = <T extends TElementType>(type: T, content: Extract<TPageElement, { type: T }>['content']) => ({ id: type, type, settings: { align: 'left' }, content }) as Extract<TPageElement, { type: T }>;
 
