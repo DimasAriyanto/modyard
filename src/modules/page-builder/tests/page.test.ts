@@ -6,6 +6,7 @@ import {
 	BLOCK_LABELS,
 	createBlockSection,
 	createElement,
+	createReady,
 	createSection,
 	dropNode,
 	duplicateNode,
@@ -433,6 +434,33 @@ test('an element is put in a row or a stack with the next one, and taken out aga
 		}
 	}
 	assert.equal(groupNode(deep, target, 'row'), null);
+});
+
+test('a ready-made row is dropped as one group, with its parts inside', () => {
+	const section = createSection(1);
+	const columnId = section.columns[0].id;
+	const document: TPageDocument = { sections: [section] };
+
+	for (const [type, kinds] of [['icon-text', ['icon', 'text']], ['two-buttons', ['button', 'button']]] as const) {
+		const dropped = dropNode(document, { ready: type }, { targetId: columnId, after: true });
+		assert.ok(dropped);
+		const placed = dropped.document.sections[0].columns[0].elements;
+		assert.equal(placed.length, 1);
+		assert.equal(placed[0].type, 'group');
+		assert.deepEqual((placed[0] as Extract<TPageElement, { type: 'group' }>).content.elements.map((e) => e.type), kinds);
+	}
+
+	// What it makes is a valid page, and ids are new each time
+	const [first, second] = [createReady('two-buttons'), createReady('two-buttons')];
+	assert.notEqual(first.id, second.id);
+	assert.ok(pageDocumentSchema.safeParse({ sections: [{ ...section, columns: [{ ...section.columns[0], elements: [first, createReady('icon-text')] }] }] }).success);
+
+	// Inside two groups there is no room for a third
+	const deepSection = createSection(1);
+	const nested = { ...createElement('group'), content: { flow: 'stack', elements: [{ ...createElement('group'), content: { flow: 'stack', elements: [createElement('badge')] } }] } } as TPageElement;
+	const full: TPageDocument = { sections: [{ ...deepSection, columns: [{ ...deepSection.columns[0], elements: [nested] }] }] };
+	const deepest = (nested as Extract<TPageElement, { type: 'group' }>).content.elements[0] as Extract<TPageElement, { type: 'group' }>;
+	assert.equal(dropNode(full, { ready: 'two-buttons' }, { targetId: deepest.content.elements[0].id, after: true }), null);
 });
 
 test('the row an element sits in is found, and moved from the element', () => {

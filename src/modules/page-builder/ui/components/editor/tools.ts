@@ -36,7 +36,7 @@ import {
 	type LucideIcon,
 } from 'lucide-react';
 import type { TBlockType, TElementType } from '@/modules/page-builder/contracts';
-import { BLOCK_LABELS, ELEMENT_LABELS, type TNode } from '@/modules/page-builder/ui/document';
+import { BLOCK_LABELS, ELEMENT_LABELS, READY_LABELS, type TDragSource, type TNode } from '@/modules/page-builder/ui/document';
 
 const ELEMENT_ICONS: Record<TElementType, LucideIcon> = {
 	text: Type,
@@ -90,6 +90,11 @@ export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).fil
 	icon: ELEMENT_ICONS[type],
 	source: { element: type },
 }));
+
+export const READY_TOOLS: { id: string; label: string; icon: LucideIcon; source: TDragSource }[] = [
+	{ id: 'icon-text', label: READY_LABELS['icon-text'], icon: Smile, source: { ready: 'icon-text' } },
+	{ id: 'two-buttons', label: READY_LABELS['two-buttons'], icon: MousePointerClick, source: { ready: 'two-buttons' } },
+];
 
 export const BLOCK_TOOLS = (Object.keys(BLOCK_LABELS) as TBlockType[]).map((type) => ({
 	id: type,
