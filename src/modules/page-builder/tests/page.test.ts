@@ -33,6 +33,7 @@ import { withoutIcons } from '@/components/inline-icon';
 import { findEmojis } from '@/components/emoji-list';
 import { matching } from '@/components/ui/slash-menu-extension';
 import { flowClasses } from '@/modules/page-builder/ui/components/render/column-style';
+import { clearFlowFor, flowFor, hasFlowOverride, setFlowFor } from '@/modules/page-builder/ui/flow';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
 import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
 import { elementBody } from '@/modules/page-builder/ui/components/render/elements';
@@ -533,7 +534,7 @@ test('a group holds elements, keeps its layout, and is shown with them', async (
 	assert.equal((saved.content as { elements: unknown[] }).elements.length, 2);
 
 	const html = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
-	assert.match(html, /flex-row flex-wrap[^"]*items-start[^"]*gap-8[^"]*justify-center/);
+	assert.match(html, /@5xl:flex-row[^"]*@5xl:items-start[^"]*@5xl:gap-8[^"]*@5xl:justify-center/);
 	assert.ok(html.indexOf('One') < html.indexOf('Two'));
 });
 
@@ -556,6 +557,42 @@ test('groups nest two deep at most, and refuse unknown layouts', async () => {
 	}
 });
 
+test('a row can differ per screen, and what a screen leaves out comes from the larger one', async () => {
+	const settings = { flow: 'row', spacing: 'lg', justify: 'center', tablet: { spacing: 'sm' }, mobile: { flow: 'stack' } };
+	assert.deepEqual(flowFor(settings as never, 'desktop'), { flow: 'row', spacing: 'lg', justify: 'center', itemsAlign: undefined });
+	assert.equal(flowFor(settings as never, 'tablet').spacing, 'sm');
+	assert.equal(flowFor(settings as never, 'tablet').flow, 'row');
+	assert.equal(flowFor(settings as never, 'mobile').flow, 'stack');
+	assert.equal(flowFor(settings as never, 'mobile').spacing, 'sm');
+
+	// Mobile is a stack, so only tablet and desktop get row classes, each on its own screen
+	const classes = flowClasses(settings as never);
+	assert.match(classes, /@2xl:@max-5xl:flex-row/);
+	assert.match(classes, /@2xl:@max-5xl:gap-2/);
+	assert.match(classes, /@5xl:gap-8/);
+	assert.doesNotMatch(classes, /@max-2xl/);
+
+	// Setting a value for a screen leaves the larger one alone, and Reset takes the screen back
+	const tablet = setFlowFor({ flow: 'row' } as never, 'tablet', { flow: 'stack' });
+	assert.deepEqual(tablet, { flow: 'row', tablet: { flow: 'stack' } });
+	assert.ok(hasFlowOverride(tablet, 'tablet'));
+	assert.deepEqual(clearFlowFor(tablet, 'tablet'), { flow: 'row' });
+	assert.equal(hasFlowOverride(tablet, 'mobile'), false);
+
+	// Saved on a column and on a group; unknown values are refused
+	const column = section(element('badge', { text: 'One' }), group('row', [element('badge', { text: 'Two' })], { mobile: { flow: 'stack' }, tablet: { justify: 'right' } }));
+	column.columns[0] = { ...column.columns[0], settings } as (typeof column.columns)[0];
+	const page = await save(await create('Per layar'), column);
+	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
+	const inner = page.document.sections[0].columns[0].elements[1].content as { mobile: unknown; tablet: unknown };
+	assert.deepEqual(inner.mobile, { flow: 'stack' });
+	for (const bad of [{ mobile: { flow: 'grid' } }, { tablet: { spacing: 'xl' } }]) {
+		const invalid = section(element('badge', { text: 'x' }));
+		invalid.columns[0] = { ...invalid.columns[0], settings: bad } as (typeof invalid.columns)[0];
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [invalid] } }, 400, /Validation failed/);
+	}
+});
+
 test('a column can lay its elements in a row, and refuses unknown values', async () => {
 	const settings = { flow: 'row', spacing: 'lg', justify: 'center', itemsAlign: 'bottom' };
 	const row = section(element('badge', { text: 'One' }), element('badge', { text: 'Two' }));
@@ -563,9 +600,13 @@ test('a column can lay its elements in a row, and refuses unknown values', async
 	const page = await save(await create('Elemen sebaris'), row);
 	assert.deepEqual(page.document.sections[0].columns[0].settings, settings);
 
-	assert.match(flowClasses(settings as never), /flex-row flex-wrap.*items-end.*gap-8.*justify-center/);
-	assert.match(flowClasses({ flow: 'row' }), /items-center/);
-	assert.match(flowClasses({ flow: 'row', itemsAlign: 'stretch' }), /items-stretch/);
+	// A row set on desktop stays a row on the smaller screens too, each with its own classes
+	assert.match(flowClasses(settings as never), /@5xl:flex-row.*@5xl:items-end.*@5xl:gap-8.*@5xl:justify-center/);
+	assert.match(flowClasses(settings as never), /@2xl:@max-5xl:flex-row/);
+	assert.match(flowClasses(settings as never), /@max-2xl:flex-row/);
+	assert.doesNotMatch(flowClasses(undefined), /flex-row/);
+	assert.match(flowClasses({ flow: 'row' }), /@5xl:items-center/);
+	assert.match(flowClasses({ flow: 'row', itemsAlign: 'stretch' }), /@5xl:items-stretch/);
 	assert.match(flowClasses(undefined), /flex-col/);
 
 	for (const bad of [{ flow: 'grid' }, { spacing: 'xl' }, { justify: 'middle' }, { itemsAlign: 'baseline' }]) {

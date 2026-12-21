@@ -29,6 +29,7 @@ import { ColumnLayout, ColumnStyle } from './column-settings';
 import { ElementLayout, ElementStyle, hasStyle } from './element-appearance';
 import { ElementFields } from './element-fields';
 import { SectionLayout, SectionStyle } from './section-settings';
+import type { TViewport } from './canvas';
 import { QuickLayoutGrid, ToolGrid, type TPaletteDrag } from './tool-grid';
 import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, READY_TOOLS, SECTION_ICON } from './tools';
 
@@ -49,10 +50,12 @@ interface InspectorProps {
 	onChange: (document: TPageDocument, mergeKey?: string) => void;
 	onRemove: (id: string) => void;
 	paletteDrag: TPaletteDrag;
+	/** The screen the page is shown at, so what differs between screens is edited for it */
+	viewport: TViewport;
 }
 
 /** The "Components" tab: what can be added, or the settings of whatever is selected */
-export function Inspector({ document, selectedId, onSelect, onChange, onRemove, paletteDrag }: InspectorProps) {
+export function Inspector({ document, selectedId, onSelect, onChange, onRemove, paletteDrag, viewport }: InspectorProps) {
 	const node = findNode(document, selectedId);
 	// Offered only when an installed module has something to list
 	const { data: catalog } = useCatalogSources();
@@ -103,7 +106,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 		onChange(result.document);
 		onSelect(result.id);
 	};
-	const elementRow = node.kind === 'element' ? rowOf(node) : null;
+	const elementRow = node.kind === 'element' ? rowOf(node, viewport) : null;
 	const setSection = (settings: TPageSection['settings']) => onChange(updateSection(document, node.section.id, (section) => ({ ...section, settings })));
 
 	return (
@@ -187,7 +190,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						<ColumnStyle column={node.column} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
 					</TabsContent>
 					<TabsContent value="layout" className="mt-0">
-						<ColumnLayout column={node.column} grid={node.section.settings.layout === 'grid'} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
+						<ColumnLayout device={viewport} column={node.column} grid={node.section.settings.layout === 'grid'} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
 					</TabsContent>
 				</Tabs>
 			)}
@@ -209,7 +212,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						</TabsTrigger>
 					</TabsList>
 					<TabsContent value="content" className="mt-0 grid gap-5">
-						<ElementFields element={node.element} onChange={(element) => onChange(updateElement(document, element), element.id)} />
+						<ElementFields device={viewport} element={node.element} onChange={(element) => onChange(updateElement(document, element), element.id)} />
 					</TabsContent>
 					{hasStyle(node.element.type) && (
 						<TabsContent value="style" className="mt-0">
@@ -217,7 +220,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						</TabsContent>
 					)}
 					<TabsContent value="layout" className="mt-0">
-						<ElementLayout row={elementRow ? { justify: elementRow.justify, onJustify: (justify) => onChange(setRowJustify(document, elementRow.id, justify as 'left' | 'center' | 'right')) } : undefined} element={node.element} hiddenByColumn={node.column.settings?.hideOn ?? []} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
+						<ElementLayout row={elementRow ? { justify: elementRow.justify, onJustify: (justify) => onChange(setRowJustify(document, elementRow.id, justify as 'left' | 'center' | 'right', viewport)) } : undefined} element={node.element} hiddenByColumn={node.column.settings?.hideOn ?? []} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
 					</TabsContent>
 				</Tabs>
 			)}

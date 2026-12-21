@@ -224,6 +224,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					onChange={change}
 					onRemove={requestRemove}
 					paletteDrag={drag.paletteProps}
+					viewport={viewport}
 				/>
 			}
 			structure={<Structure document={document} selectedId={selectedId} onSelect={setSelectedId} onEdit={select} onRemove={requestRemove} />}
@@ -281,7 +282,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 						dragProps: drag.nodeProps,
 						drop: drag.indicator,
 						guides: settings.showGuides,
-						toolbar: (id) => <QuickBar document={document} id={id} onChange={change} onRemove={requestRemove} onSelect={setSelectedId} />,
+						toolbar: (id) => <QuickBar document={document} id={id} onChange={change} onRemove={requestRemove} onSelect={setSelectedId} device={viewport} />,
 					}}
 					dragProps={drag.canvasProps}
 					published={page.status === 'published'}

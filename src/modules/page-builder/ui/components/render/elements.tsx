@@ -105,17 +105,15 @@ const WIDTH_CLASSES = {
 	full: '[&_img]:w-full [&_video]:w-full [&_a]:flex-1 [&_a]:justify-center',
 };
 
-/** The classes the settings of an element put on the box around it. `editing` keeps hidden elements visible, dimmed. `row` is for an element in a column that lays its elements side by side, where the column's spacing replaces the space above and below */
-export function elementClasses(element: TPageElement, editing: boolean, row = false) {
+/** The classes the settings of an element put on the box around it. `editing` keeps hidden elements visible, dimmed. Where a column or group lays its elements side by side, it switches off the space above and below them (see `flowClasses`) */
+export function elementClasses(element: TPageElement, editing: boolean) {
 	const { align, spaceBefore = 'none', spaceAfter, width = 'auto', textSize, color = 'default', hideOn = [] } = element.settings;
 	const sized = textSize && SIZED_TYPES.includes(element.type);
 
 	return cn(
 		ALIGNS[align],
-		!row && SPACE_BEFORE[spaceBefore],
-		!row && (spaceAfter ? SPACE_AFTER[spaceAfter] : DEFAULT_SPACE_AFTER),
-		// Side by side, an element is as wide as what is in it, and takes a whole line only when asked to
-		row && ['max-w-full min-w-0', width === 'full' && 'basis-full'],
+		SPACE_BEFORE[spaceBefore],
+		spaceAfter ? SPACE_AFTER[spaceAfter] : DEFAULT_SPACE_AFTER,
 		width === 'narrow' ? WIDTH_CLASSES.narrow[align] : WIDTH_CLASSES[width],
 		sized && TEXT_SIZE_CLASSES[textSize],
 		COLORED_TYPES.includes(element.type) && TEXT_COLOR_CLASSES[color],
