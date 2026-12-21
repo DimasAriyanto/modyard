@@ -3,6 +3,7 @@
 import { ALIGNMENTS, DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, ICON_FILLS, ICON_SHAPES, ICON_SIZES, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
 import { COLORED_TYPES, IMAGE_SHAPE_FORMS, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
 import { ChoiceField } from './choice-field';
+import { ROW_POSITIONS } from './item-choices';
 import { SwitchField } from './fields';
 import { PreviewField, type TPreviewOption } from './preview-field';
 
@@ -69,16 +70,26 @@ export function ElementStyle({ element, onChange }: TStyleProps) {
 }
 
 /** Where the element sits: alignment, space, width and the devices it shows on */
-export function ElementLayout({ element, onChange, hiddenByColumn = [] }: TProps & { hiddenByColumn?: readonly string[] }) {
+/** `row` is set when the element sits in a row: the row then decides where it goes, and the space around it */
+export function ElementLayout({ element, onChange, hiddenByColumn = [], row }: TProps & { hiddenByColumn?: readonly string[]; row?: { justify: string; onJustify: (justify: string) => void } }) {
 	const { settings } = element;
 	const set = (changes: Partial<TElementSettings>) => onChange({ ...settings, ...changes });
 	const hidden = settings.hideOn ?? [];
 
 	return (
 		<div className="grid gap-4">
-			<ChoiceField label="Alignment" value={settings.align} options={ALIGNMENT_LABELS} onChange={(v) => set({ align: v as TElementSettings['align'] })} />
-			<ChoiceField label="Space above" value={settings.spaceBefore ?? 'none'} options={SPACE_LABELS} onChange={(v) => set({ spaceBefore: v as TElementSettings['spaceBefore'] })} />
-			<ChoiceField label="Space below" value={settings.spaceAfter ?? 'md'} options={SPACE_LABELS} onChange={(v) => set({ spaceAfter: v as TElementSettings['spaceAfter'] })} />
+			{row ? (
+				<>
+					<ChoiceField buttons label="Row position" value={row.justify} options={ROW_POSITIONS} onChange={row.onJustify} />
+					<p className="text-muted-foreground text-xs">This element is in a row. The row decides where it sits and the space between its elements.</p>
+				</>
+			) : (
+				<>
+					<ChoiceField label="Alignment" value={settings.align} options={ALIGNMENT_LABELS} onChange={(v) => set({ align: v as TElementSettings['align'] })} />
+					<ChoiceField label="Space above" value={settings.spaceBefore ?? 'none'} options={SPACE_LABELS} onChange={(v) => set({ spaceBefore: v as TElementSettings['spaceBefore'] })} />
+					<ChoiceField label="Space below" value={settings.spaceAfter ?? 'md'} options={SPACE_LABELS} onChange={(v) => set({ spaceAfter: v as TElementSettings['spaceAfter'] })} />
+				</>
+			)}
 			<ChoiceField label="Content width" value={settings.width ?? 'auto'} options={WIDTH_LABELS} onChange={(v) => set({ width: v as TElementSettings['width'] })} />
 			<div className="grid gap-2">
 				<p className="text-sm font-medium">Hide on</p>

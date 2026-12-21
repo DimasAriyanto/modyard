@@ -1,9 +1,9 @@
 'use client';
 
 import { COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, COLUMN_SPACINGS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
-import { AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Columns3, Rows3 } from 'lucide-react';
+import { AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Columns3, Rows3 } from 'lucide-react';
 import { ChoiceField, type TChoice } from './choice-field';
-import { ITEM_CHOICES } from './item-choices';
+import { ITEM_CHOICES, ROW_POSITIONS } from './item-choices';
 import { ImageField, SwitchField } from './fields';
 import { ANIMATION_TILES } from './animation-options';
 import { PreviewField, type TPreviewOption } from './preview-field';
@@ -32,7 +32,6 @@ const ROWS: TChoice[] = COLUMN_ROWS.map((rows) => [String(rows), rows === 1 ? '1
 const ALIGNS: TChoice[] = [['top', 'Top', AlignVerticalJustifyStart], ['center', 'Middle', AlignVerticalJustifyCenter], ['bottom', 'Bottom', AlignVerticalJustifyEnd]];
 const FLOWS: TChoice[] = [['stack', 'One under the other', Rows3], ['row', 'Side by side', Columns3]];
 const SPACINGS = label(COLUMN_SPACINGS, { sm: 'Small', md: 'Medium', lg: 'Large' });
-const JUSTIFIES: TChoice[] = [['left', 'Left', AlignHorizontalJustifyStart], ['center', 'Center', AlignHorizontalJustifyCenter], ['right', 'Right', AlignHorizontalJustifyEnd]];
 const WIDTHS: TChoice[] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
 
 type TProps = { column: TPageColumn; onChange: (column: TPageColumn) => void };
@@ -102,7 +101,7 @@ export function ColumnLayout({ column, onChange, grid = false }: TProps & { grid
 				<>
 					<ChoiceField buttons label="Space between" value={settings.spacing ?? 'md'} options={SPACINGS} onChange={(v) => set({ spacing: v as TColumnSettings['spacing'] })} />
 					<ChoiceField buttons label="Items" value={settings.itemsAlign ?? 'center'} options={ITEM_CHOICES} onChange={(v) => set({ itemsAlign: v as TColumnSettings['itemsAlign'] })} />
-					<ChoiceField buttons label="Row position" value={settings.justify ?? 'left'} options={JUSTIFIES} onChange={(v) => set({ justify: v as TColumnSettings['justify'] })} />
+					<ChoiceField buttons label="Row position" value={settings.justify ?? 'left'} options={ROW_POSITIONS} onChange={(v) => set({ justify: v as TColumnSettings['justify'] })} />
 				</>
 			)}
 			</LayoutGroup>

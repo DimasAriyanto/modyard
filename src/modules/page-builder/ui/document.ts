@@ -354,6 +354,25 @@ export function ungroupNode(document: TPageDocument, id: string): { document: TP
 	return { document: editList(document, containerId(node), (list) => list.toSpliced(node.index, 1, ...children)), id: children[0]?.id ?? null };
 }
 
+type TElementNode = Extract<TNode, { kind: 'element' }>;
+type TJustify = NonNullable<TGroupElement['content']['justify']>;
+
+/** The row an element sits in, when the column or group around it lays its elements side by side: who holds it, and where the row sits */
+export function rowOf(node: TElementNode): { id: string; justify: TJustify } | null {
+	const group = node.groups.at(-1);
+	const layout = group ? group.content : node.column.settings;
+
+	return layout?.flow === 'row' ? { id: group?.id ?? node.column.id, justify: layout.justify ?? 'left' } : null;
+}
+
+/** Moves a row, held by a column or a group, to the left, the middle or the right */
+export function setRowJustify(document: TPageDocument, holderId: string, justify: TJustify): TPageDocument {
+	const holder = findNode(document, holderId);
+	if (holder?.kind === 'element' && holder.element.type === 'group') return updateElement(document, { ...holder.element, content: { ...holder.element.content, justify } });
+
+	return updateColumn(document, holderId, (column) => ({ ...column, settings: { ...column.settings, justify } }));
+}
+
 /** Applies `edit` to the elements of the column or group with this id */
 export function editList(document: TPageDocument, id: string, edit: (list: TPageElement[]) => TPageElement[]): TPageDocument {
 	const inGroups = (list: TPageElement[]): TPageElement[] =>

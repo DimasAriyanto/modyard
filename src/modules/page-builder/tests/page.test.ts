@@ -15,7 +15,9 @@ import {
 	groupNode,
 	moveNode,
 	removeNode,
+	rowOf,
 	setBlockText,
+	setRowJustify,
 	setContentText,
 	ungroupNode,
 	updateColumn,
@@ -431,6 +433,32 @@ test('an element is put in a row or a stack with the next one, and taken out aga
 		}
 	}
 	assert.equal(groupNode(deep, target, 'row'), null);
+});
+
+test('the row an element sits in is found, and moved from the element', () => {
+	const [a, b, c] = [createElement('button'), createElement('button'), createElement('badge')];
+	const section = createSection(1);
+	const columnId = section.columns[0].id;
+	let document: TPageDocument = updateColumn({ sections: [section] }, columnId, (column) => ({ ...column, elements: [a, b, c] }));
+	const elementNode = (id: string) => findNode(document, id) as Extract<NonNullable<ReturnType<typeof findNode>>, { kind: 'element' }>;
+
+	// A stacked column is no row
+	assert.equal(rowOf(elementNode(a.id)), null);
+
+	// A column laid out as a row: moving it changes the column
+	document = updateColumn(document, columnId, (column) => ({ ...column, settings: { flow: 'row' } }));
+	assert.deepEqual(rowOf(elementNode(a.id)), { id: columnId, justify: 'left' });
+	document = setRowJustify(document, columnId, 'center');
+	assert.equal(rowOf(elementNode(a.id))?.justify, 'center');
+	assert.equal(elementNode(a.id).element.settings.align, 'left');
+
+	// An element inside a group in a stacked column: the group is the row
+	const grouped = groupNode(document, b.id, 'row')!;
+	document = updateColumn(grouped.document, columnId, (column) => ({ ...column, settings: { flow: 'stack' } }));
+	assert.deepEqual(rowOf(elementNode(b.id)), { id: grouped.id, justify: 'left' });
+	document = setRowJustify(document, grouped.id, 'right');
+	assert.equal(rowOf(elementNode(b.id))?.justify, 'right');
+	assert.equal(rowOf(elementNode(a.id)), null);
 });
 
 test('elements are dropped into, out of and between groups, within the depth limit', () => {
