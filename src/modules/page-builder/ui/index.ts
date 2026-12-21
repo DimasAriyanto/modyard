@@ -11,3 +11,4 @@ export { ThemeSettings } from './components/website/theme-settings';
 export { InformationSettings } from './components/website/information-settings';
 export { FormListWrapper } from './components/forms/form-list-wrapper';
 export { SubmissionListWrapper } from './components/forms/submission-list-wrapper';
+export { RedirectListWrapper } from './components/redirects/redirect-list-wrapper';

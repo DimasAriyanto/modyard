@@ -18,7 +18,7 @@ import { CONTENT_STATUSES, createPostSchema, type TContentStatus, type TPage, ty
 import { useCategories } from '@/modules/page-builder/ui/hooks/use-content';
 import { useCreatePost, useUpdatePost } from '@/modules/page-builder/ui/hooks/use-page';
 import { ImageField } from '../editor/fields';
-import { LOCALE_LABELS } from '../shared';
+import { LOCALE_LABELS, RedirectField } from '../shared';
 
 interface PostFormModalProps {
 	isOpen: boolean;
@@ -46,6 +46,7 @@ const toFormValues = (post: TPageEntry | null) => ({
 export function PostFormModal({ isOpen, onClose, post, onCreated }: PostFormModalProps) {
 	const [values, setValues] = useState(() => toFormValues(post));
 	const [error, setError] = useState('');
+	const [redirectOld, setRedirectOld] = useState(true);
 	const { data: categoryData } = useCategories();
 	const categories = categoryData?.data ?? [];
 
@@ -60,6 +61,7 @@ export function PostFormModal({ isOpen, onClose, post, onCreated }: PostFormModa
 		if (isOpen) {
 			setValues(toFormValues(post));
 			setError('');
+			setRedirectOld(true);
 		}
 	}
 
@@ -92,7 +94,7 @@ export function PostFormModal({ isOpen, onClose, post, onCreated }: PostFormModa
 				const status = values.status === post.status ? undefined : values.status;
 				// A cleared date of a published post would hide it, so it is left as it was
 				const published_at = parsed.data.published_at ?? (post.status === 'published' ? undefined : null);
-				await updateMutation.mutateAsync({ id: post.id, data: { ...parsed.data, published_at, status } });
+				await updateMutation.mutateAsync({ id: post.id, data: { ...parsed.data, published_at, status, create_redirect: redirectOld } });
 				toast.success('Post updated');
 				onClose();
 			} else {
@@ -152,6 +154,7 @@ export function PostFormModal({ isOpen, onClose, post, onCreated }: PostFormModa
 								<Label htmlFor="slug">Address</Label>
 								<Input id="slug" placeholder={slugify(values.title) || 'made-from-the-title'} value={values.slug} onChange={(e) => setField('slug', e.target.value)} disabled={isLoading} />
 								<p className="text-muted-foreground text-xs">Shown at /posts/{values.slug || slugify(values.title)}</p>
+								{!!post && post.status !== 'draft' && !!values.slug && values.slug !== post.slug && <RedirectField checked={redirectOld} onChange={setRedirectOld} disabled={isLoading} />}
 							</div>
 							<div className="grid gap-2">
 								<Label htmlFor="description">Description</Label>

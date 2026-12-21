@@ -13,6 +13,8 @@ export default [
 	{ key: 'menu.navigation.manage', menu: 'Navigation', action: 'manage' },
 	{ key: 'menu.seo.view', menu: 'Seo', action: 'view' },
 	{ key: 'menu.seo.manage', menu: 'Seo', action: 'manage' },
+	{ key: 'menu.redirect.view', menu: 'Redirect', action: 'view' },
+	{ key: 'menu.redirect.manage', menu: 'Redirect', action: 'manage' },
 	{ key: 'menu.appearance.view', menu: 'Appearance', action: 'view' },
 	{ key: 'menu.appearance.manage', menu: 'Appearance', action: 'manage' },
 	{ key: 'menu.form.view', menu: 'Form', action: 'view' },

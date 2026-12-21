@@ -12,6 +12,7 @@ import { albumsRoutes } from '@/modules/page-builder/server/routes';
 import { downloadsRoutes } from '@/modules/page-builder/server/routes';
 import { mediaRoutes } from '@/modules/page-builder/server/routes';
 import { formsRoutes } from '@/modules/page-builder/server/form-routes';
+import { redirectsRoutes } from '@/modules/page-builder/server/redirect-routes';
 import { menusRoutes } from '@/modules/page-builder/server/routes';
 import { seoRoutes } from '@/modules/page-builder/server/routes';
 import { siteRoutes } from '@/modules/page-builder/server/routes';
@@ -38,6 +39,7 @@ export const moduleRoutes = new Hono()
 	.route('/download-collections', downloadsRoutes)
 	.route('/media', mediaRoutes)
 	.route('/forms', formsRoutes)
+	.route('/redirects', redirectsRoutes)
 	.route('/menus', menusRoutes)
 	.route('/seo', seoRoutes)
 	.route('/site', siteRoutes)

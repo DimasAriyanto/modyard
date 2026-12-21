@@ -413,7 +413,8 @@ const pageFields = {
 export const createPageSchema = z.object({ ...pageFields, document: pageDocumentSchema.optional() });
 export type TCreatePageRequest = z.infer<typeof createPageSchema>;
 
-export const updatePageSchema = z.object(pageFields).partial();
+/** `create_redirect` leaves a redirect from the old address when the address changes; it is on unless said otherwise */
+export const updatePageSchema = z.object({ ...pageFields, create_redirect: z.boolean() }).partial();
 export type TUpdatePageRequest = z.infer<typeof updatePageSchema>;
 
 /** `revision` is the one the editor loaded, so two editors cannot overwrite each other */
@@ -454,7 +455,7 @@ const postFields = {
 export const createPostSchema = z.object(postFields);
 export type TCreatePostRequest = z.infer<typeof createPostSchema>;
 
-export const updatePostSchema = z.object({ ...postFields, status: z.enum(CONTENT_STATUSES) }).partial();
+export const updatePostSchema = z.object({ ...postFields, status: z.enum(CONTENT_STATUSES), create_redirect: z.boolean() }).partial();
 export type TUpdatePostRequest = z.infer<typeof updatePostSchema>;
 
 const categoryFields = {

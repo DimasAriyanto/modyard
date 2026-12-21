@@ -207,3 +207,19 @@ export const FormSubmissionsTable = pgTable(
 	},
 	(table) => [t.index('form_submissions_form_id_idx').on(table.form_id), t.index('form_submissions_created_at_idx').on(table.created_at)],
 );
+
+/** An old address that leads to a new one. The address is kept without its language prefix, as pages are */
+export const RedirectsTable = pgTable(
+	'redirects',
+	{
+		id: t.uuid('id').defaultRandom().primaryKey(),
+		locale: t.varchar('locale', { length: 10 }).notNull(),
+		from_path: t.varchar('from_path', { length: 300 }).notNull(),
+		to_path: t.varchar('to_path', { length: 500 }).notNull(),
+		permanent: t.boolean('permanent').notNull().default(true),
+		/** Made by the app when a page address changed, rather than typed by a person */
+		is_automatic: t.boolean('is_automatic').notNull().default(false),
+		...stamps,
+	},
+	(table) => [t.uniqueIndex('redirects_locale_from_idx').on(table.locale, table.from_path)],
+);

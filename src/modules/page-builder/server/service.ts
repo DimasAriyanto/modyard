@@ -23,6 +23,7 @@ import { convertDocumentText } from '@/modules/page-builder/text-convert';
 import { addressesOf, entryPath, getDefaultLocale } from './addresses';
 import { categoryRepository } from './content-repository';
 import { pageRepository, type TEntryFilter } from './repository';
+import { redirectService } from './redirect-service';
 import { resolveSeo } from './site-service';
 import { seoRepository } from './site-repository';
 import type { TSelectPage } from './schema';
@@ -98,6 +99,8 @@ class EntryService {
 
 		const page = await db.transaction(async (tx) => {
 			if (isHome) await pageRepository.clearHome(data.locale, null, tx);
+			// A redirect from the address of a new page would only hide it
+			await redirectService.releaseAddress(tx, data.locale, entryPath({ type: this.type, slug, is_home: false }));
 
 			return pageRepository.create(
 				{
@@ -174,6 +177,16 @@ class EntryService {
 
 		const page = await db.transaction(async (tx) => {
 			if (isHome) await pageRepository.clearHome(locale, id, tx);
+			// Visitors and search engines that know the old address are sent to the new one. Only for what was once public
+			const was = entryPath(current);
+			const now = entryPath({ ...current, slug });
+			if (locale === current.locale && !current.is_home && !isHome && now !== was) {
+				if (data.create_redirect !== false && current.published_version) {
+					await redirectService.followMove(tx, { locale, from: was, to: now, userId: data.updated_by });
+				} else {
+					await redirectService.releaseAddress(tx, locale, now);
+				}
+			}
 
 			return pageRepository.update(
 				id,

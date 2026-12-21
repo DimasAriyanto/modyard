@@ -11,6 +11,7 @@ import { getAppUrl, toJsonLdScript } from '@/libs/seo';
 import type { TPublicPost } from '@/modules/page-builder/contracts';
 import { getCachedPublicPost } from '@/modules/page-builder/ui/apis/public.cached';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
+import { followRedirect } from '@/modules/page-builder/ui/follow-redirect';
 import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
 import { formatDay, PostCards } from '@/modules/page-builder/ui/components/render/content';
@@ -56,8 +57,13 @@ function articleJsonLd(post: TPublicPost, siteName: string) {
 }
 
 export default async function PublicPostPage({ params }: TProps) {
-	const post = await loadPost((await params).slug);
-	if (!post) notFound();
+	const { slug } = await params;
+	const post = await loadPost(slug);
+	if (!post) {
+		// The address may have been moved
+		await followRedirect(`/posts/${slug}`);
+		notFound();
+	}
 	// The version in the visitor's language lives elsewhere
 	const requested = await getRequestPath();
 	if (requested && requested !== post.path) redirect(post.path);
