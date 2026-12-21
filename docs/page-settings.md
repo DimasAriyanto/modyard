@@ -35,11 +35,11 @@ values do not change with the control.
 4. **Space has three owners**: the section owns the space above and below its band, the column owns the space inside its
    box (padding), the element owns the space to its neighbours. The column adds no gap of its own between elements: an
    element leaves a medium space below it unless set otherwise (the last one leaves none), so *None* really is none.
-   The exception is a column set to *Side by side*: it then owns the space between its elements (small, medium or large)
-   and the elements' own space above and below is ignored. How a column or group lays out its elements can differ per screen: the values set on desktop are the base, a tablet
+   The exception is a column set to *Side by side*: it then owns the gap between its elements (none, tiny, small, mid, large or huge)
+   and the elements' own space above and below is ignored. The row position is left, center or right, or *Space between* and *Space around*, which spread the elements over the width (a logo on the left and a button on the right). A row wraps onto the next line when it is too wide; *Keep on one line* turns that off. How a column or group lays out its elements can differ per screen: the values set on desktop are the base, a tablet
    or a mobile may set its own, and what a screen leaves out it takes from the larger one. It also sets where elements of unequal height sit (top, middle,
    bottom or stretched), which is the middle when unset.
-   A *Group* element does the same for the elements inside it: it has its own direction (stack or row), space between and row
+   A *Group* element does the same for the elements inside it: it has its own direction (stack or row), gap, wrapping and row
    position, and may hold other groups, two deep at most. Where an element's space is owned depends on the box that holds it.
 5. **Animation only on columns and sections.** Stacked animations are noisy.
 6. **A background brings its text colour.** Every background choice is paired with a readable text colour, so text never

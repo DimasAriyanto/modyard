@@ -1,6 +1,6 @@
 'use client';
 
-import { Columns3, Rows3 } from 'lucide-react';
+import { Columns3, Rows3, WrapText, MoveHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { clearFlowFor, flowFor, hasFlowOverride, setFlowFor, type TFlowSource } from '@/modules/page-builder/ui/flow';
 import type { TFlowFields } from '@/modules/page-builder/contracts';
@@ -9,7 +9,8 @@ import { ITEM_CHOICES, ROW_POSITIONS } from './item-choices';
 import type { TViewport } from './canvas';
 
 const FLOWS: TChoice[] = [['stack', 'One under the other', Rows3], ['row', 'Side by side', Columns3]];
-const SPACINGS: TChoice[] = [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']];
+const SPACINGS: TChoice[] = [['none', 'None'], ['xs', 'Tiny'], ['sm', 'Small'], ['md', 'Mid'], ['lg', 'Large'], ['xl', 'Huge']];
+const WRAPS: TChoice[] = [['wrap', 'Wrap onto the next line', WrapText], ['nowrap', 'Keep on one line', MoveHorizontal]];
 const LABELS = { desktop: 'desktop', tablet: 'tablet', mobile: 'mobile' };
 
 /**
@@ -25,8 +26,9 @@ export function FlowFields<T extends TFlowSource>({ source, device, onChange }: 
 			<ChoiceField buttons label="Elements" value={flow.flow ?? 'stack'} options={FLOWS} onChange={(v) => set({ flow: v as TFlowFields['flow'] })} />
 			{flow.flow === 'row' && (
 				<>
-					<ChoiceField buttons label="Space between" value={flow.spacing ?? 'md'} options={SPACINGS} onChange={(v) => set({ spacing: v as TFlowFields['spacing'] })} />
+					<ChoiceField buttons label="Gap between items" value={flow.spacing ?? 'md'} options={SPACINGS} onChange={(v) => set({ spacing: v as TFlowFields['spacing'] })} />
 					<ChoiceField buttons label="Items" value={flow.itemsAlign ?? 'center'} options={ITEM_CHOICES} onChange={(v) => set({ itemsAlign: v as TFlowFields['itemsAlign'] })} />
+					<ChoiceField buttons label="Too wide for the screen" value={flow.wrap === false ? 'nowrap' : 'wrap'} options={WRAPS} onChange={(v) => set({ wrap: v === 'wrap' })} />
 					<ChoiceField buttons label="Row position" value={flow.justify ?? 'left'} options={ROW_POSITIONS} onChange={(v) => set({ justify: v as TFlowFields['justify'] })} />
 				</>
 			)}

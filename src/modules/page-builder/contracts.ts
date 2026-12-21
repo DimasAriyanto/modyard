@@ -124,8 +124,9 @@ export const ITEM_ALIGNS = ['top', 'center', 'bottom', 'stretch'] as const;
 
 /** How the elements of a column are laid out: one under the other, or side by side and wrapping */
 export const COLUMN_FLOWS = ['stack', 'row'] as const;
-export const COLUMN_SPACINGS = ['sm', 'md', 'lg'] as const;
-export const COLUMN_JUSTIFIES = ['left', 'center', 'right'] as const;
+/** The gap between elements of a row, from none to huge. `between` and `around` spread a row over the width instead of packing it to a side */
+export const COLUMN_SPACINGS = ['none', 'xs', 'sm', 'md', 'lg', 'xl'] as const;
+export const COLUMN_JUSTIFIES = ['left', 'center', 'right', 'between', 'around'] as const;
 
 /** How elements are laid out. A tablet or a mobile may set its own; what it leaves out it takes from the larger screen */
 export const flowFieldsSchema = z.object({
@@ -133,13 +134,15 @@ export const flowFieldsSchema = z.object({
 	spacing: z.enum(COLUMN_SPACINGS).optional(),
 	justify: z.enum(COLUMN_JUSTIFIES).optional(),
 	itemsAlign: z.enum(ITEM_ALIGNS).optional(),
+	/** `false` keeps a row on one line, however narrow; unset it wraps onto the next line */
+	wrap: z.boolean().optional(),
 });
 export type TFlowFields = z.infer<typeof flowFieldsSchema>;
 
 /** A group lays its elements out like a column does: a Stack puts them one under the other, a Row side by side */
 export const GROUP_FLOWS = ['stack', 'row'] as const;
-export const GROUP_SPACINGS = ['sm', 'md', 'lg'] as const;
-export const GROUP_JUSTIFIES = ['left', 'center', 'right'] as const;
+export const GROUP_SPACINGS = COLUMN_SPACINGS;
+export const GROUP_JUSTIFIES = COLUMN_JUSTIFIES;
 /** Groups may hold groups, but only this deep, so a page cannot turn into a maze */
 export const GROUP_MAX_DEPTH = 2;
 export const GROUP_MAX_ELEMENTS = 20;
@@ -154,6 +157,7 @@ export type TGroupElement = {
 		spacing?: (typeof GROUP_SPACINGS)[number];
 		justify?: (typeof GROUP_JUSTIFIES)[number];
 		itemsAlign?: (typeof ITEM_ALIGNS)[number];
+		wrap?: boolean;
 		tablet?: TFlowFields;
 		mobile?: TFlowFields;
 		elements: TPageElement[];
@@ -170,6 +174,7 @@ const groupElementSchema: z.ZodType<TGroupElement> = z.object({
 		spacing: z.enum(GROUP_SPACINGS).optional(),
 		justify: z.enum(GROUP_JUSTIFIES).optional(),
 		itemsAlign: z.enum(ITEM_ALIGNS).optional(),
+		wrap: z.boolean().optional(),
 		tablet: flowFieldsSchema.optional(),
 		mobile: flowFieldsSchema.optional(),
 		elements: z.array(z.lazy(() => pageElementSchema)).max(GROUP_MAX_ELEMENTS),
@@ -223,7 +228,8 @@ export const columnSettingsSchema = z.object({
 	spacing: z.enum(COLUMN_SPACINGS).optional(),
 	justify: z.enum(COLUMN_JUSTIFIES).optional(),
 	itemsAlign: z.enum(ITEM_ALIGNS).optional(),
-	/** The same four, for tablet and for mobile; the four above are for desktop */
+	wrap: z.boolean().optional(),
+	/** The same five, for tablet and for mobile; the five above are for desktop */
 	tablet: flowFieldsSchema.optional(),
 	mobile: flowFieldsSchema.optional(),
 	image: sourceUrl.optional(),

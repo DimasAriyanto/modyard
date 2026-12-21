@@ -3,7 +3,7 @@ import type { TFlowFields } from '@/modules/page-builder/contracts';
 type TDevice = 'desktop' | 'tablet' | 'mobile';
 export type TFlowSource = TFlowFields & { tablet?: TFlowFields; mobile?: TFlowFields };
 
-const pick = ({ flow, spacing, justify, itemsAlign }: TFlowFields): TFlowFields => ({ flow, spacing, justify, itemsAlign });
+const pick = ({ flow, spacing, justify, itemsAlign, wrap }: TFlowFields): TFlowFields => ({ flow, spacing, justify, itemsAlign, wrap });
 
 /** What a screen lays out: the desktop values, then the tablet ones laid over them, then the mobile ones. Missing values stay missing */
 export function flowFor(source: TFlowSource | undefined, device: TDevice): TFlowFields {
