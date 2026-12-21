@@ -409,7 +409,8 @@ const pageFields = {
 	seo_description: z.string().trim().max(300).nullable().optional(),
 };
 
-export const createPageSchema = z.object(pageFields);
+/** A new page may start from a document, such as a template's; without one it is empty */
+export const createPageSchema = z.object({ ...pageFields, document: pageDocumentSchema.optional() });
 export type TCreatePageRequest = z.infer<typeof createPageSchema>;
 
 export const updatePageSchema = z.object(pageFields).partial();

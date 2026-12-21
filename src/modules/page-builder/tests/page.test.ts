@@ -24,8 +24,9 @@ import {
 	updateColumn,
 	updateElement,
 } from '@/modules/page-builder/ui/document';
+import { buildPageTemplate, findPageTemplate, PAGE_TEMPLATES, PAGE_TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
 import { OVERLAY_TILES } from '@/modules/page-builder/ui/components/editor/focus-field';
-import { insertTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
+import { insertTemplate, findTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/ui/templates';
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
 import { IMAGE_OVERLAYS, flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
@@ -868,4 +869,45 @@ test('a template is added after the selected section, or at the end', () => {
 
 test('every shade over a picture has a tile to choose it by', () => {
 	assert.deepEqual(OVERLAY_TILES.map((tile) => tile.value), [...IMAGE_OVERLAYS]);
+});
+
+test('every page template is made of section templates and is a valid page', () => {
+	const categories = PAGE_TEMPLATE_CATEGORIES.map(([id]) => id);
+	assert.equal(new Set(PAGE_TEMPLATES.map((template) => template.id)).size, PAGE_TEMPLATES.length);
+
+	for (const template of PAGE_TEMPLATES) {
+		assert.ok(categories.includes(template.category), template.id);
+		assert.ok(template.sections.every((id) => findTemplate(id)), `${template.id} names a section template that does not exist`);
+
+		const [first, second] = [buildPageTemplate(template.id), buildPageTemplate(template.id)];
+		assert.equal(first.sections.length, template.sections.length);
+		const parsed = pageDocumentSchema.safeParse(first);
+		assert.ok(parsed.success, `${template.id}: ${parsed.error?.issues[0]?.message}`);
+
+		const ids = (document: TPageDocument) => document.sections.flatMap((section) => [section.id, ...section.columns.flatMap((column) => [column.id, ...flattenElements(column.elements).map((element) => element.id)])]);
+		assert.equal(new Set(ids(first)).size, ids(first).length, `${template.id}: ids repeat inside one page`);
+		assert.ok(!ids(first).some((id) => ids(second).includes(id)), `${template.id}: two copies share an id`);
+		assert.ok(renderToStaticMarkup(h(PageRenderer, { document: first })).length > 0);
+	}
+
+	assert.deepEqual(buildPageTemplate('nothing'), { sections: [] });
+	assert.equal(findPageTemplate('nothing'), undefined);
+});
+
+test('a page can be created from a document, which is cleaned like any saved one', async () => {
+	const start = buildPageTemplate('page-contact');
+	const dirty = { sections: [section(element('text', { html: '<p onclick="x()">Hello</p><script>alert(1)</script>' })), ...start.sections] } as TPageDocument;
+
+	const page = await ok('POST', '/pages', { title: 'From a template', locale: 'en', is_home: false, document: dirty });
+	const stored = await ok('GET', `/pages/${page.id}`);
+	assert.equal(stored.document.sections.length, start.sections.length + 1);
+	assert.doesNotMatch(JSON.stringify(stored.document), /script|onclick/);
+	assert.match(JSON.stringify(stored.document), /Hello/);
+
+	// Without a document the page is empty, as before
+	const blank = await ok('POST', '/pages', { title: 'Blank one', locale: 'en', is_home: false });
+	assert.deepEqual((await ok('GET', `/pages/${blank.id}`)).document, { sections: [] });
+
+	// A document that is not a page is refused
+	await fails('POST', '/pages', { title: 'Broken', locale: 'en', is_home: false, document: { sections: [{ id: 'x' }] } }, 400, /./);
 });
