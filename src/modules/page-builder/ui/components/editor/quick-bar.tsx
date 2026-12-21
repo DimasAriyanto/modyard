@@ -19,10 +19,11 @@ interface QuickBarProps {
 	onChange: (document: TPageDocument) => void;
 	onRemove: (id: string) => void;
 	onSelect: (id: string | null) => void;
+	device?: 'desktop' | 'tablet' | 'mobile';
 }
 
 /** Shortcuts for the selected node, floating over it on the canvas. The side panel has the same actions */
-export function QuickBar({ document, id, onChange, onRemove, onSelect }: QuickBarProps) {
+export function QuickBar({ document, id, onChange, onRemove, onSelect, device = 'desktop' }: QuickBarProps) {
 	const node = findNode(document, id);
 	if (!node) return null;
 
@@ -30,7 +31,7 @@ export function QuickBar({ document, id, onChange, onRemove, onSelect }: QuickBa
 	const name = nodeLabel(node).toLowerCase();
 	const button = 'size-7 p-0';
 	// In a row, where an element sits is up to the row, so the buttons move the row
-	const row = node.kind === 'element' ? rowOf(node) : null;
+	const row = node.kind === 'element' ? rowOf(node, device) : null;
 
 	return (
 		// Clicks and drags here belong to the bar, not to the page underneath
@@ -59,7 +60,7 @@ export function QuickBar({ document, id, onChange, onRemove, onSelect }: QuickBa
 									aria-label={row ? `Row: ${label.toLowerCase()}` : label}
 									aria-pressed={pressed}
 									title={row ? `Move the row: ${label.toLowerCase()}` : label}
-									onClick={() => onChange(row ? setRowJustify(document, row.id, align) : updateElement(document, { ...node.element, settings: { ...node.element.settings, align } }))}
+									onClick={() => onChange(row ? setRowJustify(document, row.id, align, device) : updateElement(document, { ...node.element, settings: { ...node.element.settings, align } }))}
 								>
 									<Icon className="size-4" />
 								</Button>

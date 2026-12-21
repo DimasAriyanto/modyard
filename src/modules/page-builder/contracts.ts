@@ -121,6 +121,21 @@ const leafElementSchema = z.discriminatedUnion('type', [
 
 /** Where the elements of a row sit when they are not equally tall: at the top, in the middle, at the bottom, or stretched to the tallest */
 export const ITEM_ALIGNS = ['top', 'center', 'bottom', 'stretch'] as const;
+
+/** How the elements of a column are laid out: one under the other, or side by side and wrapping */
+export const COLUMN_FLOWS = ['stack', 'row'] as const;
+export const COLUMN_SPACINGS = ['sm', 'md', 'lg'] as const;
+export const COLUMN_JUSTIFIES = ['left', 'center', 'right'] as const;
+
+/** How elements are laid out. A tablet or a mobile may set its own; what it leaves out it takes from the larger screen */
+export const flowFieldsSchema = z.object({
+	flow: z.enum(COLUMN_FLOWS).optional(),
+	spacing: z.enum(COLUMN_SPACINGS).optional(),
+	justify: z.enum(COLUMN_JUSTIFIES).optional(),
+	itemsAlign: z.enum(ITEM_ALIGNS).optional(),
+});
+export type TFlowFields = z.infer<typeof flowFieldsSchema>;
+
 /** A group lays its elements out like a column does: a Stack puts them one under the other, a Row side by side */
 export const GROUP_FLOWS = ['stack', 'row'] as const;
 export const GROUP_SPACINGS = ['sm', 'md', 'lg'] as const;
@@ -139,6 +154,8 @@ export type TGroupElement = {
 		spacing?: (typeof GROUP_SPACINGS)[number];
 		justify?: (typeof GROUP_JUSTIFIES)[number];
 		itemsAlign?: (typeof ITEM_ALIGNS)[number];
+		tablet?: TFlowFields;
+		mobile?: TFlowFields;
 		elements: TPageElement[];
 	};
 };
@@ -153,6 +170,8 @@ const groupElementSchema: z.ZodType<TGroupElement> = z.object({
 		spacing: z.enum(GROUP_SPACINGS).optional(),
 		justify: z.enum(GROUP_JUSTIFIES).optional(),
 		itemsAlign: z.enum(ITEM_ALIGNS).optional(),
+		tablet: flowFieldsSchema.optional(),
+		mobile: flowFieldsSchema.optional(),
 		elements: z.array(z.lazy(() => pageElementSchema)).max(GROUP_MAX_ELEMENTS),
 	}),
 });
@@ -189,10 +208,7 @@ export const COLUMN_RADII = ['none', 'md', 'lg', 'xl', 'leaf-a', 'leaf-b', 'arch
 export const COLUMN_SHADOWS = ['none', 'sm', 'md', 'lg'] as const;
 export const COLUMN_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
 export const COLUMN_ALIGNS = ['top', 'center', 'bottom'] as const;
-/** How the elements of a column are laid out: one under the other, or side by side and wrapping */
-export const COLUMN_FLOWS = ['stack', 'row'] as const;
-export const COLUMN_SPACINGS = ['sm', 'md', 'lg'] as const;
-export const COLUMN_JUSTIFIES = ['left', 'center', 'right'] as const;export const ANIMATIONS = ['none', 'fade', 'up', 'left', 'right', 'zoom'] as const;
+export const ANIMATIONS = ['none', 'fade', 'up', 'left', 'right', 'zoom'] as const;
 
 /** The box around a column's content. All optional: a column saved before these existed looks as it did */
 export const columnSettingsSchema = z.object({
@@ -207,6 +223,9 @@ export const columnSettingsSchema = z.object({
 	spacing: z.enum(COLUMN_SPACINGS).optional(),
 	justify: z.enum(COLUMN_JUSTIFIES).optional(),
 	itemsAlign: z.enum(ITEM_ALIGNS).optional(),
+	/** The same four, for tablet and for mobile; the four above are for desktop */
+	tablet: flowFieldsSchema.optional(),
+	mobile: flowFieldsSchema.optional(),
 	image: sourceUrl.optional(),
 	focus: z.enum(IMAGE_FOCUS).optional(),
 	overlay: z.enum(IMAGE_OVERLAYS).optional(),

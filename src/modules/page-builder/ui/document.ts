@@ -15,6 +15,8 @@ import {
 	type TPageSection,
 } from '@/modules/page-builder/contracts';
 
+import { flowFor, setFlowFor } from '@/modules/page-builder/ui/flow';
+
 // crypto.randomUUID only exists on https and localhost
 const createId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -392,19 +394,19 @@ type TElementNode = Extract<TNode, { kind: 'element' }>;
 type TJustify = NonNullable<TGroupElement['content']['justify']>;
 
 /** The row an element sits in, when the column or group around it lays its elements side by side: who holds it, and where the row sits */
-export function rowOf(node: TElementNode): { id: string; justify: TJustify } | null {
+export function rowOf(node: TElementNode, device: 'desktop' | 'tablet' | 'mobile' = 'desktop'): { id: string; justify: TJustify } | null {
 	const group = node.groups.at(-1);
-	const layout = group ? group.content : node.column.settings;
+	const layout = flowFor(group ? group.content : node.column.settings, device);
 
-	return layout?.flow === 'row' ? { id: group?.id ?? node.column.id, justify: layout.justify ?? 'left' } : null;
+	return layout.flow === 'row' ? { id: group?.id ?? node.column.id, justify: layout.justify ?? 'left' } : null;
 }
 
 /** Moves a row, held by a column or a group, to the left, the middle or the right */
-export function setRowJustify(document: TPageDocument, holderId: string, justify: TJustify): TPageDocument {
+export function setRowJustify(document: TPageDocument, holderId: string, justify: TJustify, device: 'desktop' | 'tablet' | 'mobile' = 'desktop'): TPageDocument {
 	const holder = findNode(document, holderId);
-	if (holder?.kind === 'element' && holder.element.type === 'group') return updateElement(document, { ...holder.element, content: { ...holder.element.content, justify } });
+	if (holder?.kind === 'element' && holder.element.type === 'group') return updateElement(document, { ...holder.element, content: setFlowFor(holder.element.content, device, { justify }) });
 
-	return updateColumn(document, holderId, (column) => ({ ...column, settings: { ...column.settings, justify } }));
+	return updateColumn(document, holderId, (column) => ({ ...column, settings: setFlowFor(column.settings ?? {}, device, { justify }) }));
 }
 
 /** Applies `edit` to the elements of the column or group with this id */

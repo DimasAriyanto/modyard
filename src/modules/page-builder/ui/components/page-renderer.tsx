@@ -8,7 +8,8 @@
 import type { HTMLAttributes } from 'react';
 import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
-import type { TBlockData, TColumnSettings, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
+import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
+import type { TFlowSource } from '@/modules/page-builder/ui/flow';
 import { ELEMENT_LABELS } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { ImageLayer } from './render/image-layer';
@@ -107,7 +108,7 @@ function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement):
 
 const placeholder = (label: string) => <div className="rounded-md border border-dashed border-current/30 p-3 text-center text-sm opacity-60">{label}</div>;
 
-type TListProps = { elements: TPageElement[]; flow: Pick<TColumnSettings, 'flow' | 'spacing' | 'justify' | 'itemsAlign'> | undefined; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
+type TListProps = { elements: TPageElement[]; flow: TFlowSource | undefined; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
 
 /** The elements of a column or of a group, laid out one under the other or side by side. A group is an element that holds such a list */
 function ElementList({ elements, flow, document, data, editor }: TListProps) {
@@ -125,7 +126,7 @@ function ElementList({ elements, flow, document, data, editor }: TListProps) {
 				if (!body && !editor) return null;
 
 				return (
-					<div key={element.id} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor, flow?.flow === 'row'), outline(editor, element.id))}>
+					<div key={element.id} data-width={element.settings.width ?? 'auto'} {...editorProps(editor, element.id)} onDoubleClick={editor && element.type === 'icon' ? () => editor.onEdit?.(element.id) : undefined} className={cn(elementClasses(element, !!editor), outline(editor, element.id))}>
 						{/* An iframe or player would swallow the click that selects the element */}
 						<div className={cn(editor && (element.type === 'video' || element.type === 'form') && 'pointer-events-none')}>
 							{body ?? placeholder(`Empty ${ELEMENT_LABELS[element.type].toLowerCase()}`)}

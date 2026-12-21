@@ -7,7 +7,8 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { type TPageElement } from '@/modules/page-builder/contracts';
 import { useForms } from '@/modules/page-builder/ui/hooks/use-form';
 import { ChoiceField } from './choice-field';
-import { ITEM_CHOICES, ROW_POSITIONS } from './item-choices';
+import type { TViewport } from './canvas';
+import { FlowFields } from './flow-fields';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
 import { IconDialog } from './icon-dialog';
 
@@ -51,10 +52,12 @@ function IconPicker({ value, onChange }: { value: string; onChange: (name: strin
 interface ElementFieldsProps {
 	element: TPageElement;
 	onChange: (element: TPageElement) => void;
+	/** The screen being edited, for what can differ between screens */
+	device?: TViewport;
 }
 
 /** The inputs for one element's content */
-export function ElementFields({ element, onChange }: ElementFieldsProps) {
+export function ElementFields({ element, onChange, device = 'desktop' }: ElementFieldsProps) {
 	// Each case narrows `element`, so the patch is checked against that type's content
 	const patch = <T extends TPageElement>(target: T, content: Partial<T['content']>) =>
 		onChange({ ...target, content: { ...target.content, ...content } } as T);
@@ -245,14 +248,7 @@ export function ElementFields({ element, onChange }: ElementFieldsProps) {
 		case 'group':
 			return (
 				<>
-					<ChoiceField label="Elements" value={element.content.flow} options={[['stack', 'One under the other'], ['row', 'Side by side']]} onChange={(flow) => patch(element, { flow: flow as typeof element.content.flow })} />
-					{element.content.flow === 'row' && (
-						<>
-							<ChoiceField label="Space between" value={element.content.spacing ?? 'md'} options={[['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]} onChange={(spacing) => patch(element, { spacing: spacing as typeof element.content.spacing })} />
-							<ChoiceField buttons label="Items" value={element.content.itemsAlign ?? 'center'} options={ITEM_CHOICES} onChange={(itemsAlign) => patch(element, { itemsAlign: itemsAlign as typeof element.content.itemsAlign })} />
-							<ChoiceField buttons label="Row position" value={element.content.justify ?? 'left'} options={ROW_POSITIONS} onChange={(justify) => patch(element, { justify: justify as typeof element.content.justify })} />
-						</>
-					)}
+					<FlowFields source={element.content} device={device} onChange={(content) => onChange({ ...element, content })} />
 					<p className="text-sm text-muted-foreground">Click an element, then drag it onto this group, or select the group and add elements to put them inside.</p>
 				</>
 			);
