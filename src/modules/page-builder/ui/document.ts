@@ -121,6 +121,40 @@ const DEFAULT_BLOCKS: { [T in TBlockType]: Extract<TPageBlock, { type: T }> } = 
 	catalog: { type: 'catalog', heading: 'Our services', source: 'product', item_ids: [], columns: 3, showPrice: true, detail: true, buttonLabel: '', buttonUrl: '' },
 };
 
+/** Ready-made rows: a few elements already laid out, added to the page in one go */
+export const READY_LABELS = { 'icon-text': 'Icon + text', 'two-buttons': 'Two buttons' } as const;
+export type TReadyType = keyof typeof READY_LABELS;
+
+export function createReady(type: TReadyType): TPageElement {
+	const row = (content: Omit<TGroupElement['content'], 'flow'>): TGroupElement => ({
+		id: createId(),
+		type: 'group',
+		settings: { align: 'left' },
+		content: { flow: 'row', spacing: 'md', ...content },
+	});
+	const part = (kind: TElementType, content: object, align: 'left' | 'center' | 'right' = 'left') => ({ id: createId(), type: kind, settings: { align }, content }) as TPageElement;
+
+	if (type === 'icon-text') {
+		return row({
+			justify: 'left',
+			itemsAlign: 'top',
+			elements: [
+				part('icon', { name: 'Star', link: '', size: 'md', shape: 'circle', fill: 'soft' }),
+				part('text', { html: '<h3>Feature title</h3><p>Say what it does in a sentence or two.</p>' }),
+			],
+		});
+	}
+
+	return row({
+		justify: 'center',
+		itemsAlign: 'center',
+		elements: [
+			part('button', { label: 'Get started', url: '', variant: 'primary', newTab: false }, 'center'),
+			part('button', { label: 'Learn more', url: '', variant: 'outline', newTab: false }, 'center'),
+		],
+	});
+}
+
 export const createElement = (type: TElementType) =>
 	({ id: createId(), type, settings: { align: 'left' }, content: structuredClone(DEFAULT_CONTENT[type]) }) as TPageElement;
 
@@ -397,7 +431,7 @@ export const updateBlock = (document: TPageDocument, sectionId: string, block: T
 // ---------- drag and drop ----------
 
 /** Something on the canvas, or a new node taken from the inspector */
-export type TDragSource = { id: string } | { element: TElementType } | { block: TBlockType } | { columns: number | number[] };
+export type TDragSource = { id: string } | { element: TElementType } | { ready: TReadyType } | { block: TBlockType } | { columns: number | number[] };
 
 export type TDrop = {
 	/** Node under the pointer, `null` for the empty space after the last section */
@@ -411,7 +445,7 @@ export type TDrop = {
 type TKind = TNode['kind'];
 
 export function sourceKind(document: TPageDocument, source: TDragSource): TKind | null {
-	if ('element' in source) return 'element';
+	if ('element' in source || 'ready' in source) return 'element';
 	if ('block' in source || 'columns' in source) return 'section';
 
 	return findNode(document, source.id)?.kind ?? null;
@@ -459,7 +493,7 @@ export function resolveDrop(document: TPageDocument, source: TDragSource, drop: 
 			if (target.kind === 'element' && flattenElements([carried]).some((item) => item.id === target.element.id)) return null;
 			if (place.level + 1 + groupDepth(carried.content.elements) > GROUP_MAX_DEPTH) return null;
 		}
-		if ('element' in source && source.element === 'group' && place.level + 1 > GROUP_MAX_DEPTH) return null;
+		if ((('element' in source && source.element === 'group') || 'ready' in source) && place.level + 1 > GROUP_MAX_DEPTH) return null;
 
 		return place;
 	}
@@ -493,7 +527,7 @@ export function dropNode(document: TPageDocument, source: TDragSource, drop: TDr
 	}
 
 	if (place.kind === 'element') {
-		const element = moving?.kind === 'element' ? moving.element : createElement((source as { element: TElementType }).element);
+		const element = moving?.kind === 'element' ? moving.element : 'ready' in source ? createReady(source.ready) : createElement((source as { element: TElementType }).element);
 		const shift = moving?.kind === 'element' && containerId(moving) === place.containerId && moving.index < place.index ? 1 : 0;
 		const without: TPageDocument = moving ? removeNode(document, element.id) : document;
 

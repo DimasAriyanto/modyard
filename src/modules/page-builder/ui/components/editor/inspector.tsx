@@ -30,7 +30,7 @@ import { ElementLayout, ElementStyle, hasStyle } from './element-appearance';
 import { ElementFields } from './element-fields';
 import { SectionLayout, SectionStyle } from './section-settings';
 import { QuickLayoutGrid, ToolGrid, type TPaletteDrag } from './tool-grid';
-import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, SECTION_ICON } from './tools';
+import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, READY_TOOLS, SECTION_ICON } from './tools';
 
 const SECTION_TOOLS = [{ id: 'section', label: 'Section', icon: SECTION_ICON, source: { columns: 1 } }, ...BLOCK_TOOLS];
 const DESCRIPTIONS = {
@@ -178,7 +178,10 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						</TabsTrigger>
 					</TabsList>
 					<TabsContent value="content" className="mt-0">
-						<ToolGrid label="Add element" tools={ELEMENT_TOOLS} onAdd={add} paletteDrag={paletteDrag} searchable />
+						<div className="grid gap-4">
+							<ToolGrid label="Ready-made" tools={READY_TOOLS} onAdd={add} paletteDrag={paletteDrag} />
+							<ToolGrid label="Add element" tools={ELEMENT_TOOLS} onAdd={add} paletteDrag={paletteDrag} searchable />
+						</div>
 					</TabsContent>
 					<TabsContent value="style" className="mt-0">
 						<ColumnStyle column={node.column} onChange={(column) => onChange(updateColumn(document, column.id, () => column))} />
