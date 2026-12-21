@@ -14,6 +14,7 @@ import { CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE, type TContentLocale } from '@/
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { slugify } from '@/libs/string';
 import { createPageSchema, type TPage, type TPageEntry } from '@/modules/page-builder/contracts';
+import { buildPageTemplate, findPageTemplate } from '@/modules/page-builder/ui/templates';
 import { useCreatePage, useUpdatePage } from '@/modules/page-builder/ui/hooks/use-page';
 
 interface PageFormModalProps {
@@ -21,6 +22,8 @@ interface PageFormModalProps {
 	onClose: () => void;
 	/** `null` opens the form in create mode */
 	page: TPageEntry | null;
+	/** A new page starts from this template's sections; `null` starts it blank */
+	templateId?: string | null;
 	onCreated?: (page: TPage) => void;
 }
 
@@ -34,7 +37,7 @@ const toFormValues = (page: TPageEntry | null) => ({
 	seo_description: page?.seo_description ?? '',
 });
 
-export function PageFormModal({ isOpen, onClose, page, onCreated }: PageFormModalProps) {
+export function PageFormModal({ isOpen, onClose, page, templateId = null, onCreated }: PageFormModalProps) {
 	const [values, setValues] = useState(() => toFormValues(page));
 	const [error, setError] = useState('');
 
@@ -72,7 +75,7 @@ export function PageFormModal({ isOpen, onClose, page, onCreated }: PageFormModa
 				toast.success('Page updated');
 				onClose();
 			} else {
-				const { data } = await createMutation.mutateAsync(parsed.data);
+				const { data } = await createMutation.mutateAsync(templateId ? { ...parsed.data, document: buildPageTemplate(templateId) } : parsed.data);
 				toast.success('Page created');
 				onClose();
 				onCreated?.(data);
@@ -88,7 +91,7 @@ export function PageFormModal({ isOpen, onClose, page, onCreated }: PageFormModa
 			<DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>{page ? 'Page Settings' : 'Create Page'}</DialogTitle>
-					<DialogDescription>{page ? 'Change the title, address and language.' : 'Name the page, then build its content.'}</DialogDescription>
+					<DialogDescription>{page ? 'Change the title, address and language.' : templateId ? `Starting from “${findPageTemplate(templateId)?.name ?? 'a template'}”. Name the page, then change its content.` : 'Name the page, then build its content.'}</DialogDescription>
 				</DialogHeader>
 				<form onSubmit={handleSubmit} noValidate>
 					<div className="grid gap-4 py-4">

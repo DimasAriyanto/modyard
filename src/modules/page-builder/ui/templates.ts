@@ -158,6 +158,47 @@ export const SECTION_TEMPLATES: TSectionTemplate[] = [
 			]),
 	},
 	{
+		id: 'hero-plain',
+		name: 'Heading and a short intro',
+		category: 'intro',
+		build: () => build({ background: 'muted' }, [{ elements: [text('<h1>Page title</h1><p>One or two sentences that say what this page is about.</p>', 'center')] }]),
+	},
+	{
+		id: 'pricing',
+		name: 'Three plans',
+		category: 'content',
+		build: () =>
+			build({}, [
+				{
+					elements: [
+						text('<h2>Simple pricing</h2><p>Pick the plan that fits. Change it any time.</p>', 'center'),
+						part('card-grid', {
+							columns: 3,
+							items: [
+								{ imageUrl: '', title: 'Starter: $9 a month', text: 'For trying things out. One user and the basics.', linkUrl: '/contact', linkLabel: 'Choose Starter' },
+								{ imageUrl: '', title: 'Standard: $29 a month', text: 'For a growing team. Everything in Starter, and more room.', linkUrl: '/contact', linkLabel: 'Choose Standard' },
+								{ imageUrl: '', title: 'Premium: $79 a month', text: 'For busy teams. Everything in Standard, with priority help.', linkUrl: '/contact', linkLabel: 'Choose Premium' },
+							],
+						}),
+					],
+				},
+			]),
+	},
+	{
+		id: 'contact-form',
+		name: 'Contact details and a form',
+		category: 'content',
+		build: () =>
+			build({}, [
+				{
+					width: [5, 12],
+					elements: [text('<h2>Get in touch</h2><p>Tell us what you need and we will answer within a day.</p><p>Open Monday to Friday, 9:00 to 17:00.</p>')],
+				},
+				// The form is chosen after the page is made: forms belong to the site, not to the template
+				{ width: [7, 12], elements: [part('form', { form_id: '' })] },
+			]),
+	},
+	{
 		id: 'call-to-action',
 		name: 'Call to action',
 		category: 'action',
@@ -182,4 +223,38 @@ export function insertTemplate(document: TPageDocument, templateId: string, afte
 	const index = at === -1 ? document.sections.length : at + 1;
 
 	return { document: { sections: document.sections.toSpliced(index, 0, section) }, id: section.id };
+}
+
+export const PAGE_TEMPLATE_CATEGORIES = [
+	['home', 'Home'],
+	['about', 'About'],
+	['services', 'Services'],
+	['pricing', 'Pricing'],
+	['contact', 'Contact'],
+] as const;
+export type TPageTemplateCategory = (typeof PAGE_TEMPLATE_CATEGORIES)[number][0];
+
+export type TPageTemplate = {
+	id: string;
+	name: string;
+	category: TPageTemplateCategory;
+	/** The section templates the page is made of, from top to bottom */
+	sections: string[];
+};
+
+export const PAGE_TEMPLATES: TPageTemplate[] = [
+	{ id: 'page-home', name: 'Home page', category: 'home', sections: ['hero-image', 'features', 'numbers', 'testimonials', 'call-to-action'] },
+	{ id: 'page-about', name: 'About us', category: 'about', sections: ['hero-split', 'mosaic', 'numbers', 'call-to-action'] },
+	{ id: 'page-services', name: 'Services', category: 'services', sections: ['hero-split', 'features', 'testimonials', 'call-to-action'] },
+	{ id: 'page-pricing', name: 'Pricing', category: 'pricing', sections: ['hero-plain', 'pricing', 'call-to-action'] },
+	{ id: 'page-contact', name: 'Contact', category: 'contact', sections: ['hero-plain', 'contact-form'] },
+];
+
+export const findPageTemplate = (id: string) => PAGE_TEMPLATES.find((template) => template.id === id);
+
+/** The sections of a page template, new every time. An unknown template gives an empty page */
+export function buildPageTemplate(id: string): TPageDocument {
+	const template = findPageTemplate(id);
+
+	return { sections: (template?.sections ?? []).flatMap((sectionId) => findTemplate(sectionId)?.build() ?? []) };
 }

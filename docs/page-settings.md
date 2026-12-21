@@ -48,3 +48,14 @@ values do not change with the control.
 7. **Presets, not numbers.** Choices are named steps and theme colours, so a page keeps its look when the theme changes.
 8. **Optional and additive.** A new setting is optional and an unset value looks like before, so saved pages stay valid
    and need no migration.
+
+## Templates
+
+A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and
+no migration is needed. They live in `src/modules/page-builder/ui/templates.ts`.
+
+- **Section templates** (`SECTION_TEMPLATES`): shown in the Templates dialog of the editor, with categories on the side and a scaled live preview. One is added after the selected section.
+- **Page templates** (`PAGE_TEMPLATES`): a list of section template ids. "Add Page" opens the gallery first (`PageTemplateDialog`), then the form that names the page; the new page is created with the template's document (`createPageSchema` takes an optional `document`, which is cleaned like any saved one). "Blank page" starts empty.
+- **Adding one:** write a `build()` that returns a section, using the element helpers in the file, and add it to the list. A page template only names section templates, so a new section template shows in both galleries as soon as a page uses it.
+- **Rules:** text in English, pictures from `public/demo/` (our own SVGs), no content that depends on a module that may not be installed. An element that needs data, such as a form, is left empty for the person to choose.
+

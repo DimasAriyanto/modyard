@@ -25,11 +25,15 @@ import type { TPageEntry } from '@/modules/page-builder/contracts';
 import { useDeletePage, usePages, useUnpublishPage } from '@/modules/page-builder/ui/hooks/use-page';
 import { createPageColumns } from './page-columns';
 import { PageFormModal } from './page-form-modal';
+import { PageTemplateDialog } from './editor/template-dialog';
 
 export function PageListWrapper() {
 	const router = useRouter();
 	const [showModal, setShowModal] = useState(false);
 	const [editing, setEditing] = useState<TPageEntry | null>(null);
+	// A new page starts in the gallery of templates; what is picked there goes to the form that names it
+	const [choosing, setChoosing] = useState(false);
+	const [template, setTemplate] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<TPageEntry | null>(null);
 	// The dashboard links here with `?new=1` to start a new entry
 	const [createRequested, setCreateRequested] = useQueryState('new');
@@ -50,7 +54,8 @@ export function PageListWrapper() {
 
 	const openModal = (item: TPageEntry | null) => {
 		setEditing(item);
-		setShowModal(true);
+		if (item) setShowModal(true);
+		else setChoosing(true);
 	};
 
 	const handleUnpublish = async (item: TPageEntry) => {
@@ -112,13 +117,24 @@ export function PageListWrapper() {
 				isLoading={isLoading}
 			/>
 
-			<PageFormModal
-				isOpen={showModal || (canManage && !!createRequested)}
+			<PageTemplateDialog
+				open={choosing || (canManage && !!createRequested && !showModal)}
+				onPick={(id) => {
+					setEditing(null);
+					setTemplate(id);
+					setShowModal(true);
+				}}
 				onClose={() => {
-					setShowModal(false);
+					setChoosing(false);
 					setCreateRequested(null);
 				}}
+			/>
+
+			<PageFormModal
+				isOpen={showModal}
+				onClose={() => setShowModal(false)}
 				page={editing}
+				templateId={template}
 				onCreated={(created) => router.push(`/gundala-admin/d/page-builder/${created.id}`)}
 			/>
 
