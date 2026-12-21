@@ -83,6 +83,29 @@ lines show the new widths while pulling.
   same reason. It turns off the column's own dragging while it is held.
 - One pull is one undo step (a shared merge key), as long as it is not paused for over a second.
 
+## Shapes along the edge of a section
+
+A section can have a shape on its top and bottom edge (`dividerTop`, `dividerBottom`: `shape`, `height`, `flip`), all optional,
+so saved pages stay valid and need no migration. The shapes are our own paths on a 1200 x 120 canvas in `dividers.ts`;
+`render/divider.tsx` draws them and has no hooks, so they render on the server too.
+
+- **Colour:** a shape is filled with the background of the section on the other side of the edge (`fillOf` in
+  `page-renderer.tsx`), so the two blend. At the top of the page, at the end of it, or next to a section with a picture,
+  it is the page's own background.
+- **Space:** the shape sits inside the section. A section with little space of its own (`none` or `sm` padding) gets
+  `DIVIDER_CLEARANCE` so the content stays clear of it; heights are small enough for the larger paddings.
+- **Adding a shape:** add it to `DIVIDER_SHAPES` in `contracts.ts` and to `DIVIDERS` in `dividers.ts` with a name, a
+  category and a path that is filled from the shape down to the bottom edge. Nothing else changes: the picker lists it.
+
+### The full-panel picker
+
+`FullPagePicker` (`editor/full-picker.tsx`) is for choosing from many things that can be drawn, where the popover of
+`PreviewField` (about 5 to 12 choices) is too small. It takes over the whole settings panel: a path back ("‹ Section /
+Bottom shape"), the chosen value with a button to remove it, extra settings for that value, a search box (from 8 choices),
+tabs by group, and named tiles on a checkerboard. Pointing at a tile shows it on the canvas without saving: the editor
+keeps this in `preview`, which is never put in the history. Use it for the next long list, such as background patterns
+or a library of pictures; `ShapePicker` is the example to copy.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and

@@ -331,6 +331,19 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 export type TPageBlock = z.infer<typeof pageBlockSchema>;
 export type TBlockType = TPageBlock['type'];
 
+/** The shapes a section's edge can take. Drawn in `dividers.ts` */
+export const DIVIDER_SHAPES = ['wave', 'double-wave', 'tilt', 'arch', 'bowl', 'triangle', 'zigzag', 'clouds', 'steps'] as const;
+export const DIVIDER_HEIGHTS = ['sm', 'md', 'lg'] as const;
+
+/** A shape along the top or bottom edge of a section, in the colour of the section next to it */
+export const dividerSchema = z.object({
+	shape: z.enum(DIVIDER_SHAPES),
+	height: z.enum(DIVIDER_HEIGHTS).optional(),
+	/** Mirrored left to right */
+	flip: z.boolean().optional(),
+});
+export type TDivider = z.infer<typeof dividerSchema>;
+
 export const SECTION_BACKGROUNDS = ['none', 'muted', 'primary', 'dark'] as const;
 export const SECTION_PADDINGS = ['none', 'sm', 'md', 'lg'] as const;
 /** `narrow` is a column of text, for long reading such as an article or a legal page */
@@ -365,6 +378,8 @@ export const pageSectionSchema = z
 			align: z.enum(SECTION_ALIGNS).optional(),
 			borderTop: z.enum(SECTION_BORDERS).optional(),
 			borderBottom: z.enum(SECTION_BORDERS).optional(),
+			dividerTop: dividerSchema.optional(),
+			dividerBottom: dividerSchema.optional(),
 			animation: z.enum(ANIMATIONS).optional(),
 			hideOn: z.array(z.enum(DEVICES)).max(3).optional(),
 			layout: z.enum(SECTION_LAYOUTS).optional(),

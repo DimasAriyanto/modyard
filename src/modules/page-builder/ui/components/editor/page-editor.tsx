@@ -55,12 +55,15 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 	const document = history.present;
 	const blockData = useBlockData(document, initial.locale);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
+	// A version of the page shown on the canvas for now, such as a shape that is pointed at. It is never saved
+	const [preview, setPreview] = useState<TPageDocument | null>(null);
 	const [itemFocus, setItemFocus] = useState<{ id: string; index: number; seq: number } | null>(null);
 	// A request for the cursor is for the element that is selected now; it must not wait for a later selection
 	const [focusSelection, setFocusSelection] = useState(selectedId);
 	if (focusSelection !== selectedId) {
 		setFocusSelection(selectedId);
 		setItemFocus(null);
+		setPreview(null);
 	}
 	const [viewport, setViewport] = useState<TViewport>('desktop');
 	const [showSettings, setShowSettings] = useState(false);
@@ -246,6 +249,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 					paletteDrag={drag.paletteProps}
 					viewport={viewport}
 					onTemplates={() => setTemplatesOpen(true)}
+					onPreview={setPreview}
 				/>
 			}
 			structure={<Structure document={document} selectedId={selectedId} onSelect={setSelectedId} onEdit={select} onRemove={requestRemove} />}
@@ -288,7 +292,7 @@ function EditorSurface({ type, initial, onReload }: { type: TEntryType; initial:
 				<EditorCanvas
 					key={canvasRun}
 					viewport={viewport}
-					document={document}
+					document={preview ?? document}
 					data={blockData}
 					editor={{
 						selectedId,

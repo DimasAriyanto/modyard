@@ -1,6 +1,6 @@
 'use client';
 
-import { createElement } from 'react';
+import { createElement, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Columns3, Copy, LayoutPanelTop, Plus, Rows3, Trash2, Ungroup, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -29,6 +29,7 @@ import { ColumnLayout, ColumnStyle } from './column-settings';
 import { ElementLayout, ElementStyle, hasStyle } from './element-appearance';
 import { ElementFields } from './element-fields';
 import { SectionLayout, SectionStyle } from './section-settings';
+import { ShapePicker, type TEdge } from './shape-picker';
 import type { TViewport } from './canvas';
 import { QuickLayoutGrid, ToolGrid, type TPaletteDrag } from './tool-grid';
 import { BLOCK_TOOLS, ELEMENT_TOOLS, nodeIcon, nodeLabel, READY_TOOLS, SECTION_ICON } from './tools';
@@ -54,11 +55,16 @@ interface InspectorProps {
 	viewport: TViewport;
 	/** Opens the dialog of ready-made sections */
 	onTemplates: () => void;
+	/** Shows another version of the page on the canvas without saving it, such as a shape that is pointed at. `null` brings the saved page back */
+	onPreview: (document: TPageDocument | null) => void;
 }
 
 /** The "Components" tab: what can be added, or the settings of whatever is selected */
-export function Inspector({ document, selectedId, onSelect, onChange, onRemove, paletteDrag, viewport, onTemplates }: InspectorProps) {
+export function Inspector({ document, selectedId, onSelect, onChange, onRemove, paletteDrag, viewport, onTemplates, onPreview }: InspectorProps) {
 	const node = findNode(document, selectedId);
+	// The edge of a section whose shapes are being chosen, which takes over the whole panel
+	const [shapeEdit, setShapeEdit] = useState<{ sectionId: string; edge: TEdge } | null>(null);
+	if (shapeEdit && (node?.kind !== 'section' || node.section.id !== shapeEdit.sectionId)) setShapeEdit(null);
 	// Offered only when an installed module has something to list
 	const { data: catalog } = useCatalogSources();
 	const sectionTools = catalog?.data?.length ? SECTION_TOOLS : SECTION_TOOLS.filter((tool) => tool.id !== 'catalog');
@@ -115,6 +121,18 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 	const elementRow = node.kind === 'element' ? rowOf(node, viewport) : null;
 	const setSection = (settings: TPageSection['settings']) => onChange(updateSection(document, node.section.id, (section) => ({ ...section, settings })));
 
+	if (node.kind === 'section' && shapeEdit?.sectionId === node.section.id) {
+		return (
+			<ShapePicker
+				section={node.section}
+				edge={shapeEdit.edge}
+				onChange={setSection}
+				onPreview={(settings) => onPreview(settings ? updateSection(document, node.section.id, (section) => ({ ...section, settings })) : null)}
+				onBack={() => setShapeEdit(null)}
+			/>
+		);
+	}
+
 	return (
 		<div className="grid gap-5">
 			<div className="grid gap-2">
@@ -165,7 +183,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						{block && <BlockFields block={block} onChange={(next) => onChange(updateBlock(document, node.section.id, next), node.section.id)} />}
 					</TabsContent>
 					<TabsContent value="style" className="mt-0">
-						<SectionStyle section={node.section} onChange={setSection} />
+						<SectionStyle section={node.section} onChange={setSection} onShape={(edge) => setShapeEdit({ sectionId: node.section.id, edge })} />
 					</TabsContent>
 					<TabsContent value="layout" className="mt-0">
 						<SectionLayout section={node.section} onChange={setSection} />

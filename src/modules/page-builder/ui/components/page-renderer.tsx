@@ -17,6 +17,7 @@ import { columnClasses, flowClasses } from './render/column-style';
 import { elementBody, elementClasses, fillsColumn, type TInlineEdit } from './render/elements';
 import type { TItemControls } from './render/item-controls';
 import type { TItemOp } from '@/modules/page-builder/ui/document';
+import { SectionDivider, type TDividerFill } from './render/divider';
 import { RevealOnScroll } from './render/reveal';
 import { rowClasses, sectionClasses, stretches } from './render/section-style';
 
@@ -189,9 +190,12 @@ function Column({ column, document, data, editor, grid }: TColumnProps) {
 	);
 }
 
-type TSectionProps = { section: TPageSection; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor };
+/** What a shape along a section's edge is filled with: the background of the section on the other side. A picture has no one colour, so it leaves the page's */
+const fillOf = (section: TPageSection | undefined): TDividerFill => (section && !section.settings.image ? section.settings.background : 'none');
 
-function Section({ section, document, data, editor }: TSectionProps) {
+type TSectionProps = { section: TPageSection; document: TPageDocument; data?: TBlockData; editor?: TRendererEditor; before?: TPageSection; after?: TPageSection };
+
+function Section({ section, document, data, editor, before, after }: TSectionProps) {
 	const { background, width, image, overlay, focus, animation } = section.settings;
 	const container = width !== 'full' && ['mx-auto px-4 @2xl:px-6', width === 'narrow' ? 'max-w-3xl' : 'max-w-7xl'];
 
@@ -203,6 +207,8 @@ function Section({ section, document, data, editor }: TSectionProps) {
 			className={cn(sectionClasses(section.settings, !!editor), outline(editor, section.id))}
 		>
 			{image && <ImageLayer src={image} focus={focus} overlay={overlay} />}
+			{section.settings.dividerTop && <SectionDivider edge="top" divider={section.settings.dividerTop} fill={fillOf(before)} />}
+			{section.settings.dividerBottom && <SectionDivider edge="bottom" divider={section.settings.dividerBottom} fill={fillOf(after)} />}
 			{section.block ? (
 				<div className={cn(container, 'w-full')}>
 					<BlockView
@@ -239,8 +245,8 @@ export function PageRenderer({ document, data, editor }: { document: TPageDocume
 	return (
 		<div className="@container">
 			{!editor && <RevealOnScroll />}
-			{document.sections.map((section) => (
-				<Section key={section.id} section={section} document={document} data={data} editor={editor} />
+			{document.sections.map((section, index) => (
+				<Section key={section.id} section={section} document={document} data={data} editor={editor} before={document.sections[index - 1]} after={document.sections[index + 1]} />
 			))}
 		</div>
 	);

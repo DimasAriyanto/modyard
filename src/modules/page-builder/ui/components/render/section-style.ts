@@ -2,6 +2,7 @@
 import { cn } from '@/libs/utils';
 import type { TPageSection } from '@/modules/page-builder/contracts';
 import { HIDE_ON } from './elements';
+import { DIVIDER_CLEARANCE } from './divider';
 import { imageTextClass } from './image-layer';
 
 type TSettings = TPageSection['settings'];
@@ -31,7 +32,9 @@ export const stretches = (settings: TSettings) => settings.align === 'stretch' &
 
 /** `editing` keeps a hidden section visible, dimmed */
 export function sectionClasses(settings: TSettings, editing: boolean) {
-	const { background, padding, minHeight = 'auto', align = 'top', borderTop = 'none', borderBottom = 'none', image, overlay, hideOn = [] } = settings;
+	const { background, padding, minHeight = 'auto', align = 'top', borderTop = 'none', borderBottom = 'none', image, overlay, hideOn = [], dividerTop, dividerBottom } = settings;
+	// A shape sits in the section's own space, so a section with little of it makes room
+	const thin = padding === 'none' || padding === 'sm';
 
 	return cn(
 		BACKGROUNDS[background],
@@ -44,6 +47,9 @@ export function sectionClasses(settings: TSettings, editing: boolean) {
 		BORDER_BOTTOM[borderBottom],
 		// A picture comes with the text colour that reads on its wash, whatever the colour behind it
 		image && ['relative isolate', imageTextClass(overlay)],
+		(dividerTop || dividerBottom) && 'relative',
+		thin && dividerTop && DIVIDER_CLEARANCE.top,
+		thin && dividerBottom && DIVIDER_CLEARANCE.bottom,
 		editing ? hideOn.length > 0 && 'opacity-40' : hideOn.map((device) => HIDE_ON[device]),
 	);
 }
