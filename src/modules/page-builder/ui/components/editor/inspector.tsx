@@ -13,6 +13,8 @@ import {
 	findNode,
 	groupNode,
 	moveNode,
+	rowOf,
+	setRowJustify,
 	ungroupNode,
 	updateBlock,
 	updateColumn,
@@ -101,6 +103,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 		onChange(result.document);
 		onSelect(result.id);
 	};
+	const elementRow = node.kind === 'element' ? rowOf(node) : null;
 	const setSection = (settings: TPageSection['settings']) => onChange(updateSection(document, node.section.id, (section) => ({ ...section, settings })));
 
 	return (
@@ -211,7 +214,7 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 						</TabsContent>
 					)}
 					<TabsContent value="layout" className="mt-0">
-						<ElementLayout element={node.element} hiddenByColumn={node.column.settings?.hideOn ?? []} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
+						<ElementLayout row={elementRow ? { justify: elementRow.justify, onJustify: (justify) => onChange(setRowJustify(document, elementRow.id, justify as 'left' | 'center' | 'right')) } : undefined} element={node.element} hiddenByColumn={node.column.settings?.hideOn ?? []} onChange={(settings) => onChange(updateElement(document, { ...node.element, settings }))} />
 					</TabsContent>
 				</Tabs>
 			)}

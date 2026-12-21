@@ -4,7 +4,7 @@ import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, A
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
-import { duplicateNode, findNode, groupNode, moveNode, ungroupNode, updateElement } from '@/modules/page-builder/ui/document';
+import { duplicateNode, findNode, groupNode, moveNode, rowOf, setRowJustify, ungroupNode, updateElement } from '@/modules/page-builder/ui/document';
 import { nodeLabel } from './tools';
 
 const ALIGN_BUTTONS = [
@@ -29,6 +29,8 @@ export function QuickBar({ document, id, onChange, onRemove, onSelect }: QuickBa
 	const sideways = node.kind === 'column';
 	const name = nodeLabel(node).toLowerCase();
 	const button = 'size-7 p-0';
+	// In a row, where an element sits is up to the row, so the buttons move the row
+	const row = node.kind === 'element' ? rowOf(node) : null;
 
 	return (
 		// Clicks and drags here belong to the bar, not to the page underneath
@@ -45,20 +47,24 @@ export function QuickBar({ document, id, onChange, onRemove, onSelect }: QuickBa
 			<div data-actions className="flex items-center gap-0.5">
 				{node.kind === 'element' && (
 					<>
-						{ALIGN_BUTTONS.map(({ align, label, icon: Icon }) => (
-							<Button
-								key={align}
-								variant={node.element.settings.align === align ? 'secondary' : 'ghost'}
-								size="sm"
-								className={button}
-								aria-label={label}
-								aria-pressed={node.element.settings.align === align}
-								title={label}
-								onClick={() => onChange(updateElement(document, { ...node.element, settings: { ...node.element.settings, align } }))}
-							>
-								<Icon className="size-4" />
-							</Button>
-						))}
+						{ALIGN_BUTTONS.map(({ align, label, icon: Icon }) => {
+							const pressed = (row ? row.justify : node.element.settings.align) === align;
+
+							return (
+								<Button
+									key={align}
+									variant={pressed ? 'secondary' : 'ghost'}
+									size="sm"
+									className={button}
+									aria-label={row ? `Row: ${label.toLowerCase()}` : label}
+									aria-pressed={pressed}
+									title={row ? `Move the row: ${label.toLowerCase()}` : label}
+									onClick={() => onChange(row ? setRowJustify(document, row.id, align) : updateElement(document, { ...node.element, settings: { ...node.element.settings, align } }))}
+								>
+									<Icon className="size-4" />
+								</Button>
+							);
+						})}
 						<Separator orientation="vertical" className="mx-0.5 h-4!" />
 					</>
 				)}

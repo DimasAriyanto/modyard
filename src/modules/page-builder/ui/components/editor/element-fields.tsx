@@ -7,7 +7,7 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { type TPageElement } from '@/modules/page-builder/contracts';
 import { useForms } from '@/modules/page-builder/ui/hooks/use-form';
 import { ChoiceField } from './choice-field';
-import { ITEM_CHOICES } from './item-choices';
+import { ITEM_CHOICES, ROW_POSITIONS } from './item-choices';
 import { ImageField, ItemsField, SwitchField, TextField } from './fields';
 import { IconDialog } from './icon-dialog';
 
@@ -250,7 +250,7 @@ export function ElementFields({ element, onChange }: ElementFieldsProps) {
 						<>
 							<ChoiceField label="Space between" value={element.content.spacing ?? 'md'} options={[['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]} onChange={(spacing) => patch(element, { spacing: spacing as typeof element.content.spacing })} />
 							<ChoiceField buttons label="Items" value={element.content.itemsAlign ?? 'center'} options={ITEM_CHOICES} onChange={(itemsAlign) => patch(element, { itemsAlign: itemsAlign as typeof element.content.itemsAlign })} />
-							<ChoiceField label="Row position" value={element.content.justify ?? 'left'} options={[['left', 'Left'], ['center', 'Center'], ['right', 'Right']]} onChange={(justify) => patch(element, { justify: justify as typeof element.content.justify })} />
+							<ChoiceField buttons label="Row position" value={element.content.justify ?? 'left'} options={ROW_POSITIONS} onChange={(justify) => patch(element, { justify: justify as typeof element.content.justify })} />
 						</>
 					)}
 					<p className="text-sm text-muted-foreground">Click an element, then drag it onto this group, or select the group and add elements to put them inside.</p>
