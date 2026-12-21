@@ -50,13 +50,14 @@ interface EditorCanvasProps {
 	note: string | null;
 	onClearSelection: () => void;
 	onAdd: (source: TDragSource) => void;
+	onTemplates: () => void;
 }
 
 /**
  * Lays the page out at the chosen width and shrinks it when the canvas is narrower, so a desktop
  * layout stays a desktop layout beside the sidebar and component panel.
  */
-export function EditorCanvas({ viewport, document, editor, data, dragProps, published, isHome, note, onClearSelection, onAdd }: EditorCanvasProps) {
+export function EditorCanvas({ viewport, document, editor, data, dragProps, published, isHome, note, onClearSelection, onAdd, onTemplates }: EditorCanvasProps) {
 	const [available, setAvailable] = useState(0);
 	const measure = useCallback((element: HTMLDivElement | null) => {
 		if (!element) return;
@@ -112,13 +113,13 @@ export function EditorCanvas({ viewport, document, editor, data, dragProps, publ
 											<p className="text-foreground text-sm font-medium">Start with a section</p>
 											<p className="mt-1 text-xs">Sections hold everything on the page.</p>
 										</div>
-										<QuickSectionActions onAdd={onAdd} />
+										<QuickSectionActions onAdd={onAdd} onTemplates={onTemplates} />
 									</div>
 								</div>
 							) : (
 								<>
 									<PageRenderer document={document} data={data} editor={editor} />
-									<QuickSectionActions onAdd={onAdd} className="p-6" />
+									<QuickSectionActions onAdd={onAdd} onTemplates={onTemplates} className="p-6" />
 								</>
 							)}
 						</div>

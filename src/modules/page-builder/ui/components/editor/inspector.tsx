@@ -1,7 +1,7 @@
 'use client';
 
 import { createElement } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Columns3, Copy, Plus, Rows3, Trash2, Ungroup, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Columns3, Copy, LayoutPanelTop, Plus, Rows3, Trash2, Ungroup, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/libs/utils';
@@ -52,10 +52,12 @@ interface InspectorProps {
 	paletteDrag: TPaletteDrag;
 	/** The screen the page is shown at, so what differs between screens is edited for it */
 	viewport: TViewport;
+	/** Opens the dialog of ready-made sections */
+	onTemplates: () => void;
 }
 
 /** The "Components" tab: what can be added, or the settings of whatever is selected */
-export function Inspector({ document, selectedId, onSelect, onChange, onRemove, paletteDrag, viewport }: InspectorProps) {
+export function Inspector({ document, selectedId, onSelect, onChange, onRemove, paletteDrag, viewport, onTemplates }: InspectorProps) {
 	const node = findNode(document, selectedId);
 	// Offered only when an installed module has something to list
 	const { data: catalog } = useCatalogSources();
@@ -80,6 +82,10 @@ export function Inspector({ document, selectedId, onSelect, onChange, onRemove, 
 					<h3 className="text-sm font-semibold">Start with a section</h3>
 					<p className="text-muted-foreground text-xs leading-relaxed">Sections hold the columns and content. Click to add, or drag onto the page.</p>
 				</div>
+				<Button variant="outline" size="sm" className="justify-start" onClick={onTemplates}>
+					<LayoutPanelTop className="mr-2 size-4" />
+					Browse templates
+				</Button>
 				<ToolGrid label="Page sections" tools={sectionTools} onAdd={add} paletteDrag={paletteDrag} />
 				<QuickLayoutGrid onAdd={add} paletteDrag={paletteDrag} />
 			</div>
