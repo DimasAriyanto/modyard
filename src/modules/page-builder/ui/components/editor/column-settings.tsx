@@ -1,17 +1,18 @@
 'use client';
 
-import { ANIMATIONS, COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, COLUMN_SPACINGS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
+import { COLUMN_BACKGROUNDS, COLUMN_BORDERS, COLUMN_HEIGHTS, COLUMN_PADDINGS, COLUMN_ROWS, COLUMN_SHADOWS, COLUMN_SPACINGS, DEVICES, IMAGE_FOCUS, IMAGE_OVERLAYS, type TColumnSettings, type TPageColumn } from '@/modules/page-builder/contracts';
 import { AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Columns3, Rows3 } from 'lucide-react';
 import { ChoiceField, type TChoice } from './choice-field';
 import { ImageField, SwitchField } from './fields';
-import { ShapeField, type TShapeOption } from './shape-field';
+import { ANIMATION_TILES } from './animation-options';
+import { PreviewField, type TPreviewOption } from './preview-field';
 
 const label = <T extends string>(values: readonly T[], names: Record<T, string>): TChoice[] => values.map((value) => [value, names[value]]);
 
 const BACKGROUNDS = label(COLUMN_BACKGROUNDS, { none: 'None', muted: 'Muted', card: 'Card', primary: 'Primary', dark: 'Dark' });
 const BORDERS = label(COLUMN_BORDERS, { none: 'None', thin: 'Thin', thick: 'Thick' });
 // The tiles are small, so the corners are scaled down to read the same way as on the page
-const RADII: TShapeOption[] = [
+const RADII: TPreviewOption[] = [
 	{ value: 'none', name: 'None', preview: 'rounded-none' },
 	{ value: 'md', name: 'Medium', preview: 'rounded-sm' },
 	{ value: 'lg', name: 'Large', preview: 'rounded-md' },
@@ -31,7 +32,6 @@ const ALIGNS: TChoice[] = [['top', 'Top', AlignVerticalJustifyStart], ['center',
 const FLOWS: TChoice[] = [['stack', 'One under the other', Rows3], ['row', 'Side by side', Columns3]];
 const SPACINGS = label(COLUMN_SPACINGS, { sm: 'Small', md: 'Medium', lg: 'Large' });
 const JUSTIFIES: TChoice[] = [['left', 'Left', AlignHorizontalJustifyStart], ['center', 'Center', AlignHorizontalJustifyCenter], ['right', 'Right', AlignHorizontalJustifyEnd]];
-const ANIMATION_LABELS = label(ANIMATIONS, { none: 'None', fade: 'Fade in', up: 'Rise up', left: 'Slide from left', right: 'Slide from right', zoom: 'Zoom in' });
 const WIDTHS: TChoice[] = Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1} of 12`]);
 
 type TProps = { column: TPageColumn; onChange: (column: TPageColumn) => void };
@@ -52,10 +52,10 @@ export function ColumnStyle({ column, onChange }: TProps) {
 				</>
 			)}
 			<ChoiceField buttons label="Border" value={settings.border ?? 'none'} options={BORDERS} onChange={(v) => set({ border: v as TColumnSettings['border'] })} />
-			<ShapeField label="Corners" value={settings.radius ?? 'none'} options={RADII} onChange={(v) => set({ radius: v as TColumnSettings['radius'] })} />
+			<PreviewField label="Corners" value={settings.radius ?? 'none'} options={RADII} onChange={(v) => set({ radius: v as TColumnSettings['radius'] })} />
 			<ChoiceField buttons label="Shadow" value={settings.shadow ?? 'none'} options={SHADOWS} onChange={(v) => set({ shadow: v as TColumnSettings['shadow'] })} />
 			<ChoiceField buttons label="Space inside" value={settings.padding ?? 'none'} options={PADDINGS} onChange={(v) => set({ padding: v as TColumnSettings['padding'] })} />
-			<ChoiceField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_LABELS} onChange={(v) => set({ animation: v as TColumnSettings['animation'] })} />
+			<PreviewField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_TILES} onChange={(v) => set({ animation: v as TColumnSettings['animation'] })} />
 		</div>
 	);
 }

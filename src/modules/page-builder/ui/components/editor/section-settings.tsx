@@ -1,6 +1,8 @@
 'use client';
 
-import { ANIMATIONS, DEVICES, GRID_GAPS, GRID_ROW_HEIGHTS, IMAGE_FOCUS, MAX_COLUMNS, SECTION_ALIGNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_LAYOUTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
+import { DEVICES, GRID_GAPS, GRID_ROW_HEIGHTS, IMAGE_FOCUS, MAX_COLUMNS, SECTION_ALIGNS, SECTION_BACKGROUNDS, SECTION_BORDERS, SECTION_HEIGHTS, SECTION_LAYOUTS, SECTION_OVERLAYS, SECTION_PADDINGS, SECTION_WIDTHS, type TPageSection } from '@/modules/page-builder/contracts';
+import { ANIMATION_TILES } from './animation-options';
+import { PreviewField } from './preview-field';
 import { ChoiceField } from './choice-field';
 import { ImageField, SwitchField } from './fields';
 
@@ -17,7 +19,6 @@ const LAYOUTS = label(SECTION_LAYOUTS, { columns: 'Columns', grid: 'Grid' });
 const ROW_HEIGHTS = label(GRID_ROW_HEIGHTS, { sm: 'Small', md: 'Medium', lg: 'Large' });
 const GAPS = label(GRID_GAPS, { none: 'None', sm: 'Small', md: 'Medium', lg: 'Large' });
 const ALIGNS = label(SECTION_ALIGNS, { top: 'Top', center: 'Middle', bottom: 'Bottom' });
-const ANIMATION_LABELS = label(ANIMATIONS, { none: 'None', fade: 'Fade in', up: 'Rise up', left: 'Slide from left', right: 'Slide from right', zoom: 'Zoom in' });
 
 type TSettings = TPageSection['settings'];
 type TProps = { section: TPageSection; onChange: (settings: TSettings) => void };
@@ -39,7 +40,7 @@ export function SectionStyle({ section, onChange }: TProps) {
 			)}
 			<ChoiceField label="Top border" value={settings.borderTop ?? 'none'} options={BORDERS} onChange={(v) => set({ borderTop: v as TSettings['borderTop'] })} />
 			<ChoiceField label="Bottom border" value={settings.borderBottom ?? 'none'} options={BORDERS} onChange={(v) => set({ borderBottom: v as TSettings['borderBottom'] })} />
-			<ChoiceField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_LABELS} onChange={(v) => set({ animation: v as TSettings['animation'] })} />
+			<PreviewField label="Animation" value={settings.animation ?? 'none'} options={ANIMATION_TILES} onChange={(v) => set({ animation: v as TSettings['animation'] })} />
 		</div>
 	);
 }
