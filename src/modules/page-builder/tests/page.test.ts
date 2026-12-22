@@ -47,6 +47,9 @@ import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
 import { elementBody } from '@/modules/page-builder/ui/components/render/elements';
 import { hasInlineIcons, htmlWithIcons } from '@/modules/page-builder/ui/components/render/html-with-icons';
 import { videoSource } from '@/modules/page-builder/ui/video';
+import { ELEMENT_CONTENT, ELEMENT_ORDER } from '@/modules/page-builder/elements/content';
+import { uiOf } from '@/modules/page-builder/elements/ui';
+import { ELEMENT_TOOLS } from '@/modules/page-builder/ui/components/editor/tools';
 import { call, createUser, fails, ok } from '../../../../tests/helpers';
 
 const section = (...elements: unknown[]) => ({
@@ -198,6 +201,54 @@ test('every element and block starts out valid', () => {
 	const sections = [column, ...(Object.keys(BLOCK_LABELS) as TBlockType[]).map(createBlockSection)];
 
 	assert.equal(pageDocumentSchema.safeParse({ sections }).error, undefined);
+});
+
+test('an element that has its own folder is complete and keeps its place in the tool list', () => {
+	assert.equal(new Set(ELEMENT_ORDER).size, ELEMENT_ORDER.length, 'a type is listed twice');
+	assert.deepEqual(Object.keys(ELEMENT_LABELS), [...ELEMENT_ORDER]);
+
+	for (const [type, content] of Object.entries(ELEMENT_CONTENT)) {
+		const ui = uiOf(type as TElementType);
+		assert.ok(ui, `${type} has no editor side`);
+		assert.equal(typeof ui.body, 'function');
+		assert.equal(typeof ui.Fields, 'function');
+		assert.ok(ui.icon);
+		assert.equal(ELEMENT_LABELS[type as TElementType], content.label);
+
+		const made = createElement(type as TElementType);
+		assert.deepEqual(made.content, content.defaults);
+		assert.equal(pageDocumentSchema.safeParse({ sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [made] }] }] }).error, undefined);
+	}
+
+	// The tool list follows the order, less the kinds that are not offered
+	const offered = ELEMENT_TOOLS.map((tool) => tool.id);
+	assert.deepEqual(offered, ELEMENT_ORDER.filter((type) => !['heading', 'paragraph', 'rich-text', 'group'].includes(type)));
+	assert.ok(ELEMENT_TOOLS.every((tool) => tool.icon !== undefined && tool.label !== ''));
+});
+
+test('the elements in their own folders are drawn as they always were', () => {
+	const draw = (item: TPageElement, editing = false) => {
+		const body = elementBody(item, { sections: [] }, undefined, editing);
+
+		return body === null ? null : renderToStaticMarkup(body as ReactElement);
+	};
+	const made = (type: TElementType, content: object) => ({ ...createElement(type), content }) as TPageElement;
+
+	assert.equal(draw(made('badge', { text: 'Hi' })), '<span class="inline-flex rounded-full border border-current/30 px-3 py-1 text-xs font-medium">Hi</span>');
+	assert.equal(draw(made('badge', { text: '' })), null);
+
+	const progress = draw(made('progress', { label: 'Skill', value: 80, showValue: true }));
+	assert.ok(progress?.includes('role="progressbar"') && progress.includes('aria-valuenow="80"') && progress.includes('width:80%') && progress.includes('80%'));
+	assert.equal(draw(made('progress', { label: '', value: 40, showValue: false })), null);
+
+	const alert = draw(made('alert', { variant: 'danger', title: 'Careful', text: 'Hot' }));
+	assert.ok(alert?.includes('role="note"') && alert.includes('border-destructive/30 bg-destructive/10') && alert.includes('Careful') && alert.includes('Hot'));
+	assert.equal(draw(made('alert', { variant: 'info', title: '', text: '' })), null);
+
+	// On the canvas the number stands still; on the page it counts up from where it starts
+	const counter = made('counter', { value: 1500, prefix: '$', suffix: '+', label: 'Sold' });
+	assert.ok(draw(counter, true)?.includes('$1,500+'));
+	assert.ok(draw(counter)?.includes('Sold'));
 });
 
 test('a section holds either columns or a block, and block links are checked', async () => {

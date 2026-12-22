@@ -10,6 +10,7 @@ import { GripVertical } from 'lucide-react';
 import { cn } from '@/libs/utils';
 import type { TBlockData, TPageColumn, TPageElement, TPageDocument, TPageSection } from '@/modules/page-builder/contracts';
 import type { TFlowSource } from '@/modules/page-builder/ui/flow';
+import { uiOf } from '@/modules/page-builder/elements/ui';
 import { BLOCK_ITEM_TYPES, ELEMENT_LABELS, ITEM_TYPES } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
 import { ImageLayer } from './render/image-layer';
@@ -106,7 +107,7 @@ function selectedBar(editor: TRendererEditor | undefined, id: string, position =
 	return <div className={cn('absolute z-30', position)}>{editor.toolbar(id)}</div>;
 }
 
-const INLINE_TYPES = ['text', 'heading', 'paragraph', 'quote', 'badge', 'rich-text', 'button', 'list', 'image', 'table-of-contents', 'accordion', 'preformatted', 'table', 'info-grid', 'card-grid', 'pipeline', 'testimonials', 'counter', 'alert', 'progress'];
+const INLINE_TYPES = ['text', 'heading', 'paragraph', 'quote', 'rich-text', 'button', 'list', 'image', 'table-of-contents', 'accordion', 'preformatted', 'table', 'info-grid', 'card-grid', 'pipeline', 'testimonials'];
 
 /** The add and remove buttons of the items of a selected element or section. None for anything else */
 function itemControls(editor: TRendererEditor, id: string, active: boolean, listed: boolean, items: unknown[] | undefined): TItemControls | undefined {
@@ -118,7 +119,7 @@ function itemControls(editor: TRendererEditor, id: string, active: boolean, list
 
 /** Whether the text of this element is typed in place on the canvas */
 function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement): TInlineEdit | undefined {
-	if (!editor?.onText || !INLINE_TYPES.includes(element.type)) return undefined;
+	if (!editor?.onText || !(INLINE_TYPES.includes(element.type) || uiOf(element.type)?.inline)) return undefined;
 
 	const active = editor.selectedId === element.id;
 	const controls = itemControls(editor, element.id, active, (ITEM_TYPES as readonly string[]).includes(element.type), (element.content as { items?: unknown[] }).items);

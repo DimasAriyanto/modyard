@@ -16,13 +16,15 @@ import {
 	type TPageSection,
 } from '@/modules/page-builder/contracts';
 
+import { ELEMENT_CONTENT, ELEMENT_ORDER, type TMovedType } from '@/modules/page-builder/elements/content';
 import { flowFor, setFlowFor } from '@/modules/page-builder/ui/flow';
 
 import { createId } from '@/modules/page-builder/ids';
 
 export { createId };
 
-export const ELEMENT_LABELS: Record<TElementType, string> = {
+/** The names of the elements that are still defined here. The others carry their own name in their folder */
+const LEGACY_LABELS: Record<Exclude<TElementType, TMovedType>, string> = {
 	text: 'Text',
 	heading: 'Heading',
 	paragraph: 'Paragraph',
@@ -33,12 +35,8 @@ export const ELEMENT_LABELS: Record<TElementType, string> = {
 	quote: 'Quote',
 	video: 'Video',
 	accordion: 'Accordion',
-	badge: 'Badge',
 	icon: 'Icon',
 	social: 'Social icons',
-	counter: 'Counter',
-	alert: 'Alert',
-	progress: 'Progress bar',
 	preformatted: 'Preformatted',
 	table: 'Table',
 	// "Grid" is the name of a section layout, so these two are named after what they show
@@ -51,6 +49,11 @@ export const ELEMENT_LABELS: Record<TElementType, string> = {
 	form: 'Form',
 	group: 'Group',
 };
+
+/** In the order of the tool list */
+export const ELEMENT_LABELS = Object.fromEntries(
+	ELEMENT_ORDER.map((type) => [type, type in ELEMENT_CONTENT ? ELEMENT_CONTENT[type as TMovedType].label : LEGACY_LABELS[type as Exclude<TElementType, TMovedType>]]),
+) as Record<TElementType, string>;
 
 export const BLOCK_LABELS: Record<TBlockType, string> = {
 	hero: 'Hero',
@@ -65,7 +68,8 @@ export const BLOCK_LABELS: Record<TBlockType, string> = {
 	catalog: 'Products & services',
 };
 
-const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>['content'] } = {
+/** The starting content of the elements that are still defined here. The others carry theirs in their folder */
+const LEGACY_CONTENT: { [T in Exclude<TElementType, TMovedType>]: Extract<TPageElement, { type: T }>['content'] } = {
 	text: { html: '<p>Write something here.</p>' },
 	heading: { text: 'Heading', level: 2 },
 	paragraph: { text: 'Write something here.' },
@@ -76,11 +80,7 @@ const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>
 	quote: { text: 'Quote', author: '' },
 	video: { url: '' },
 	accordion: { items: [{ title: 'Question', text: 'Answer' }] },
-	badge: { text: 'Badge' },
 	social: { items: [{ network: 'facebook', url: '' }, { network: 'instagram', url: '' }], size: 'sm', shape: 'circle', fill: 'soft' },
-	counter: { value: 500, prefix: '', suffix: '+', label: 'Happy customers' },
-	alert: { variant: 'info', title: 'Good to know', text: 'Say something people should not miss.' },
-	progress: { label: 'Skill', value: 80, showValue: true },
 	icon: { name: 'Star', link: '' },
 	preformatted: { text: 'Preformatted text' },
 	table: { rows: [['Column 1', 'Column 2'], ['Value', 'Value']], header: true, caption: '' },
@@ -93,6 +93,8 @@ const DEFAULT_CONTENT: { [T in TElementType]: Extract<TPageElement, { type: T }>
 	form: { form_id: '' },
 	group: { flow: 'stack', elements: [] },
 };
+
+const DEFAULT_CONTENT = { ...LEGACY_CONTENT, ...Object.fromEntries(Object.entries(ELEMENT_CONTENT).map(([type, definition]) => [type, definition.defaults])) } as { [T in TElementType]: Extract<TPageElement, { type: T }>['content'] };
 
 const DEFAULT_BLOCKS: { [T in TBlockType]: Extract<TPageBlock, { type: T }> } = {
 	hero: {

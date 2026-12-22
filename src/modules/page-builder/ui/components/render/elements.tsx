@@ -2,17 +2,18 @@
 import type { ReactNode } from 'react';
 import { withoutIcons } from '@/components/inline-icon';
 import { sanitizeHtml } from '@/libs/sanitize-html';
-import { CircleCheck, Info, OctagonAlert, TriangleAlert } from 'lucide-react';
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/libs/utils';
 import { FIT_TYPES, flattenElements, type TBlockData, type TElementSettings, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { videoSource } from '@/modules/page-builder/ui/video';
+import { ELEMENT_ORDER } from '@/modules/page-builder/elements/content';
+import { uiOf } from '@/modules/page-builder/elements/ui';
+import type { TInlineEdit } from '@/modules/page-builder/elements/ui-types';
 import { FormView } from './form-view';
 import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
 import { InlineRichText } from './inline-rich-text';
-import { CountUp } from './count-up';
 import { InlineText } from './inline-text';
-import { AddItem, focusOf, ItemTools, listKeys, type TItemControls } from './item-controls';
+import { AddItem, focusOf, ItemTools, listKeys } from './item-controls';
 import { plain } from './plain-text';
 import { SOCIAL_NAMES, SocialGlyph } from './social-glyphs';
 import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
@@ -86,18 +87,15 @@ export const RICH_TEXT =
 /** Elements that hold running text, and so can change size */
 export const SIZED_TYPES: TElementType[] = ['text', 'paragraph', 'rich-text', 'quote', 'list'];
 /** Elements whose colour can change */
-export const COLORED_TYPES: TElementType[] = ['text', 'heading', 'paragraph', 'rich-text', 'quote', 'list', 'badge', 'icon', 'social', 'counter'];
+export const COLORED_TYPES: TElementType[] = [
+	...(['text', 'heading', 'paragraph', 'rich-text', 'quote', 'list', 'icon', 'social'] as TElementType[]),
+	...ELEMENT_ORDER.filter((type) => uiOf(type)?.colored),
+];
 
 // Spelled out because Tailwind only sees class names that appear literally in the source
 export const ICON_GLYPH = { sm: 'size-5', md: 'size-8', lg: 'size-12', xl: 'size-16' };
 export const ICON_BOX = { sm: 'size-10', md: 'size-16', lg: 'size-24', xl: 'size-32' };
 export const ICON_SHAPE_CLASSES = { circle: 'rounded-full', rounded: 'rounded-2xl' };
-const ALERT_LOOKS = {
-	info: { box: 'border-primary/30 bg-primary/10', icon: 'text-primary', mark: Info },
-	success: { box: 'border-success/30 bg-success/10', icon: 'text-success', mark: CircleCheck },
-	warning: { box: 'border-warning/30 bg-warning/10', icon: 'text-warning', mark: TriangleAlert },
-	danger: { box: 'border-destructive/30 bg-destructive/10', icon: 'text-destructive', mark: OctagonAlert },
-};
 export const ICON_FILL_CLASSES = { soft: 'bg-current/10', solid: 'bg-primary text-primary-foreground', outline: 'border-2 border-current' };
 
 // Spelled out because Tailwind only sees class names that appear literally in the source
@@ -146,13 +144,14 @@ const HEADINGS = {
 	4: 'text-lg font-semibold',
 };
 
-/** On the editor canvas, the text of some elements is typed over in place */
-/** `onText` gets the path of the text in the content of the element, such as `label`, `items.2` or `items.2.title` */
-export type TInlineEdit = { active: boolean; onText: (path: string, text: string) => void; items?: TItemControls };
+export type { TInlineEdit };
 
 /** `null` when the element has nothing to show yet */
 export function elementBody(element: TPageElement, document: TPageDocument, data?: TBlockData[string], editing?: boolean, inline?: TInlineEdit): ReactNode {
 	const { align } = element.settings;
+	// An element with its own folder draws itself
+	const own = uiOf(element.type);
+	if (own) return own.body({ element, editing, inline });
 
 	switch (element.type) {
 		case 'heading': {
@@ -291,12 +290,6 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				</>
 			);
 		}
-		case 'badge': {
-			const look = 'inline-flex rounded-full border border-current/30 px-3 py-1 text-xs font-medium';
-			if (inline) return <InlineText as="span" single value={element.content.text} placeholder="Badge" active={inline.active} onCommit={(text) => inline.onText('text', text)} className={look} />;
-
-			return element.content.text ? <span className={look}>{plain(element.content.text)}</span> : null;
-		}
 		case 'icon': {
 			const { name, link, size = 'md', shape = 'none', fill = 'soft' } = element.content;
 			if (!name) return null;
@@ -331,77 +324,6 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 						);
 					})}
 				</ul>
-			);
-		}
-		case 'counter': {
-			const { value, prefix, suffix, label } = element.content;
-			const number = (
-				<p className="text-4xl font-bold tracking-tight @2xl:text-5xl">
-					{prefix}
-					{/* Still on the canvas, where counting up would only get in the way */}
-					{editing ? value.toLocaleString('en-US') : <CountUp value={value} />}
-					{suffix}
-				</p>
-			);
-			if (inline) {
-				return (
-					<div>
-						{number}
-						<InlineText as="p" single value={label} placeholder="What it counts" active={inline.active} onCommit={(text) => inline.onText('label', text)} className="mt-1 opacity-70" />
-					</div>
-				);
-			}
-
-			return (
-				<div>
-					{number}
-					{label && <p className="mt-1 opacity-70">{plain(label)}</p>}
-				</div>
-			);
-		}
-		case 'alert': {
-			const { variant, title, text } = element.content;
-			const look = ALERT_LOOKS[variant];
-			const Mark = look.mark;
-			if (!inline && !title && !text) return null;
-
-			return (
-				<div role="note" className={cn('flex gap-3 rounded-lg border p-4 text-left', look.box)}>
-					<Mark className={cn('mt-0.5 size-5 shrink-0', look.icon)} aria-hidden />
-					<div className="min-w-0 flex-1">
-						{inline ? (
-							<>
-								<InlineText as="p" single value={title} placeholder="Title (optional)" active={inline.active} onCommit={(value) => inline.onText('title', value)} className="font-semibold" />
-								<InlineText as="p" value={text} placeholder="What people should know" active={inline.active} onCommit={(value) => inline.onText('text', value)} className="mt-1 text-sm whitespace-pre-line opacity-90" />
-							</>
-						) : (
-							<>
-								{title && <p className="font-semibold">{plain(title)}</p>}
-								{text && <p className={cn('text-sm whitespace-pre-line opacity-90', title && 'mt-1')}>{plain(text)}</p>}
-							</>
-						)}
-					</div>
-				</div>
-			);
-		}
-		case 'progress': {
-			const { label, value, showValue } = element.content;
-			if (!inline && !label && !showValue) return null;
-
-			return (
-				<div className="text-left">
-					<div className="mb-1 flex items-baseline justify-between gap-3 text-sm font-medium">
-						{inline ? (
-							<InlineText as="span" single value={label} placeholder="What it measures" active={inline.active} onCommit={(text) => inline.onText('label', text)} className="min-w-0 flex-1" />
-						) : (
-							<span className="min-w-0 flex-1">{plain(label)}</span>
-						)}
-						{showValue && <span className="opacity-70">{value}%</span>}
-					</div>
-					<div role="progressbar" aria-label={label || 'Progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} className="h-2.5 overflow-hidden rounded-full bg-current/15">
-						<div className="h-full rounded-full bg-primary" style={{ width: `${value}%` }} />
-					</div>
-				</div>
 			);
 		}
 		case 'preformatted':

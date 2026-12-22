@@ -3,6 +3,8 @@ import type { TCatalogItem } from '@/contracts/catalog';
 import type { TPublicForm } from './form-contracts';
 import type { TSeoFields } from './site-contracts';
 import { CONTENT_LOCALES } from '@/i18n/config';
+import { ELEMENT_CONTENT } from './elements/content';
+import { text } from './elements/define';
 
 // ============================================
 // PAGE DOCUMENT: section → column → element
@@ -48,7 +50,6 @@ export const sourceUrl = z
 	.refine((value) => value === '' || SAFE_SOURCE.test(value), 'Use an address starting with http(s):// or /');
 
 const nodeId = z.string().min(1).max(64);
-const text = (max: number) => z.string().max(max);
 const items = <T extends z.ZodRawShape>(shape: T, max = 50) => z.array(z.object(shape)).max(max);
 
 export const IMAGE_SHAPES = ['rounded', 'square', 'leaf-left', 'leaf-right', 'arch', 'pill', 'circle', 'hexagon', 'diamond', 'triangle', 'pentagon', 'star'] as const;
@@ -68,7 +69,7 @@ export const TEXT_COLORS = ['default', 'muted', 'primary', 'destructive'] as con
 export const ICON_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
 export const ICON_SHAPES = ['none', 'circle', 'rounded'] as const;
 export const SOCIAL_NETWORKS = ['facebook', 'instagram', 'x', 'linkedin', 'youtube', 'tiktok', 'whatsapp', 'github', 'email', 'website'] as const;
-export const ALERT_VARIANTS = ['info', 'success', 'warning', 'danger'] as const;
+export { ALERT_VARIANTS } from './elements/alert/content';
 export const ICON_FILLS = ['soft', 'solid', 'outline'] as const;
 export const DEVICES = ['desktop', 'tablet', 'mobile'] as const;
 
@@ -107,14 +108,15 @@ const leafElementSchema = z.discriminatedUnion('type', [
 	element('quote', { text: text(2000), author: text(150) }),
 	element('video', { url: sourceUrl }),
 	element('accordion', { items: z.array(z.object({ title: text(300), text: text(5000) })).max(50) }),
-	element('badge', { text: text(100) }),
+	// These live in their own folder under `elements/`; the shape of their content is read from there
+	element('badge', ELEMENT_CONTENT.badge.shape),
 	// A Lucide icon by name. Size, shape and fill are optional so the first choice is what an unset value means
 	element('icon', { name: text(60), link: linkUrl, size: z.enum(ICON_SIZES).optional(), shape: z.enum(ICON_SHAPES).optional(), fill: z.enum(ICON_FILLS).optional() }),
 	// Links to profiles. Size, shape and fill are the icon's, and optional for the same reason
 	element('social', { items: z.array(z.object({ network: z.enum(SOCIAL_NETWORKS), url: linkUrl })).max(12), size: z.enum(ICON_SIZES).optional(), shape: z.enum(ICON_SHAPES).optional(), fill: z.enum(ICON_FILLS).optional() }),
-	element('counter', { value: z.number().int().min(0).max(1_000_000_000), prefix: text(20), suffix: text(20), label: text(150) }),
-	element('alert', { variant: z.enum(ALERT_VARIANTS), title: text(150), text: text(2000) }),
-	element('progress', { label: text(150), value: z.number().int().min(0).max(100), showValue: z.boolean() }),
+	element('counter', ELEMENT_CONTENT.counter.shape),
+	element('alert', ELEMENT_CONTENT.alert.shape),
+	element('progress', ELEMENT_CONTENT.progress.shape),
 	element('preformatted', { text: text(20_000) }),
 	element('table', { rows: z.array(z.array(text(500)).max(12)).max(100), header: z.boolean(), caption: text(300) }),
 	element('info-grid', { columns: z.number().int().min(1).max(4), items: items({ label: text(150), value: text(300) }) }),

@@ -1,10 +1,6 @@
 /** Icons and names of everything that can be put on a page */
 import {
-	Badge,
-	ChartNoAxesGantt,
-	Hash,
 	Share2,
-	TriangleAlert,
 	Clapperboard,
 	CodeXml,
 	Columns3,
@@ -40,9 +36,12 @@ import {
 	type LucideIcon,
 } from 'lucide-react';
 import type { TBlockType, TElementType } from '@/modules/page-builder/contracts';
+import { ELEMENT_ORDER, type TMovedType } from '@/modules/page-builder/elements/content';
+import { uiOf } from '@/modules/page-builder/elements/ui';
 import { BLOCK_LABELS, ELEMENT_LABELS, READY_LABELS, type TDragSource, type TNode } from '@/modules/page-builder/ui/document';
 
-const ELEMENT_ICONS: Record<TElementType, LucideIcon> = {
+/** The icons of the elements that are still defined here. The others carry their own in their folder */
+const LEGACY_ICONS: Record<Exclude<TElementType, TMovedType>, LucideIcon> = {
 	text: Type,
 	heading: Heading2,
 	paragraph: Pilcrow,
@@ -53,12 +52,8 @@ const ELEMENT_ICONS: Record<TElementType, LucideIcon> = {
 	quote: Quote,
 	video: Clapperboard,
 	accordion: ListCollapse,
-	badge: Badge,
 	icon: Smile,
 	social: Share2,
-	counter: Hash,
-	alert: TriangleAlert,
-	progress: ChartNoAxesGantt,
 	preformatted: CodeXml,
 	table: Table2,
 	'info-grid': Grid3x3,
@@ -70,6 +65,8 @@ const ELEMENT_ICONS: Record<TElementType, LucideIcon> = {
 	form: ClipboardList,
 	group: Rows3,
 };
+
+const elementIcon = (type: TElementType) => uiOf(type)?.icon ?? LEGACY_ICONS[type as Exclude<TElementType, TMovedType>];
 
 const BLOCK_ICONS: Record<TBlockType, LucideIcon> = {
 	hero: LayoutTemplate,
@@ -92,10 +89,10 @@ const RETIRED: TElementType[] = ['heading', 'paragraph', 'rich-text'];
 /** A group is made from elements already on the page (Put in a row), not added empty */
 const MADE_FROM_ELEMENTS: TElementType[] = ['group'];
 
-export const ELEMENT_TOOLS = (Object.keys(ELEMENT_LABELS) as TElementType[]).filter((type) => !RETIRED.includes(type) && !MADE_FROM_ELEMENTS.includes(type)).map((type) => ({
+export const ELEMENT_TOOLS = ELEMENT_ORDER.filter((type) => !RETIRED.includes(type) && !MADE_FROM_ELEMENTS.includes(type)).map((type) => ({
 	id: type,
 	label: ELEMENT_LABELS[type],
-	icon: ELEMENT_ICONS[type],
+	icon: elementIcon(type),
 	source: { element: type },
 }));
 
@@ -121,7 +118,7 @@ export const QUICK_LAYOUTS = [
 
 export function nodeIcon(node: TNode) {
 	if (node.kind === 'column') return COLUMN_ICON;
-	if (node.kind === 'element') return node.element.type === 'group' && node.element.content.flow === 'row' ? Columns3 : ELEMENT_ICONS[node.element.type];
+	if (node.kind === 'element') return node.element.type === 'group' && node.element.content.flow === 'row' ? Columns3 : elementIcon(node.element.type);
 
 	return node.section.block ? BLOCK_ICONS[node.section.block.type] : SECTION_ICON;
 }
