@@ -121,7 +121,8 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 		for (const file of list) {
 			try {
 				const { data } = await upload.mutateAsync(file);
-				if (choosing && (!images || data.mime_type.startsWith('image/'))) onToggle(data);
+				if (data.reused) toast.info('Already in the library', { description: `${file.name} was not added again.` });
+				if (choosing && (!images || data.asset.mime_type.startsWith('image/'))) onToggle(data.asset);
 			} catch (error) {
 				toast.error(`${file.name}: ${getErrorMessage(error)}`);
 			}

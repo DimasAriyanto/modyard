@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import { MediaAssetsTable, MediaFoldersTable } from '@/server/databases/schemas';
+import { uploadKindOf } from '@/features/upload/apis/upload.api';
 import { callForm, createUser, ok } from './helpers';
 
 const PNG_HEADER = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -84,4 +85,11 @@ test('what is not a picture, or only claims to be, is refused and leaves no reco
 	assert.equal(script.status, 400);
 
 	assert.equal((await db.select().from(MediaAssetsTable)).length, before);
+});
+
+test('the client sends a file to the upload that takes its kind', () => {
+	assert.equal(uploadKindOf(new File([''], 'a.png', { type: 'image/png' })), 'image');
+	assert.equal(uploadKindOf(new File([''], 'a.mp4', { type: 'video/mp4' })), 'video');
+	assert.equal(uploadKindOf(new File([''], 'a.pdf', { type: 'application/pdf' })), 'document');
+	assert.equal(uploadKindOf(new File([''], 'a.csv', { type: 'text/csv' })), 'document');
 });
