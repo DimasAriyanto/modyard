@@ -14,8 +14,9 @@ import { cn } from '@/libs/utils';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { TMediaAsset, TMediaFolder } from '@/modules/page-builder/contracts';
+import { AssetUsage } from './asset-usage';
 import * as contentApi from '@/modules/page-builder/ui/apis/content.api';
-import { useAssets, useCan, useContentMutation, useFolders } from '@/modules/page-builder/ui/hooks/use-content';
+import { useAssets, useAssetUsage, useCan, useContentMutation, useFolders } from '@/modules/page-builder/ui/hooks/use-content';
 
 const PAGE_SIZE = 24;
 const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
@@ -57,6 +58,10 @@ function NameDialog({ target, parentId, onClose }: { target: TNameDialog; parent
 								<Input id="media-alt" value={alt} onChange={(event) => setAlt(event.target.value)} />
 							</div>
 							<p className="text-muted-foreground text-xs break-all">{target.asset.url}</p>
+							<div className="grid gap-2">
+								<p className="text-sm font-medium">Used in</p>
+								<AssetUsage assetId={target.asset.id} />
+							</div>
 						</>
 					)}
 					<DialogFooter>
@@ -123,8 +128,11 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 		}
 	};
 
+	// A file that pages still use is only deleted after the person has seen which, and chose to go on
+	const usage = useAssetUsage(deleting?.kind === 'asset' ? deleting.id : undefined);
+	const usedBy = usage.data?.data.length ?? 0;
 	const remove = useContentMutation('media', (target: TDeleteTarget) =>
-		target.kind === 'folder' ? contentApi.deleteFolder(target.id) : contentApi.deleteAsset(target.id),
+		target.kind === 'folder' ? contentApi.deleteFolder(target.id) : contentApi.deleteAsset(target.id, usedBy > 0),
 	);
 
 	return (
@@ -292,13 +300,20 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 						<AlertDialogDescription>
 							{deleting?.kind === 'folder'
 								? 'Only an empty folder can be deleted.'
-								: 'The file is removed from storage. Pages, posts and galleries still using it will show a broken link.'}
+								: usedBy > 0
+									? `This file is used in ${usedBy} ${usedBy === 1 ? 'page or post' : 'pages and posts'}. If you delete it, they will show a broken link:`
+									: 'The file is removed from storage. Albums, downloads and the site settings are not checked, so one of them may still use it.'}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
+					{deleting?.kind === 'asset' && usedBy > 0 && <AssetUsage assetId={deleting.id} />}
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => deleting && remove.mutate(deleting, { onError: toastMutationError })}>
-							Delete
+						<AlertDialogAction
+							className="bg-destructive hover:bg-destructive/90"
+							disabled={deleting?.kind === 'asset' && usage.isLoading}
+							onClick={() => deleting && remove.mutate(deleting, { onError: toastMutationError })}
+						>
+							{usedBy > 0 ? 'Delete anyway' : 'Delete'}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
