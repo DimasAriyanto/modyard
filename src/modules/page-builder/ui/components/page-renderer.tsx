@@ -107,7 +107,7 @@ function selectedBar(editor: TRendererEditor | undefined, id: string, position =
 	return <div className={cn('absolute z-30', position)}>{editor.toolbar(id)}</div>;
 }
 
-const INLINE_TYPES = ['text', 'heading', 'paragraph', 'quote', 'rich-text', 'button', 'list', 'image', 'table-of-contents', 'accordion', 'preformatted', 'table', 'info-grid', 'card-grid', 'pipeline', 'testimonials'];
+const INLINE_TYPES = ['text', 'heading', 'paragraph', 'rich-text', 'image', 'table', 'card-grid'];
 
 /** The add and remove buttons of the items of a selected element or section. None for anything else */
 function itemControls(editor: TRendererEditor, id: string, active: boolean, listed: boolean, items: unknown[] | undefined): TItemControls | undefined {

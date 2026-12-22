@@ -1,7 +1,7 @@
 /** What the editor and the renderer need from an element that lives in its own folder */
 import type { ComponentType, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import type { TElementType, TPageElement } from '../contracts';
+import type { TElementType, TPageDocument, TPageElement } from '../contracts';
 import type { TViewport } from '../ui/components/editor/canvas';
 import type { TItemControls } from '../ui/components/render/item-controls';
 
@@ -17,6 +17,8 @@ export type TBodyProps<T extends TElementType> = {
 	editing?: boolean;
 	/** Set when the text can be typed over where it stands */
 	inline?: TInlineEdit;
+	/** The whole page, for the elements that look at what else is on it */
+	document: TPageDocument;
 };
 
 export type TFieldsProps<T extends TElementType> = {
@@ -29,6 +31,8 @@ export type TElementUi<T extends TElementType = TElementType> = {
 	icon: LucideIcon;
 	/** The colour setting applies to it */
 	colored?: boolean;
+	/** The text size setting applies to it */
+	sized?: boolean;
 	/** Its text can be typed over on the canvas */
 	inline?: boolean;
 	/** What it looks like, or `null` when there is nothing to show yet. It runs on the server too, so no hooks */

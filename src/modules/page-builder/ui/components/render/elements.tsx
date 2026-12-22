@@ -1,11 +1,8 @@
 /** What each element looks like. No hooks, so it renders on the server and in the editor alike */
 import type { ReactNode } from 'react';
-import { withoutIcons } from '@/components/inline-icon';
 import { sanitizeHtml } from '@/libs/sanitize-html';
-import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/libs/utils';
-import { FIT_TYPES, flattenElements, type TBlockData, type TElementSettings, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
-import { videoSource } from '@/modules/page-builder/ui/video';
+import { FIT_TYPES, type TBlockData, type TElementSettings, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { ELEMENT_ORDER } from '@/modules/page-builder/elements/content';
 import { uiOf } from '@/modules/page-builder/elements/ui';
 import type { TInlineEdit } from '@/modules/page-builder/elements/ui-types';
@@ -13,37 +10,12 @@ import { FormView } from './form-view';
 import { hasInlineIcons, htmlWithIcons } from './html-with-icons';
 import { InlineRichText } from './inline-rich-text';
 import { InlineText } from './inline-text';
-import { AddItem, focusOf, ItemTools, listKeys } from './item-controls';
+import { AddItem, ItemTools } from './item-controls';
 import { plain } from './plain-text';
-import { SOCIAL_NAMES, SocialGlyph } from './social-glyphs';
-import { ButtonLink, Card, GRID_COLUMNS, Picture } from './parts';
-
-const anchorId = (elementId: string) => `h-${elementId}`;
+import { Card, GRID_COLUMNS, Picture } from './parts';
+import { anchorId, withHeadingIds } from './headings';
 
 export const textIsEmpty = (html: string) => !html.replace(/<p[^>]*><\/p>/g, '').trim();
-
-/** The anchor of the n-th heading of a Text. The first keeps the address a Heading element had */
-const headingAnchor = (elementId: string, index: number) => (index === 0 ? anchorId(elementId) : `${anchorId(elementId)}-${index}`);
-
-/** Gives the headings inside a Text an address, so the contents list can link to them. Expects HTML that is already sanitized */
-function withHeadingIds(html: string, elementId: string) {
-	let index = 0;
-
-	return html.replace(/<h([1-4])>/g, (_, level: string) => `<h${level} id="${headingAnchor(elementId, index++)}">`);
-}
-
-/** The h2 to h4 headings of a Text, for the contents list. Same order and count as `withHeadingIds` */
-function textHeadings(html: string, elementId: string) {
-	const found: { anchor: string; level: number; label: string }[] = [];
-	let index = 0;
-	for (const [, level, inner] of sanitizeHtml(html).matchAll(/<h([1-4])>([\s\S]*?)<\/h\1>/g)) {
-		const anchor = headingAnchor(elementId, index++);
-		const label = inner.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
-		if (Number(level) > 1 && label) found.push({ anchor, level: Number(level), label });
-	}
-
-	return found;
-}
 
 // The outline of each shape: rounded corners, or a clip-path drawn on the picture's own width and height.
 // A clip-path cuts a border and a shadow off, so they are not offered on the picture
@@ -79,24 +51,17 @@ const IMAGE_SHAPE_CLASSES = {
 };
 
 export const ALIGNS = { left: 'text-left', center: 'text-center', right: 'text-right' };
-const JUSTIFY = { left: 'justify-start', center: 'justify-center', right: 'justify-end' };
 
 export const RICH_TEXT =
 	'[&_a]:underline [&_:is(h1,h2,h3,h4)]:scroll-mt-20 [&_:is(h1,h2,h3,h4)]:tracking-tight [&_h1]:mt-4 [&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-bold @2xl:[&_h1]:text-5xl [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold @2xl:[&_h2]:text-3xl [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h4]:mt-3 [&_h4]:mb-2 [&_h4]:text-lg [&_h4]:font-semibold [&_:first-child]:mt-0 [&_img]:my-4 [&_img]:rounded-md [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_p]:leading-relaxed [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5';
 
 /** Elements that hold running text, and so can change size */
-export const SIZED_TYPES: TElementType[] = ['text', 'paragraph', 'rich-text', 'quote', 'list'];
+export const SIZED_TYPES: TElementType[] = [...(['text', 'paragraph', 'rich-text'] as TElementType[]), ...ELEMENT_ORDER.filter((type) => uiOf(type)?.sized)];
 /** Elements whose colour can change */
 export const COLORED_TYPES: TElementType[] = [
-	...(['text', 'heading', 'paragraph', 'rich-text', 'quote', 'list', 'icon', 'social'] as TElementType[]),
+	...(['text', 'heading', 'paragraph', 'rich-text'] as TElementType[]),
 	...ELEMENT_ORDER.filter((type) => uiOf(type)?.colored),
 ];
-
-// Spelled out because Tailwind only sees class names that appear literally in the source
-export const ICON_GLYPH = { sm: 'size-5', md: 'size-8', lg: 'size-12', xl: 'size-16' };
-export const ICON_BOX = { sm: 'size-10', md: 'size-16', lg: 'size-24', xl: 'size-32' };
-export const ICON_SHAPE_CLASSES = { circle: 'rounded-full', rounded: 'rounded-2xl' };
-export const ICON_FILL_CLASSES = { soft: 'bg-current/10', solid: 'bg-primary text-primary-foreground', outline: 'border-2 border-current' };
 
 // Spelled out because Tailwind only sees class names that appear literally in the source
 export const TEXT_SIZE_CLASSES: Record<TElementSettings['textSize'] & string, string> = { sm: 'text-sm', base: 'text-base', lg: 'text-lg @2xl:text-xl', xl: 'text-2xl @2xl:text-3xl' };
@@ -148,10 +113,9 @@ export type { TInlineEdit };
 
 /** `null` when the element has nothing to show yet */
 export function elementBody(element: TPageElement, document: TPageDocument, data?: TBlockData[string], editing?: boolean, inline?: TInlineEdit): ReactNode {
-	const { align } = element.settings;
 	// An element with its own folder draws itself
 	const own = uiOf(element.type);
-	if (own) return own.body({ element, editing, inline });
+	if (own) return own.body({ element, editing, inline, document });
 
 	switch (element.type) {
 		case 'heading': {
@@ -202,136 +166,6 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				</figure>
 			);
 		}
-		case 'button': {
-			const { label, url, variant, newTab } = element.content;
-			if (!label && !inline) return null;
-			return (
-				<div className={cn('flex', JUSTIFY[align])}>
-					<ButtonLink label={label} url={url} variant={variant} newTab={newTab}>
-						{inline && <InlineText as="span" single value={label} placeholder="Button" active={inline.active} onCommit={(text) => inline.onText('label', text)} />}
-					</ButtonLink>
-				</div>
-			);
-		}
-		case 'list': {
-			// On the canvas every item is shown, even an empty one, so it can be typed into
-			const items = inline ? element.content.items : element.content.items.filter((item) => item.trim());
-			if (!items.length) return null;
-			const Tag = element.content.ordered ? 'ol' : 'ul';
-			return (
-				<>
-					<Tag className={cn('space-y-1 pl-5 text-left', element.content.ordered ? 'list-decimal' : 'list-disc', align !== 'left' && 'inline-block')}>
-						{items.map((item, index) =>
-							inline ? (
-								<li key={index} className="relative">
-									<InlineText as="span" single value={item} placeholder="List item" active={inline.active} onCommit={(text) => inline.onText(`items.${index}`, text)} className="block" {...listKeys(inline.items, index)} />
-									<ItemTools controls={inline.items} index={index} />
-								</li>
-							) : (
-								<li key={index}>{plain(item)}</li>
-							),
-						)}
-					</Tag>
-					<AddItem controls={inline?.items} />
-				</>
-			);
-		}
-		case 'quote':
-			return element.content.text || inline ? (
-				<blockquote className="border-l-4 border-current/30 pl-4 text-left">
-					{inline ? (
-						<InlineText as="p" value={element.content.text} placeholder="Quote" active={inline.active} onCommit={(text) => inline.onText('text', text)} className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')} />
-					) : (
-						<p className={cn('italic whitespace-pre-line', !element.settings.textSize && 'text-lg')}>{plain(element.content.text)}</p>
-					)}
-					{element.content.author && <footer className="mt-2 text-sm opacity-70">— {element.content.author}</footer>}
-				</blockquote>
-			) : null;
-		case 'video': {
-			const source = videoSource(element.content.url);
-			if (!source) return null;
-			return source.kind === 'embed' ? (
-				<iframe
-					src={source.url}
-					title="Video"
-					loading="lazy"
-					allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-					allowFullScreen
-					className="aspect-video w-full rounded-lg"
-				/>
-			) : (
-				<video src={source.url} controls className="w-full rounded-lg" />
-			);
-		}
-		case 'accordion': {
-			const items = inline ? element.content.items : element.content.items.filter((item) => item.title.trim());
-			if (!items.length) return null;
-			return (
-				<>
-				<div className="divide-y divide-current/15 rounded-lg border border-current/15 text-left">
-					{items.map((item, index) =>
-						inline ? (
-							// Open and without the toggle, so both the question and the answer can be typed into
-							<div key={index} className="relative px-4 py-3">
-								<ItemTools controls={inline.items} index={index} />
-								<InlineText as="p" single value={item.title} placeholder="Question" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-medium" />
-								<InlineText as="p" value={item.text} placeholder="Answer" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80" />
-							</div>
-						) : (
-							// <details> keeps this working without any script
-							<details key={index} className="group px-4 py-3">
-								<summary className="cursor-pointer font-medium">{plain(item.title)}</summary>
-								<p className="mt-2 text-sm leading-relaxed whitespace-pre-line opacity-80">{plain(item.text)}</p>
-							</details>
-						),
-					)}
-				</div>
-				<AddItem controls={inline?.items} label="Add question" />
-				</>
-			);
-		}
-		case 'icon': {
-			const { name, link, size = 'md', shape = 'none', fill = 'soft' } = element.content;
-			if (!name) return null;
-			const glyph = <Icon name={name as IconName} className={ICON_GLYPH[size]} aria-hidden />;
-			const look = shape === 'none' ? glyph : <span className={cn('inline-flex items-center justify-center', ICON_BOX[size], ICON_SHAPE_CLASSES[shape], ICON_FILL_CLASSES[fill])}>{glyph}</span>;
-
-			return <div className={cn('flex', JUSTIFY[align])}>{link ? <a href={link} aria-label={name}>{look}</a> : look}</div>;
-		}
-		case 'social': {
-			const { items, size = 'sm', shape = 'circle', fill = 'soft' } = element.content;
-			// On the canvas every one is shown, even without an address yet, so it can be seen while it is filled in
-			const shown = inline ? items : items.filter((item) => item.url);
-			if (!shown.length) return null;
-
-			return (
-				<ul className={cn('flex flex-wrap gap-3', JUSTIFY[align])}>
-					{shown.map((item, index) => {
-						const glyph = <SocialGlyph network={item.network} className={ICON_GLYPH[size]} />;
-						const look = shape === 'none' ? glyph : <span className={cn('inline-flex items-center justify-center', ICON_BOX[size], ICON_SHAPE_CLASSES[shape], ICON_FILL_CLASSES[fill])}>{glyph}</span>;
-						const outside = /^https?:/i.test(item.url);
-
-						return (
-							<li key={index}>
-								{item.url ? (
-									<a href={item.url} aria-label={SOCIAL_NAMES[item.network]} {...(outside && { target: '_blank', rel: 'noopener noreferrer' })}>
-										{look}
-									</a>
-								) : (
-									look
-								)}
-							</li>
-						);
-					})}
-				</ul>
-			);
-		}
-		case 'preformatted':
-			if (inline) return <InlineText as="pre" icons={false} value={element.content.text} placeholder="Code or fixed text" active={inline.active} onCommit={(text) => inline.onText('text', text)} className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm" />;
-
-			return element.content.text ? (
-				<pre className="overflow-x-auto rounded-lg border border-current/15 bg-current/5 p-4 text-left font-mono text-sm">{element.content.text}</pre>
-			) : null;
 		case 'table': {
 			// On the canvas every row is shown, so a cell is found by the position it has in the content
 			const all = element.content.rows.map((row, rowIndex) => ({ row, rowIndex }));
@@ -370,32 +204,6 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				</div>
 			);
 		}
-		case 'info-grid': {
-			const entries = inline ? element.content.items : element.content.items.filter((item) => item.label.trim() || item.value.trim());
-			return entries.length ? (
-				<>
-				<dl className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[element.content.columns])}>
-					{entries.map((item, index) => (
-						<div key={index} className="relative rounded-lg border border-current/15 p-4">
-							{inline ? (
-								<>
-									<ItemTools controls={inline.items} index={index} />
-									<InlineText as="dt" single value={item.label} placeholder="Label" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.label`, text)} className="text-sm opacity-70" />
-									<InlineText as="dd" single value={item.value} placeholder="Value" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.value`, text)} className="mt-1 text-xl font-semibold" />
-								</>
-							) : (
-								<>
-									<dt className="text-sm opacity-70">{plain(item.label)}</dt>
-									<dd className="mt-1 text-xl font-semibold">{plain(item.value)}</dd>
-								</>
-							)}
-						</div>
-					))}
-				</dl>
-				<AddItem controls={inline?.items} />
-				</>
-			) : null;
-		}
 		case 'card-grid': {
 			const cards = inline ? element.content.items : element.content.items.filter((item) => item.title.trim() || item.imageUrl);
 			return cards.length ? (
@@ -416,115 +224,7 @@ export function elementBody(element: TPageElement, document: TPageDocument, data
 				</>
 			) : null;
 		}
-		case 'pipeline': {
-			const steps = inline ? element.content.items : element.content.items.filter((item) => item.title.trim());
-			const horizontal = element.content.direction === 'horizontal';
-			return steps.length ? (
-				<>
-				<ol className={cn('flex flex-col gap-4 text-left', horizontal && '@2xl:flex-row')}>
-					{steps.map((step, index) => (
-						<li key={index} className={cn('relative flex flex-1 gap-3', horizontal && '@2xl:flex-col')}>
-							{inline && <ItemTools controls={inline.items} index={index} />}
-							<span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-current/30 text-sm font-semibold">{index + 1}</span>
-							<div>
-								{inline ? (
-									<>
-										<InlineText as="p" single value={step.title} placeholder="Step" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="font-semibold" />
-										{(step.text || inline.active) && (
-											<InlineText as="p" value={step.text} placeholder="Description" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="mt-1 text-sm whitespace-pre-line opacity-80" />
-										)}
-									</>
-								) : (
-									<>
-										<p className="font-semibold">{plain(step.title)}</p>
-										{step.text && <p className="mt-1 text-sm whitespace-pre-line opacity-80">{plain(step.text)}</p>}
-									</>
-								)}
-							</div>
-						</li>
-					))}
-				</ol>
-				<AddItem controls={inline?.items} label="Add step" />
-				</>
-			) : null;
-		}
-		case 'testimonials': {
-			const entries = inline ? element.content.items : element.content.items.filter((item) => item.quote.trim());
-			return entries.length ? (
-				<>
-				<div className={cn('grid grid-cols-1 gap-4', GRID_COLUMNS[Math.min(entries.length, 3)])}>
-					{entries.map((item, index) => (
-						<figure key={index} className="relative flex flex-col gap-4 rounded-lg border border-current/15 p-5 text-left">
-							{inline && <ItemTools controls={inline.items} index={index} />}
-							<blockquote className="flex-1 whitespace-pre-line">
-								“
-								{inline ? <InlineText as="span" value={item.quote} placeholder="What they said" {...focusOf(inline.items, index)} active={inline.active} onCommit={(text) => inline.onText(`items.${index}.quote`, text)} /> : plain(item.quote)}”
-							</blockquote>
-							<figcaption className="flex items-center gap-3">
-								{item.imageUrl && <Picture src={item.imageUrl} alt="" className="size-10 rounded-full object-cover" />}
-								<div className="text-sm">
-									{inline ? (
-										<>
-											<InlineText as="p" single value={item.name} placeholder="Name" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.name`, text)} className="font-semibold" />
-											<InlineText as="p" single value={item.role} placeholder="Role" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.role`, text)} className="opacity-70" />
-										</>
-									) : (
-										<>
-											<p className="font-semibold">{plain(item.name)}</p>
-											<p className="opacity-70">{plain(item.role)}</p>
-										</>
-									)}
-								</div>
-							</figcaption>
-						</figure>
-					))}
-				</div>
-				<AddItem controls={inline?.items} label="Add testimonial" />
-				</>
-			) : null;
-		}
-		case 'image-collage': {
-			const images = element.content.items.filter((item) => item.url);
-			return images.length ? (
-				<div className="grid grid-cols-2 gap-2">
-					{images.map((image, index) => (
-						// An odd one out takes the full width instead of leaving a hole
-						<Picture
-							key={index}
-							src={image.url}
-							alt={image.alt}
-							className={cn('aspect-4/3 h-full w-full rounded-lg object-cover', images.length % 2 === 1 && index === 0 && 'col-span-2 aspect-video')}
-						/>
-					))}
-				</div>
-			) : null;
-		}
 		case 'form':
 			return data && 'form' in data ? <FormView form={data.form} preview={editing} /> : null;
-		case 'table-of-contents': {
-			const headings = document.sections
-				.flatMap((section) => section.columns.flatMap((column) => flattenElements(column.elements)))
-				.flatMap((item) => {
-					if (item.type === 'text') return textHeadings(item.content.html, item.id);
-
-					return item.type === 'heading' && item.content.level > 1 && item.content.text ? [{ anchor: anchorId(item.id), level: item.content.level, label: withoutIcons(item.content.text) }] : [];
-				});
-			return headings.length ? (
-				<nav aria-label={element.content.title || 'Contents'} className="rounded-lg border border-current/15 p-4 text-left">
-					{inline && (element.content.title || inline.active) ? (
-						<InlineText as="p" single value={element.content.title} placeholder="Title (optional)" active={inline.active} onCommit={(text) => inline.onText('title', text)} className="mb-2 font-semibold" />
-					) : (
-						!inline && element.content.title && <p className="mb-2 font-semibold">{plain(element.content.title)}</p>
-					)}
-					<ul className="space-y-1 text-sm">
-						{headings.map((item) => (
-							<li key={item.anchor} className={cn(item.level === 3 && 'pl-4', item.level === 4 && 'pl-8')}>
-								<a href={`#${item.anchor}`} className="hover:underline">{item.label}</a>
-							</li>
-						))}
-					</ul>
-				</nav>
-			) : null;
-		}
 	}
 }

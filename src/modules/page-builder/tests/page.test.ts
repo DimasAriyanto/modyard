@@ -249,6 +249,21 @@ test('the elements in their own folders are drawn as they always were', () => {
 	const counter = made('counter', { value: 1500, prefix: '$', suffix: '+', label: 'Sold' });
 	assert.ok(draw(counter, true)?.includes('$1,500+'));
 	assert.ok(draw(counter)?.includes('Sold'));
+
+	// The ones moved in the second round
+	assert.equal(draw(made('video', { url: '' })), null);
+	assert.equal(draw(made('image-collage', { items: [] })), null);
+	assert.equal(draw(made('button', { label: '', url: '', variant: 'primary', newTab: false })), null);
+	assert.ok(draw(made('button', { label: 'Go', url: '/a', variant: 'primary', newTab: false }))?.includes('href="/a"'));
+	assert.ok(draw(made('quote', { text: 'Said', author: 'Ann' }))?.includes('Ann'));
+	assert.ok(draw(made('list', { items: ['One'], ordered: true }))?.includes('<ol'));
+
+	// A contents list reads the headings of the whole page, so the element is given the document
+	const heading = { ...createElement('heading'), content: { text: 'Chapter', level: 2 } } as TPageElement;
+	const contents = made('table-of-contents', { title: 'Inside' });
+	const column = { ...createSection(1).columns[0], elements: [heading, contents] };
+	const contentsHtml = renderToStaticMarkup(elementBody(contents, { sections: [{ ...createSection(1), columns: [column] }] }) as ReactElement);
+	assert.ok(contentsHtml.includes('Chapter') && contentsHtml.includes(`#h-${heading.id}`));
 });
 
 test('a section holds either columns or a block, and block links are checked', async () => {
