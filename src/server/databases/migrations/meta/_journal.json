@@ -281,6 +281,13 @@
       "when": 1797930867551,
       "tag": "0039_curly_betty_ross",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797931722384,
+      "tag": "0040_watery_lady_ursula",
+      "breakpoints": true
     }
   ]
 }

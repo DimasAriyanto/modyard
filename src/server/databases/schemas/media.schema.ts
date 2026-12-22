@@ -15,20 +15,26 @@ export const MediaFoldersTable = pgTable('media_folders', {
 	...stamps,
 });
 
-export const MediaAssetsTable = pgTable('media_assets', {
-	id: t.uuid('id').defaultRandom().primaryKey(),
-	folder_id: t.uuid('folder_id').references(() => MediaFoldersTable.id, { onDelete: 'set null' }),
-	name: t.varchar('name', { length: 255 }).notNull(),
-	url: t.text('url').notNull(),
-	/** Where the storage driver keeps it, needed to delete the file */
-	path: t.text('path').notNull(),
-	/** The storage driver that keeps the file, so it is found again after the active driver changes. Empty only before it was recorded */
-	driver: t.varchar('driver', { length: 20 }),
-	mime_type: t.varchar('mime_type', { length: 120 }).notNull(),
-	size: t.integer('size').notNull(),
-	alt_text: t.varchar('alt_text', { length: 255 }),
-	...stamps,
-});
+export const MediaAssetsTable = pgTable(
+	'media_assets',
+	{
+		id: t.uuid('id').defaultRandom().primaryKey(),
+		folder_id: t.uuid('folder_id').references(() => MediaFoldersTable.id, { onDelete: 'set null' }),
+		name: t.varchar('name', { length: 255 }).notNull(),
+		url: t.text('url').notNull(),
+		/** Where the storage driver keeps it, needed to delete the file */
+		path: t.text('path').notNull(),
+		/** The storage driver that keeps the file, so it is found again after the active driver changes. Empty only before it was recorded */
+		driver: t.varchar('driver', { length: 20 }),
+		mime_type: t.varchar('mime_type', { length: 120 }).notNull(),
+		size: t.integer('size').notNull(),
+		/** SHA-256 of the content, so the same file is not stored twice. Empty for files from before it was recorded */
+		hash: t.varchar('hash', { length: 64 }),
+		alt_text: t.varchar('alt_text', { length: 255 }),
+		...stamps,
+	},
+	(table) => [t.index('media_assets_hash_idx').on(table.hash)],
+);
 
 /**
  * Where the files of the library are used. Whoever owns a record that holds file addresses writes its rows when it saves

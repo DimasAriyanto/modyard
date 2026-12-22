@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { ConflictError, NotFoundError } from '@/server/errors';
 import { activeStorageDriver, getStorage, isStorageConfigured, isStorageDriver } from '@/server/utils/storage';
 import { blankToNull } from '@/libs/string';
-import type { TCreateAssetRequest, TFolderRequest, TUpdateAssetRequest } from '@/contracts/media';
+import type { TCreateAssetRequest, TFolderRequest, TUpdateAssetRequest, TUploadResult } from '@/contracts/media';
 import { mediaUsageOf } from '@/server/media-usage';
+import { LIBRARY_UPLOAD_FOLDER, libraryFolderName, type TUploadFolder } from '@/server/utils/storage/upload-policy';
 import { mediaRepository } from '@/server/repositories/media.repository';
 
 async function findFolder(id: string) {
@@ -53,6 +55,50 @@ export const mediaService = {
 		if (data.folder_id) await findFolder(data.folder_id);
 
 		return mediaRepository.createAsset({ ...data, driver: activeStorageDriver(), alt_text: blankToNull(data.alt_text), updated_by: data.created_by });
+	},
+
+	/**
+	 * Stores an uploaded file and records it in the library, whoever uploads it and for whatever. The same content is never
+	 * stored twice: the file already in the library is answered instead. A file that does not come from the Media screen is
+	 * put in a library folder named after where it came from, so it can be found there.
+	 */
+	async storeUpload(file: File, { folder, ext, libraryFolderId, userId }: { folder: TUploadFolder; ext: string; libraryFolderId?: string | null; userId?: string }): Promise<TUploadResult> {
+		const hash = createHash('sha256').update(Buffer.from(await file.arrayBuffer())).digest('hex');
+		const existing = await mediaRepository.findAssetByHash(hash);
+		if (existing && isStorageConfigured(existing.driver && isStorageDriver(existing.driver) ? existing.driver : activeStorageDriver())) {
+			return { url: existing.url, path: existing.path, asset: existing, reused: true };
+		}
+
+		const result = await getStorage().upload(file, folder, ext);
+		const asset = await mediaRepository.createAsset({
+			folder_id: await this.uploadFolderId(folder, libraryFolderId),
+			name: file.name.trim().slice(0, 255) || result.filename,
+			url: result.url,
+			path: result.path,
+			driver: activeStorageDriver(),
+			mime_type: file.type,
+			size: file.size,
+			hash,
+			created_by: userId,
+			updated_by: userId,
+		});
+
+		return { url: result.url, path: result.path, asset, reused: false };
+	},
+
+	/** The Media screen says where its file goes; any other upload goes to the folder of its origin, made when it is first needed */
+	async uploadFolderId(folder: TUploadFolder, libraryFolderId?: string | null) {
+		if (folder === LIBRARY_UPLOAD_FOLDER) {
+			if (!libraryFolderId) return null;
+			await findFolder(libraryFolderId);
+
+			return libraryFolderId;
+		}
+
+		const name = libraryFolderName(folder);
+		const existing = await mediaRepository.findRootFolder(name);
+
+		return (existing ?? (await mediaRepository.createFolder({ name }))).id;
 	},
 
 	async updateAsset(id: string, data: TUpdateAssetRequest) {

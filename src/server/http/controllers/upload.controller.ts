@@ -1,5 +1,6 @@
 import { Context } from 'hono';
-import { getStorage } from '@/server/utils/storage';
+import { z } from 'zod';
+import { mediaService } from '@/server/services/media.service';
 import { isAllowedUploadFolder, IMAGE_MIME_EXT, VIDEO_MIME_EXT, documentExtFromMime } from '@/server/utils/storage/upload-policy';
 import { readFileHeader, matchesFileSignature } from '@/server/utils/storage/file-signature';
 import { response } from '@/server/http/response';
@@ -42,7 +43,7 @@ function formatMB(bytes: number): string {
 	return `${(bytes / (1024 * 1024)).toFixed(bytes % (1024 * 1024) === 0 ? 0 : 1)} MB`;
 }
 
-function validateFolder(formData: FormData): string {
+function validateFolder(formData: FormData) {
 	const folder = (formData.get('folder') as string | null) ?? 'uploads';
 
 	if (!isAllowedUploadFolder(folder)) {
@@ -51,6 +52,16 @@ function validateFolder(formData: FormData): string {
 
 	return folder;
 }
+
+/** The library folder an upload from the Media screen goes to, if it says one */
+function libraryFolder(formData: FormData) {
+	const value = (formData.get('library_folder_id') as string | null) || null;
+	if (value !== null && !z.string().uuid().safeParse(value).success) throw new ValidationError('Validation failed', { library_folder_id: ['Invalid folder'] });
+
+	return value;
+}
+
+const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
 
 export const uploadController = {
 	/**
@@ -77,10 +88,9 @@ export const uploadController = {
 
 		await assertFileSignature(file);
 
-		const storage = getStorage();
-		const result = await storage.upload(file, folder, ext);
+		const result = await mediaService.storeUpload(file, { folder, ext, libraryFolderId: libraryFolder(formData), userId: userId(c) });
 
-		return response.ok(c, { url: result.url, path: result.path }, 'Upload successful');
+		return response.ok(c, result, result.reused ? 'This file is already in the library' : 'Upload successful');
 	},
 
 	/**
@@ -107,10 +117,9 @@ export const uploadController = {
 
 		await assertFileSignature(file);
 
-		const storage = getStorage();
-		const result = await storage.upload(file, folder, ext);
+		const result = await mediaService.storeUpload(file, { folder, ext, libraryFolderId: libraryFolder(formData), userId: userId(c) });
 
-		return response.ok(c, { url: result.url, path: result.path }, 'Upload successful');
+		return response.ok(c, result, result.reused ? 'This file is already in the library' : 'Upload successful');
 	},
 
 	/**
@@ -137,9 +146,8 @@ export const uploadController = {
 
 		await assertFileSignature(file);
 
-		const storage = getStorage();
-		const result = await storage.upload(file, folder, documentExtFromMime(file.type));
+		const result = await mediaService.storeUpload(file, { folder, ext: documentExtFromMime(file.type), libraryFolderId: libraryFolder(formData), userId: userId(c) });
 
-		return response.ok(c, { url: result.url, path: result.path }, 'Upload successful');
+		return response.ok(c, result, result.reused ? 'This file is already in the library' : 'Upload successful');
 	},
 };

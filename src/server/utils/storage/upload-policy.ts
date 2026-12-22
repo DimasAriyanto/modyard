@@ -12,7 +12,23 @@
 
 export const ALLOWED_UPLOAD_FOLDERS = ['avatars', 'settings', 'media', 'products', 'uploads'] as const;
 
-export function isAllowedUploadFolder(folder: string): folder is (typeof ALLOWED_UPLOAD_FOLDERS)[number] {
+/** The folder the Media screen uploads to; its files go to the library folder the user is looking at */
+export const LIBRARY_UPLOAD_FOLDER = 'media';
+
+/** The name of the library folder that holds what was uploaded from each place */
+const LIBRARY_FOLDER_NAMES: Record<TUploadFolder, string> = {
+	avatars: 'Avatars',
+	settings: 'Settings',
+	media: 'Uploads',
+	products: 'Products',
+	uploads: 'Website',
+};
+
+export const libraryFolderName = (folder: TUploadFolder) => LIBRARY_FOLDER_NAMES[folder];
+
+export type TUploadFolder = (typeof ALLOWED_UPLOAD_FOLDERS)[number];
+
+export function isAllowedUploadFolder(folder: string): folder is TUploadFolder {
 	return (ALLOWED_UPLOAD_FOLDERS as readonly string[]).includes(folder);
 }
 
