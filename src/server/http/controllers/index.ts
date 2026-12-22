@@ -8,3 +8,4 @@ export * from './notification.controller';
 export * from './settings.controller';
 export * from './currency.controller';
 export * from './audit.controller';
+export * from './media.controller';

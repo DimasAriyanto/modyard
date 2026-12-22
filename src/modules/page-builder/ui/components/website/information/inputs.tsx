@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { uploadImage } from '@/features/upload/apis/upload.api';
 import { toastUploadError } from '@/libs/toast';
 import { cn } from '@/libs/utils';
-import { MediaPicker } from '@/modules/page-builder/ui/components/media/media-picker';
+import { MediaPicker } from '@/components/media-picker';
 import { useCan } from '@/modules/page-builder/ui/hooks/use-content';
 
 type TTextProps = {

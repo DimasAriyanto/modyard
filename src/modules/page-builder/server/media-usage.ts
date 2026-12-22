@@ -1,7 +1,11 @@
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import type { TMediaUsage, TPageDocument } from '../contracts';
-import { MediaAssetsTable, PageMediaUsageTable, PagesTable } from './schema';
+import { MediaAssetsTable } from '@/server/databases/schemas';
+import { registerMediaUsage } from '@/server/media-usage';
+import type { TMediaUsage } from '@/contracts/media';
+import type { TPageDocument } from '../contracts';
+import { describeUsagePlace, usageEditorPath } from '../usage-places';
+import { PageMediaUsageTable, PagesTable } from './schema';
 
 type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -61,10 +65,19 @@ export const mediaUsageRepository = {
 			.innerJoin(PagesTable, eq(PagesTable.id, PageMediaUsageTable.page_id))
 			.where(eq(PageMediaUsageTable.asset_id, assetId))
 			.orderBy(PagesTable.title, PageMediaUsageTable.field);
-		const pages = new Map<string, TMediaUsage>();
+		const pages = new Map<string, { id: string; type: 'page' | 'post'; title: string; locale: string; fields: string[] }>();
 		for (const { field, ...page } of rows) pages.set(page.id, { ...(pages.get(page.id) ?? { ...page, fields: [] }), fields: [...(pages.get(page.id)?.fields ?? []), field] });
 
-		return [...pages.values()];
+		return [...pages.values()].map(
+			(page): TMediaUsage => ({
+				id: page.id,
+				kind: page.type === 'post' ? 'Post' : 'Page',
+				title: page.title,
+				href: usageEditorPath(page),
+				places: [...new Set(page.fields.map(describeUsagePlace))],
+				note: page.locale.toUpperCase(),
+			}),
+		);
 	},
 
 	async isUsed(assetId: string) {
@@ -73,3 +86,5 @@ export const mediaUsageRepository = {
 		return Boolean(row);
 	},
 };
+
+registerMediaUsage('page-builder', (assetId) => mediaUsageRepository.pagesUsing(assetId));

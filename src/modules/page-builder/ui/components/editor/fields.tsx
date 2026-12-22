@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { uploadImage } from '@/features/upload/apis/upload.api';
 import { toastUploadError } from '@/libs/toast';
-import { MediaPicker } from '@/modules/page-builder/ui/components/media/media-picker';
+import { MediaPicker } from '@/components/media-picker';
 import { useCan } from '@/modules/page-builder/ui/hooks/use-content';
 
 export function TextField({ label, value, onChange, rows, hint }: { label: string; value: string; onChange: (value: string) => void; rows?: number; hint?: string }) {

@@ -8,11 +8,11 @@ import { addressesIn } from '@/modules/page-builder/server/media-usage';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
 import { db } from '@/server/databases/client';
 import { fails, ok } from '../../../../tests/helpers';
-import { MediaAssetsTable, PageMediaUsageTable, PagesTable } from '../server/schema';
+import { MediaAssetsTable } from '@/server/databases/schemas';
+import { PageMediaUsageTable, PagesTable } from '../server/schema';
 import upgradeToThree from '../upgrades/3';
-import { AssetUsage } from '../ui/components/media/asset-usage';
-import { contentKeys } from '../ui/hooks/use-content';
-import { describeUsagePlace, usageEditorPath } from '../ui/media-usage';
+import { AssetUsage, mediaKeys } from '@/features/media';
+import { describeUsagePlace, usageEditorPath } from '../usage-places';
 
 const section = (...elements: unknown[]) => ({
 	id: `s-${Math.random()}`,
@@ -24,7 +24,7 @@ const picture = (url: string) => element('image', { url, alt: '', caption: '', l
 const asset = (name: string) => ok('POST', '/media', { name, url: `/uploads/media/${name}`, path: `media/${name}`, mime_type: 'image/jpeg', size: 10 });
 const page = (title: string, extra: object = {}) => ok('POST', '/pages', { title, locale: 'id', is_home: false, ...extra });
 const save = (entry: { id: string; revision: number }, ...sections: unknown[]) => ok('PUT', `/pages/${entry.id}/document`, { revision: entry.revision, document: { sections } });
-const usage = async (id: string) => (await ok('GET', `/media/${id}/usage`)) as { id: string; title: string; fields: string[] }[];
+const usage = async (id: string) => (await ok('GET', `/media/${id}/usage`)) as { id: string; title: string; kind: string; href: string; places: string[] }[];
 
 test('the addresses of a document are found wherever they are kept', () => {
 	const document = {
@@ -54,7 +54,7 @@ test('a page records the files it uses, and forgets them when they are taken out
 
 	const [pageUsingUsed] = await usage(used.id);
 	assert.equal(pageUsingUsed.id, entry.id);
-	assert.deepEqual(pageUsingUsed.fields, ['sections.0.columns.0.elements.0.content.url']);
+	assert.deepEqual(pageUsingUsed.places, ['Section 1, column 1, element 1']);
 	assert.equal((await usage(inText.id)).length, 1);
 	assert.deepEqual(await usage(spare.id), []);
 
@@ -70,10 +70,10 @@ test('the cover of a post counts as use, and a new cover replaces the old one', 
 	const category = await ok('POST', '/post-categories', { name: 'Cover', locale: 'id', is_active: true });
 	const entry = await ok('POST', '/posts', { title: 'With cover', category_id: category.id, locale: 'id', seo_description: 'About', cover_url: first.url });
 
-	assert.deepEqual((await usage(first.id))[0].fields, ['cover']);
+	assert.deepEqual((await usage(first.id))[0].places, ['Cover']);
 	await ok('PUT', `/posts/${entry.id}`, { cover_url: second.url });
 	assert.deepEqual(await usage(first.id), []);
-	assert.deepEqual((await usage(second.id))[0].fields, ['cover']);
+	assert.deepEqual((await usage(second.id))[0].places, ['Cover']);
 });
 
 test('two pages that use one file are both listed, and the file of a deleted page is free again', async () => {
@@ -85,7 +85,7 @@ test('two pages that use one file are both listed, and the file of a deleted pag
 
 	const users = await usage(shared.id);
 	assert.deepEqual(users.map((item) => item.title).sort(), ['First', 'Second']);
-	assert.equal(users.find((item) => item.title === 'Second')?.fields.length, 2);
+	assert.equal(users.find((item) => item.title === 'Second')?.places.length, 2);
 
 	await ok('DELETE', `/pages/${first.id}`);
 	assert.deepEqual((await usage(shared.id)).map((item) => item.title), ['Second']);
@@ -103,7 +103,7 @@ test('a file that a page uses is not deleted unless it is forced, and the page k
 	const entry = await page('Guarded');
 	await save(entry, section(picture(file.url)));
 
-	await fails('DELETE', `/media/${file.id}`, undefined, 400, /used in 1 page.*Guarded/);
+	await fails('DELETE', `/media/${file.id}`, undefined, 400, /used in 1 place.*Guarded/);
 	assert.equal((await usage(file.id)).length, 1);
 
 	// A file nobody uses goes at once
@@ -144,14 +144,14 @@ test('the places a file is used in are told in the words of the editor, and link
 test('the list of where a file is used names each page once, and says so when there is none', () => {
 	const draw = (assetId: string, pages: object[] | null) => {
 		const client = new QueryClient();
-		if (pages) client.setQueryData(contentKeys.assetUsage(assetId), { success: true, message: '', data: pages });
+		if (pages) client.setQueryData(mediaKeys.assetUsage(assetId), { success: true, message: '', data: pages });
 
 		return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(AssetUsage, { assetId })) as ReactElement);
 	};
-	const used = draw('a1', [{ id: 'p1', type: 'page', title: 'About us', locale: 'id', fields: ['cover', 'sections.0.columns.0.elements.1.content.url', 'sections.0.columns.0.elements.1.content.link'] }]);
+	const used = draw('a1', [{ id: 'p1', kind: 'Page', note: 'ID', title: 'About us', href: '/gundala-admin/d/page-builder/p1', places: ['Cover', 'Section 1, column 1, element 2'] }]);
 
 	assert.ok(used.includes('About us') && used.includes('href="/gundala-admin/d/page-builder/p1"') && used.includes('Page, ID'));
 	// Two settings of one element read as one place
 	assert.ok(used.includes('Cover; Section 1, column 1, element 2') && !used.includes('element 2; '));
-	assert.ok(draw('a2', []).includes('Not used in any page or post.'));
+	assert.ok(draw('a2', []).includes('Not used anywhere.'));
 });

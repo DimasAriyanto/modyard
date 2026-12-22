@@ -24,3 +24,6 @@ export * from './currency';
 
 // Audit log
 export * from './audit';
+
+// Media library
+export * from './media';

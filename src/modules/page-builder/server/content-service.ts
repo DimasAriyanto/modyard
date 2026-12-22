@@ -1,21 +1,16 @@
 import { ConflictError, NotFoundError } from '@/server/errors';
-import { getStorage } from '@/server/utils/storage';
 import { DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
 import { blankToNull } from '@/libs/string';
 import {
 	type TContentStatus,
-	type TCreateAssetRequest,
 	type TCreateCategoryRequest,
 	type TCreateCollectionRequest,
-	type TFolderRequest,
-	type TUpdateAssetRequest,
 	type TUpdateCategoryRequest,
 	type TUpdateCollectionRequest,
 	baseSlugSchema,
 } from '../contracts';
 import { toPublicCollection } from './blocks';
-import { categoryRepository, collectionRepository, mediaRepository } from './content-repository';
-import { mediaUsageRepository } from './media-usage';
+import { categoryRepository, collectionRepository } from './content-repository';
 import { pageRepository } from './repository';
 import { addressesOf, collectionPath } from './addresses';
 import { resolveSlug } from './service';
@@ -220,82 +215,3 @@ class CollectionService {
 
 export const albumService = new CollectionService('album', 'Album');
 export const downloadService = new CollectionService('download', 'Download collection');
-
-// ---------- media library ----------
-
-async function findFolder(id: string) {
-	const folder = await mediaRepository.findFolder(id);
-	if (!folder) throw new NotFoundError('Folder');
-
-	return folder;
-}
-
-async function findAsset(id: string) {
-	const asset = await mediaRepository.findAsset(id);
-	if (!asset) throw new NotFoundError('File');
-
-	return asset;
-}
-
-export const mediaService = {
-	folders: () => mediaRepository.folders(),
-
-	async createFolder(data: TFolderRequest & { created_by?: string }) {
-		if (data.parent_id) await findFolder(data.parent_id);
-
-		return mediaRepository.createFolder({ ...data, updated_by: data.created_by });
-	},
-
-	async renameFolder(id: string, name: string) {
-		await findFolder(id);
-
-		return mediaRepository.renameFolder(id, name);
-	},
-
-	async removeFolder(id: string) {
-		await findFolder(id);
-		if (!(await mediaRepository.folderIsEmpty(id))) throw new ConflictError('Empty the folder before deleting it');
-		await mediaRepository.deleteFolder(id);
-	},
-
-	assets: mediaRepository.assets,
-
-	/** The pages and posts that use a file */
-	async assetUsage(id: string) {
-		await findAsset(id);
-
-		return mediaUsageRepository.pagesUsing(id);
-	},
-
-	async createAsset(data: TCreateAssetRequest & { created_by?: string }) {
-		if (data.folder_id) await findFolder(data.folder_id);
-
-		return mediaRepository.createAsset({ ...data, alt_text: blankToNull(data.alt_text), updated_by: data.created_by });
-	},
-
-	async updateAsset(id: string, data: TUpdateAssetRequest) {
-		await findAsset(id);
-		if (data.folder_id) await findFolder(data.folder_id);
-
-		return mediaRepository.updateAsset(id, { ...data, alt_text: data.alt_text === undefined ? undefined : blankToNull(data.alt_text) });
-	},
-
-	/** A file that pages still use is kept unless `force` says to remove it anyway: those pages would show a broken picture */
-	async removeAsset(id: string, { force = false }: { force?: boolean } = {}) {
-		const asset = await findAsset(id);
-		if (!force) {
-			const users = await mediaUsageRepository.pagesUsing(id);
-			if (users.length) {
-				const names = users.slice(0, 3).map((page) => `"${page.title}"`).join(', ');
-				throw new ConflictError(`This file is used in ${users.length} ${users.length === 1 ? 'page' : 'pages'} (${names}${users.length > 3 ? ', …' : ''}). Take it out there first, or delete it anyway`);
-			}
-		}
-
-		try {
-			await getStorage().delete(asset.path);
-		} catch {
-			// The file may be gone already; the record should still go
-		}
-		await mediaRepository.deleteAsset(id);
-	},
-};

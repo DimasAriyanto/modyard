@@ -1,0 +1,61 @@
+import { Context } from 'hono';
+import { response, getPaginationParams } from '@/server/http/response';
+import { createAssetSchema, folderSchema, updateAssetSchema } from '@/contracts/media';
+import { mediaService } from '@/server/services/media.service';
+
+const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
+const paramId = (c: Context) => c.req.param('id') as string;
+
+// The validators in the routes have already rejected bad input; parsing again drops unknown keys
+const body = async <T>(c: Context, schema: { parse: (value: unknown) => T }) => schema.parse(await c.req.json());
+
+export const mediaController = {
+	async index(c: Context) {
+		const { page, limit, search } = getPaginationParams(c);
+		const { rows, total } = await mediaService.assets({
+			page,
+			limit,
+			search,
+			folder_id: c.req.query('folder_id') || undefined,
+			images: c.req.query('images') === 'true',
+		});
+
+		return response.paginated(c, rows, { page, limit, total, totalPages: Math.ceil(total / limit) }, 'OK');
+	},
+
+	async usage(c: Context) {
+		return response.ok(c, await mediaService.assetUsage(paramId(c)));
+	},
+
+	async create(c: Context) {
+		return response.created(c, await mediaService.createAsset({ ...(await body(c, createAssetSchema)), created_by: userId(c) }), 'File added');
+	},
+
+	async update(c: Context) {
+		return response.ok(c, await mediaService.updateAsset(paramId(c), await body(c, updateAssetSchema)), 'File updated');
+	},
+
+	async delete(c: Context) {
+		await mediaService.removeAsset(paramId(c), { force: c.req.query('force') === 'true' });
+
+		return response.success(c, 'File deleted');
+	},
+
+	async folders(c: Context) {
+		return response.ok(c, await mediaService.folders());
+	},
+
+	async createFolder(c: Context) {
+		return response.created(c, await mediaService.createFolder({ ...(await body(c, folderSchema)), created_by: userId(c) }), 'Folder created');
+	},
+
+	async renameFolder(c: Context) {
+		return response.ok(c, await mediaService.renameFolder(paramId(c), (await body(c, folderSchema)).name), 'Folder renamed');
+	},
+
+	async deleteFolder(c: Context) {
+		await mediaService.removeFolder(paramId(c));
+
+		return response.success(c, 'Folder deleted');
+	},
+};

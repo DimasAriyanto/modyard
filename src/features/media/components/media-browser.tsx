@@ -13,10 +13,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/libs/utils';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { EmptyState } from '@/components/ui/empty-state';
-import type { TMediaAsset, TMediaFolder } from '@/modules/page-builder/contracts';
+import { useCan } from '@/contexts/auth-context';
+import type { TMediaAsset, TMediaFolder } from '@/contracts/media';
 import { AssetUsage } from './asset-usage';
-import * as contentApi from '@/modules/page-builder/ui/apis/content.api';
-import { useAssets, useAssetUsage, useCan, useContentMutation, useFolders } from '@/modules/page-builder/ui/hooks/use-content';
+import * as mediaApi from '../apis/media.api';
+import { useAssets, useAssetUsage, useFolders, useMediaMutation } from '../hooks/use-media';
 
 const PAGE_SIZE = 24;
 const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
@@ -28,10 +29,10 @@ type TDeleteTarget = { kind: 'folder'; id: string; name: string } | { kind: 'ass
 function NameDialog({ target, parentId, onClose }: { target: TNameDialog; parentId: string | null; onClose: () => void }) {
 	const [name, setName] = useState(target.mode === 'new' ? '' : target.mode === 'rename' ? target.folder.name : target.asset.name);
 	const [alt, setAlt] = useState(target.mode === 'asset' ? (target.asset.alt_text ?? '') : '');
-	const save = useContentMutation('media', async () => {
-		if (target.mode === 'new') await contentApi.createFolder({ name, parent_id: parentId });
-		else if (target.mode === 'rename') await contentApi.renameFolder(target.folder.id, { name });
-		else await contentApi.updateAsset(target.asset.id, { name, alt_text: alt });
+	const save = useMediaMutation(async () => {
+		if (target.mode === 'new') await mediaApi.createFolder({ name, parent_id: parentId });
+		else if (target.mode === 'rename') await mediaApi.renameFolder(target.folder.id, { name });
+		else await mediaApi.updateAsset(target.asset.id, { name, alt_text: alt });
 	});
 
 	const submit = (event: React.FormEvent) => {
@@ -111,7 +112,7 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 		setPage(1);
 	};
 
-	const upload = useContentMutation('media', (file: File) => contentApi.uploadToLibrary(file, folderId));
+	const upload = useMediaMutation((file: File) => mediaApi.uploadToLibrary(file, folderId));
 	const uploadAll = async (files: FileList | null) => {
 		const list = [...(files ?? [])];
 		setUploading(list.length);
@@ -131,8 +132,8 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 	// A file that pages still use is only deleted after the person has seen which, and chose to go on
 	const usage = useAssetUsage(deleting?.kind === 'asset' ? deleting.id : undefined);
 	const usedBy = usage.data?.data.length ?? 0;
-	const remove = useContentMutation('media', (target: TDeleteTarget) =>
-		target.kind === 'folder' ? contentApi.deleteFolder(target.id) : contentApi.deleteAsset(target.id, usedBy > 0),
+	const remove = useMediaMutation((target: TDeleteTarget) =>
+		target.kind === 'folder' ? mediaApi.deleteFolder(target.id) : mediaApi.deleteAsset(target.id, usedBy > 0),
 	);
 
 	return (
@@ -301,7 +302,7 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 							{deleting?.kind === 'folder'
 								? 'Only an empty folder can be deleted.'
 								: usedBy > 0
-									? `This file is used in ${usedBy} ${usedBy === 1 ? 'page or post' : 'pages and posts'}. If you delete it, they will show a broken link:`
+									? `This file is used in ${usedBy} ${usedBy === 1 ? 'place' : 'places'}. If you delete it, they will show a broken link:`
 									: 'The file is removed from storage. Albums, downloads and the site settings are not checked, so one of them may still use it.'}
 						</AlertDialogDescription>
 					</AlertDialogHeader>

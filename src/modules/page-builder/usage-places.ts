@@ -1,5 +1,3 @@
-import type { TMediaUsage } from '../contracts';
-
 /** Says where in a page a file is used, in the words of the editor: the position of its section, column and element */
 export function describeUsagePlace(field: string) {
 	if (field === 'cover') return 'Cover';
@@ -11,4 +9,4 @@ export function describeUsagePlace(field: string) {
 }
 
 /** The screen where the page or post can be changed */
-export const usageEditorPath = (entry: Pick<TMediaUsage, 'id' | 'type'>) => `/gundala-admin/d/${entry.type === 'post' ? 'posts' : 'page-builder'}/${entry.id}`;
+export const usageEditorPath = (entry: { id: string; type: string }) => `/gundala-admin/d/${entry.type === 'post' ? 'posts' : 'page-builder'}/${entry.id}`;

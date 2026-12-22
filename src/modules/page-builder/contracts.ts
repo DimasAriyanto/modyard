@@ -552,45 +552,6 @@ export type TCollectionEntry = {
 /** A collection in the list: one of its languages, with all of them */
 export type TCollection = TCollectionEntry & { translations: TCollectionEntry[] };
 
-export const folderSchema = z.object({ name: z.string().trim().min(1, 'Name is required').max(120), parent_id: optionalId });
-export type TFolderRequest = z.infer<typeof folderSchema>;
-
-export const createAssetSchema = z.object({
-	folder_id: optionalId,
-	name: z.string().trim().min(1).max(255),
-	url: sourceUrl.refine((value) => value !== '', 'A file is required'),
-	// Only files uploaded for the library, so deleting an asset cannot remove anything else
-	path: z.string().regex(/^media\/[\w-]+(\.\w+)?$/, 'Not a media library file'),
-	mime_type: z.string().min(1).max(120),
-	size: z.number().int().nonnegative(),
-	alt_text: z.string().trim().max(255).nullable().optional(),
-});
-export type TCreateAssetRequest = z.infer<typeof createAssetSchema>;
-
-export const updateAssetSchema = z
-	.object({ name: z.string().trim().min(1).max(255), alt_text: z.string().trim().max(255).nullable(), folder_id: z.string().uuid().nullable() })
-	.partial();
-export type TUpdateAssetRequest = z.infer<typeof updateAssetSchema>;
-
-/** `force=true` deletes a file that pages still use */
-export const deleteAssetQuerySchema = z.object({ force: z.enum(['true', 'false']).optional() });
-
-export type TMediaFolder = { id: string; parent_id: string | null; name: string };
-export type TMediaAsset = {
-	id: string;
-	folder_id: string | null;
-	name: string;
-	url: string;
-	path: string;
-	mime_type: string;
-	size: number;
-	alt_text: string | null;
-	created_at: string;
-};
-
-/** A page or post that uses a file of the media library, and where in it (`cover`, or the place in the document) */
-export type TMediaUsage = { id: string; type: TEntryType; title: string; locale: string; fields: string[] };
-
 // ---------- blocks that show other content ----------
 
 export type TPostCard = {

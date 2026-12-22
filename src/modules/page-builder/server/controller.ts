@@ -4,15 +4,12 @@ import { NotFoundError } from '@/server/errors';
 import {
 	blockDataSchema,
 	CONTENT_STATUSES,
-	createAssetSchema,
 	createCategorySchema,
 	createCollectionSchema,
 	createPageSchema,
 	createPostSchema,
 	createTranslationSchema,
-	folderSchema,
 	savePageDocumentSchema,
-	updateAssetSchema,
 	updateCategorySchema,
 	updateCollectionSchema,
 	updatePageSchema,
@@ -21,7 +18,7 @@ import {
 } from '../contracts';
 import { findCatalogSource, listCatalogSources } from '@/server/catalog';
 import { isId, resolveBlocks } from './blocks';
-import { albumService, categoryService, downloadService, mediaService } from './content-service';
+import { albumService, categoryService, downloadService } from './content-service';
 import { listPublicPosts, pageService, postService } from './service';
 import { sitePackageService } from './site-package-service';
 import { menuService } from './site-service';
@@ -216,57 +213,6 @@ const collectionController = (service: typeof albumService, noun: string) => ({
 
 export const albumsController = collectionController(albumService, 'Album');
 export const downloadsController = collectionController(downloadService, 'Download collection');
-
-export const mediaController = {
-	async index(c: Context) {
-		const { page, limit, search } = getPaginationParams(c);
-		const { rows, total } = await mediaService.assets({
-			page,
-			limit,
-			search,
-			folder_id: c.req.query('folder_id') || undefined,
-			images: c.req.query('images') === 'true',
-		});
-
-		return paginated(c, { data: rows, meta: { page, limit, total, pages: Math.ceil(total / limit) } });
-	},
-
-	async usage(c: Context) {
-		return response.ok(c, await mediaService.assetUsage(paramId(c)));
-	},
-
-	async create(c: Context) {
-		return response.created(c, await mediaService.createAsset({ ...(await body(c, createAssetSchema)), created_by: userId(c) }), 'File added');
-	},
-
-	async update(c: Context) {
-		return response.ok(c, await mediaService.updateAsset(paramId(c), await body(c, updateAssetSchema)), 'File updated');
-	},
-
-	async delete(c: Context) {
-		await mediaService.removeAsset(paramId(c), { force: c.req.query('force') === 'true' });
-
-		return response.success(c, 'File deleted');
-	},
-
-	async folders(c: Context) {
-		return response.ok(c, await mediaService.folders());
-	},
-
-	async createFolder(c: Context) {
-		return response.created(c, await mediaService.createFolder({ ...(await body(c, folderSchema)), created_by: userId(c) }), 'Folder created');
-	},
-
-	async renameFolder(c: Context) {
-		return response.ok(c, await mediaService.renameFolder(paramId(c), (await body(c, folderSchema)).name), 'Folder renamed');
-	},
-
-	async deleteFolder(c: Context) {
-		await mediaService.removeFolder(paramId(c));
-
-		return response.success(c, 'Folder deleted');
-	},
-};
 
 export const sitePackagesController = {
 	/** Every package, and what it would do in the language of `?locale` */

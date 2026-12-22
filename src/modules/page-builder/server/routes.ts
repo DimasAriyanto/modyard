@@ -1,24 +1,20 @@
 import { Hono } from 'hono';
-import { albumsController, categoriesController, downloadsController, mediaController, pagesController, postsController, sitePackagesController } from './controller';
+import { albumsController, categoriesController, downloadsController, pagesController, postsController, sitePackagesController } from './controller';
 import { dashboardController, menusController, seoController, siteController } from './site-controller';
 import { auth } from '@/server/http/middlewares/auth';
 import { checkPermission } from '@/server/http/middlewares/permission';
 import {
 	blockDataRequest,
-	createAssetRequest,
-	deleteAssetQuery,
 	createCategoryRequest,
 	createCollectionRequest,
 	applySitePackageRequest,
 	createPageRequest,
 	createPostRequest,
-	folderRequest,
 	pageIdParam,
 	publicListQuery,
 	publicPageQuery,
 	translationRequest,
 	savePageDocumentRequest,
-	updateAssetRequest,
 	updateCategoryRequest,
 	updateCollectionRequest,
 	updatePageRequest,
@@ -40,7 +36,6 @@ const post = { view: checkPermission('menu.post.view'), manage: checkPermission(
 const album = { view: checkPermission('menu.album.view'), manage: checkPermission('menu.album.manage') };
 const download = { view: checkPermission('menu.download.view'), manage: checkPermission('menu.download.manage') };
 const form = { manage: checkPermission('menu.form.manage') };
-const media = { view: checkPermission('menu.media.view'), manage: checkPermission('menu.media.manage') };
 
 const navigation = { view: checkPermission('menu.navigation.view'), manage: checkPermission('menu.navigation.manage') };
 const seo = { view: checkPermission('menu.seo.view'), manage: checkPermission('menu.seo.manage') };
@@ -127,14 +122,3 @@ export const downloadsRoutes = new Hono()
 	.post('/', auth, download.manage, createCollectionRequest, downloadsController.create)
 	.put('/:id', auth, download.manage, pageIdParam, updateCollectionRequest, downloadsController.update)
 	.delete('/:id', auth, download.manage, pageIdParam, downloadsController.delete);
-
-export const mediaRoutes = new Hono()
-	.get('/', auth, media.view, mediaController.index)
-	.get('/folders', auth, media.view, mediaController.folders)
-	.get('/:id/usage', auth, media.view, pageIdParam, mediaController.usage)
-	.post('/folders', auth, media.manage, folderRequest, mediaController.createFolder)
-	.put('/folders/:id', auth, media.manage, pageIdParam, folderRequest, mediaController.renameFolder)
-	.delete('/folders/:id', auth, media.manage, pageIdParam, mediaController.deleteFolder)
-	.post('/', auth, media.manage, createAssetRequest, mediaController.create)
-	.put('/:id', auth, media.manage, pageIdParam, updateAssetRequest, mediaController.update)
-	.delete('/:id', auth, media.manage, pageIdParam, deleteAssetQuery, mediaController.delete);
