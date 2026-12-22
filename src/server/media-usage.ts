@@ -15,7 +15,6 @@ export type TSourceUse = { id: string; fields: string[] };
 type TDescribe = (uses: TSourceUse[]) => Promise<TMediaUsage[]>;
 
 const describers = new Map<string, TDescribe>();
-const finders = new Map<string, (assetId: string) => Promise<TMediaUsage[]>>();
 
 /**
  * Lets a module word the records it keeps in `media_usage`, so the library can list them and refuse to delete a file that
@@ -23,11 +22,6 @@ const finders = new Map<string, (assetId: string) => Promise<TMediaUsage[]>>();
  */
 export function registerMediaSource(type: string, describe: TDescribe) {
 	describers.set(type, describe);
-}
-
-/** The older way, kept until page-builder writes `media_usage`: a module that finds its own users of a file */
-export function registerMediaUsage(owner: string, find: (assetId: string) => Promise<TMediaUsage[]>) {
-	finders.set(owner, find);
 }
 
 /**
@@ -72,7 +66,5 @@ export async function mediaUsageOf(assetId: string): Promise<TMediaUsage[]> {
 			return describers.get(type)?.(uses) ?? uses.map((use): TMediaUsage => ({ id: use.id, kind: type, title: use.id, href: '', places: use.fields }));
 		}),
 	);
-	const found = await Promise.all([...finders.values()].map((find) => find(assetId)));
-
-	return [...described.flat(), ...found.flat()];
+	return described.flat();
 }

@@ -1,6 +1,6 @@
 {
 	"name": "page-builder",
-	"version": 4,
+	"version": 5,
 	"description": "Website content: pages, posts, media, galleries and downloads, with navigation menus, SEO, theme and website information",
 	"dependsOn": [],
 	"schemas": [

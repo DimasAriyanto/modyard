@@ -8,9 +8,10 @@ import { addressesIn } from '@/modules/page-builder/server/media-usage';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
 import { db } from '@/server/databases/client';
 import { fails, ok } from '../../../../tests/helpers';
-import { MediaAssetsTable } from '@/server/databases/schemas';
+import { MediaAssetsTable, MediaUsageTable } from '@/server/databases/schemas';
 import { PageMediaUsageTable, PagesTable } from '../server/schema';
 import upgradeToThree from '../upgrades/3';
+import upgradeToFive from '../upgrades/5';
 import { AssetUsage, mediaKeys } from '@/features/media';
 import { describeUsagePlace, usageEditorPath } from '../usage-places';
 
@@ -89,6 +90,8 @@ test('two pages that use one file are both listed, and the file of a deleted pag
 
 	await ok('DELETE', `/pages/${first.id}`);
 	assert.deepEqual((await usage(shared.id)).map((item) => item.title), ['Second']);
+	// Nothing ties the rows to the page any more, so deleting the page has to clear them itself
+	assert.deepEqual(await db.select().from(MediaUsageTable).where(eq(MediaUsageTable.source_id, first.id)), []);
 });
 
 test('an address that is not in the media library is not listed, and an unknown file is not found', async () => {
@@ -121,12 +124,12 @@ test('the data upgrade fills the usage of pages saved before it existed, and a s
 		.insert(PagesTable)
 		.values({ locale: 'id', title: 'Saved before', slug: 'saved-before', cover_url: null, document: { sections: [section(picture(file.url))] } as unknown as TPageDocument })
 		.returning();
-	const rows = () => db.select().from(PageMediaUsageTable).where(eq(PageMediaUsageTable.asset_id, file.id));
+	const rows = () => db.select().from(MediaUsageTable).where(eq(MediaUsageTable.asset_id, file.id));
 	assert.deepEqual(await rows(), []);
 
 	await db.transaction((tx) => upgradeToThree(tx));
 	const first = await rows();
-	assert.deepEqual(first.map((row) => [row.page_id, row.field]), [[old.id, 'sections.0.columns.0.elements.0.content.url']]);
+	assert.deepEqual(first.map((row) => [row.source_id, row.field]), [[old.id, 'sections.0.columns.0.elements.0.content.url']]);
 
 	await db.transaction((tx) => upgradeToThree(tx));
 	assert.deepEqual(await rows(), first);
@@ -154,4 +157,19 @@ test('the list of where a file is used names each page once, and says so when th
 	// Two settings of one element read as one place
 	assert.ok(used.includes('Cover; Section 1, column 1, element 2') && !used.includes('element 2; '));
 	assert.ok(draw('a2', []).includes('Not used anywhere.'));
+});
+
+test('the data upgrade copies the usage rows of the older table into the shared one, and a second run changes nothing', async () => {
+	const file = await asset('copied.jpg');
+	const entry = await page('Copied');
+	await db.insert(PageMediaUsageTable).values({ page_id: entry.id, asset_id: file.id, field: 'cover' });
+	const rows = () => db.select().from(MediaUsageTable).where(eq(MediaUsageTable.asset_id, file.id));
+	assert.deepEqual(await rows(), []);
+
+	await db.transaction((tx) => upgradeToFive(tx));
+	assert.deepEqual((await rows()).map((row) => [row.source_type, row.source_id, row.field]), [['page', entry.id, 'cover']]);
+
+	await db.transaction((tx) => upgradeToFive(tx));
+	assert.equal((await rows()).length, 1);
+	assert.equal((await usage(file.id))[0].title, 'Copied');
 });
