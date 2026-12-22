@@ -6,6 +6,7 @@ import { checkPermission } from '@/server/http/middlewares/permission';
 import {
 	blockDataRequest,
 	createAssetRequest,
+	deleteAssetQuery,
 	createCategoryRequest,
 	createCollectionRequest,
 	applySitePackageRequest,
@@ -136,4 +137,4 @@ export const mediaRoutes = new Hono()
 	.delete('/folders/:id', auth, media.manage, pageIdParam, mediaController.deleteFolder)
 	.post('/', auth, media.manage, createAssetRequest, mediaController.create)
 	.put('/:id', auth, media.manage, pageIdParam, updateAssetRequest, mediaController.update)
-	.delete('/:id', auth, media.manage, pageIdParam, mediaController.delete);
+	.delete('/:id', auth, media.manage, pageIdParam, deleteAssetQuery, mediaController.delete);

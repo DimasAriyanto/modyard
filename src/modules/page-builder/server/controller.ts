@@ -244,7 +244,7 @@ export const mediaController = {
 	},
 
 	async delete(c: Context) {
-		await mediaService.removeAsset(paramId(c));
+		await mediaService.removeAsset(paramId(c), { force: c.req.query('force') === 'true' });
 
 		return response.success(c, 'File deleted');
 	},

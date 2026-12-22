@@ -11,6 +11,7 @@ import {
 	publicListQuerySchema,
 	publicPageQuerySchema,
 	savePageDocumentSchema,
+	deleteAssetQuerySchema,
 	updateAssetSchema,
 	updateCategorySchema,
 	updateCollectionSchema,
@@ -48,6 +49,7 @@ export const updateAssetRequest = validateJson(updateAssetSchema);
 export const translationRequest = validateJson(createTranslationSchema);
 export const publicPageQuery = validateQuery(publicPageQuerySchema);
 export const publicListQuery = validateQuery(publicListQuerySchema);
+export const deleteAssetQuery = validateQuery(deleteAssetQuerySchema);
 export const pageIdParam = validateParam(idParamSchema);
 export const createMenuGroupRequest = validateJson(createMenuGroupSchema);
 export const updateMenuGroupRequest = validateJson(updateMenuGroupSchema);

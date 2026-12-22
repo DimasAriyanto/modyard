@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import type { TPageDocument } from '../contracts';
+import type { TMediaUsage, TPageDocument } from '../contracts';
 import { MediaAssetsTable, PageMediaUsageTable, PagesTable } from './schema';
 
 type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -61,7 +61,7 @@ export const mediaUsageRepository = {
 			.innerJoin(PagesTable, eq(PagesTable.id, PageMediaUsageTable.page_id))
 			.where(eq(PageMediaUsageTable.asset_id, assetId))
 			.orderBy(PagesTable.title, PageMediaUsageTable.field);
-		const pages = new Map<string, { id: string; type: string; title: string; locale: string; fields: string[] }>();
+		const pages = new Map<string, TMediaUsage>();
 		for (const { field, ...page } of rows) pages.set(page.id, { ...(pages.get(page.id) ?? { ...page, fields: [] }), fields: [...(pages.get(page.id)?.fields ?? []), field] });
 
 		return [...pages.values()];

@@ -8,6 +8,7 @@ import type {
 	TCreateCollectionRequest,
 	TFolderRequest,
 	TMediaAsset,
+	TMediaUsage,
 	TMediaFolder,
 	TPostCard,
 	TPublicCollection,
@@ -62,7 +63,10 @@ export const getAssets = (params: { page?: number; limit?: number; search?: stri
 export const createAsset = (json: TCreateAssetRequest) => handleResponse<TMediaAsset>(media().$post({ json }));
 export const updateAsset = (id: string, json: TUpdateAssetRequest) =>
 	handleResponse<TMediaAsset>(media()[':id'].$put({ param: { id }, json } as TWithJson<TUpdateAssetRequest>));
-export const deleteAsset = (id: string) => handleResponse<null>(media()[':id'].$delete({ param: { id } }));
+/** `force` deletes a file that pages still use; without it the server refuses and says which pages */
+export const deleteAsset = (id: string, force = false) =>
+	handleResponse<null>(media()[':id'].$delete({ param: { id }, query: force ? { force: 'true' } : {} } as unknown as { param: { id: string } }));
+export const getAssetUsage = (id: string) => handleResponse<TMediaUsage[]>(media()[':id'].usage.$get({ param: { id } }));
 export const getFolders = () => handleResponse<TMediaFolder[]>(media().folders.$get());
 export const createFolder = (json: TFolderRequest) => handleResponse<TMediaFolder>(media().folders.$post({ json }));
 export const renameFolder = (id: string, json: TFolderRequest) =>

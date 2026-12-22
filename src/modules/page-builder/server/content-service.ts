@@ -280,8 +280,16 @@ export const mediaService = {
 		return mediaRepository.updateAsset(id, { ...data, alt_text: data.alt_text === undefined ? undefined : blankToNull(data.alt_text) });
 	},
 
-	async removeAsset(id: string) {
+	/** A file that pages still use is kept unless `force` says to remove it anyway: those pages would show a broken picture */
+	async removeAsset(id: string, { force = false }: { force?: boolean } = {}) {
 		const asset = await findAsset(id);
+		if (!force) {
+			const users = await mediaUsageRepository.pagesUsing(id);
+			if (users.length) {
+				const names = users.slice(0, 3).map((page) => `"${page.title}"`).join(', ');
+				throw new ConflictError(`This file is used in ${users.length} ${users.length === 1 ? 'page' : 'pages'} (${names}${users.length > 3 ? ', …' : ''}). Take it out there first, or delete it anyway`);
+			}
+		}
 
 		try {
 			await getStorage().delete(asset.path);
