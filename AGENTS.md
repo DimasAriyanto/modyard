@@ -124,9 +124,32 @@ Names are English (see above). Follow the style of the layer you are in, and cop
   `DROP TABLE` deletes data; stop and ask.
 - Before saying a task is done: `npx tsc --noEmit`, `npx eslint .` with no errors, and `npm test`. Run the screen in a
   browser when the change is visual.
-- Work on a branch per step. Commit and merge only when asked, and never push.
+- Work on a branch per step, and follow the rules under Git below. Commit and merge only when asked, and never push.
 - Never drop tables or columns, commit `.env` or secrets, or add large dependencies without the user's approval. When in
   doubt, ask instead of guessing.
 - Tests live in `tests/` and in each module's `tests/`. New behaviour on the server comes with a test.
 - `reference/` is not part of the repo (it is git-ignored) and holds other projects kept for comparison. Never read an
   `.env` file in it, and never copy its code or assets: take the idea and write it again here.
+
+## Git
+
+- **`main` always runs.** Nothing is committed on it directly. Every change is made on a short branch that leaves `main`
+  and returns to `main`; there is no `dev` branch. Keep a branch to one purpose and merge it within days, not weeks.
+- **Branch names** start with the kind of change and then say what it is: `feat/`, `fix/`, `docs/`, `chore/`,
+  `refactor/`, for example `feat/element-registry`.
+- **Commits are small and do one thing.** The project builds and its tests pass at every commit. Check `git status` and
+  `git diff --staged` before committing, and add files by name or folder, not blindly.
+- **Commit messages** are in English. The title is a command with the kind in front (`feat: add the contents element`),
+  under about 70 characters. When the reason is not obvious, a body after a blank line says why, not what: the diff already
+  shows what.
+- **Merge a branch into `main`** with `git merge --no-ff <branch>` only after `npx tsc --noEmit`, `npx eslint .` and
+  `npm test` pass, so each branch stays visible in the history.
+- **Never rewrite shared history.** No `push --force`, and no `reset --hard` or `rebase` on commits that were pushed.
+  Undo a pushed commit with `git revert`. A secret that was committed counts as leaked: replace it, as deleting the commit
+  is not enough.
+- **Look before anything that cannot be undone** (`reset --hard`, `clean -fd`, `branch -D`, deleting several branches):
+  read `git status`, `git diff` or `git branch --merged` first, and list what will go before it goes.
+- **Delete a branch after it is merged**, with `git branch -d`, which refuses a branch that is not merged. Do not use `-D`
+  unless you have checked that nothing on it is wanted.
+- **Push** a branch when someone needs to review it, when it is shared, or when it should be backed up. A short branch
+  that is merged the same day may stay local. Agents never push: the person does.
