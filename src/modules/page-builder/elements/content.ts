@@ -7,12 +7,38 @@ import { alertContent } from './alert/content';
 import { badgeContent } from './badge/content';
 import { counterContent } from './counter/content';
 import { progressContent } from './progress/content';
+import { buttonContent } from './button/content';
+import { quoteContent } from './quote/content';
+import { listContent } from './list/content';
+import { videoContent } from './video/content';
+import { accordionContent } from './accordion/content';
+import { iconContent } from './icon/content';
+import { socialContent } from './social/content';
+import { preformattedContent } from './preformatted/content';
+import { infoGridContent } from './info-grid/content';
+import { pipelineContent } from './pipeline/content';
+import { testimonialsContent } from './testimonials/content';
+import { imageCollageContent } from './image-collage/content';
+import { tableOfContentsContent } from './table-of-contents/content';
 
 export const ELEMENT_CONTENT = {
 	badge: badgeContent,
 	counter: counterContent,
 	alert: alertContent,
 	progress: progressContent,
+	button: buttonContent,
+	quote: quoteContent,
+	list: listContent,
+	video: videoContent,
+	accordion: accordionContent,
+	icon: iconContent,
+	social: socialContent,
+	preformatted: preformattedContent,
+	'info-grid': infoGridContent,
+	pipeline: pipelineContent,
+	testimonials: testimonialsContent,
+	'image-collage': imageCollageContent,
+	'table-of-contents': tableOfContentsContent,
 } as const;
 
 /** The types that are defined in their own folder. The rest are still spread over the editor and the renderer */
