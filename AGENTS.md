@@ -99,3 +99,5 @@ Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next
 - Never drop tables or columns, commit `.env` or secrets, or add large dependencies without the user's approval. When in
   doubt, ask instead of guessing.
 - Tests live in `tests/` and in each module's `tests/`. New behaviour on the server comes with a test.
+- `reference/` is not part of the repo (it is git-ignored) and holds other projects kept for comparison. Never read an
+  `.env` file in it, and never copy its code or assets: take the idea and write it again here.
