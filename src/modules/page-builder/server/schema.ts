@@ -3,6 +3,7 @@ import * as t from 'drizzle-orm/pg-core';
 import { pgEnum, pgTable } from 'drizzle-orm/pg-core';
 import type { TCollectionItem, TPageDocument } from '../contracts';
 import type { TMenuItem, TSeoFields } from '../site-contracts';
+import { MediaAssetsTable } from '@/server/databases/schemas/media.schema';
 import type { TAnswer, TFormField } from '../form-contracts';
 
 export const pageStatusEnum = pgEnum('page_status', ['draft', 'published', 'archived']);
@@ -112,26 +113,6 @@ export const CollectionsTable = pgTable(
 		t.uniqueIndex('content_collections_translation_locale_idx').on(table.translation_group, table.locale),
 	],
 );
-
-export const MediaFoldersTable = pgTable('media_folders', {
-	id: t.uuid('id').defaultRandom().primaryKey(),
-	parent_id: t.uuid('parent_id').references((): t.AnyPgColumn => MediaFoldersTable.id, { onDelete: 'cascade' }),
-	name: t.varchar('name', { length: 120 }).notNull(),
-	...stamps,
-});
-
-export const MediaAssetsTable = pgTable('media_assets', {
-	id: t.uuid('id').defaultRandom().primaryKey(),
-	folder_id: t.uuid('folder_id').references(() => MediaFoldersTable.id, { onDelete: 'set null' }),
-	name: t.varchar('name', { length: 255 }).notNull(),
-	url: t.text('url').notNull(),
-	/** Where the storage driver keeps it, needed to delete the file */
-	path: t.text('path').notNull(),
-	mime_type: t.varchar('mime_type', { length: 120 }).notNull(),
-	size: t.integer('size').notNull(),
-	alt_text: t.varchar('alt_text', { length: 255 }),
-	...stamps,
-});
 
 /**
  * Which pictures and files a page uses, and where in it. Rebuilt from the document each time the page is saved, so it

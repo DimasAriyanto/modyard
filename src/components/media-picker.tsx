@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import type { TMediaAsset } from '@/modules/page-builder/contracts';
-import { MediaBrowser } from './media-browser';
+import { MediaBrowser } from '@/features/media';
+import type { TMediaAsset } from '@/contracts/media';
 
 interface MediaPickerProps {
 	/** The button that opens the library */

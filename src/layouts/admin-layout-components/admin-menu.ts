@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import {
   ChartLine,
   History,
+  Images,
   Languages,
   LayoutDashboard,
   Palette,
@@ -38,6 +39,11 @@ const coreMenuGroups: MenuGroup[] = [
       { title: "Role", url: "/gundala-admin/d/role", icon: Shield, permission: "menu.role.view" },
       { title: "Audit log", url: "/gundala-admin/d/audit", icon: History, permission: "menu.audit.view" },
     ],
+  },
+  {
+    label: "Files",
+    area: "website",
+    items: [{ title: "Media Library", url: "/gundala-admin/d/media", icon: Images, permission: "menu.media.view" }],
   },
   {
     label: "Website settings",

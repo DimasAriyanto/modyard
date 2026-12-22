@@ -8,5 +8,6 @@ export * from './refresh-tokens.schema';
 export * from './faqs.schema';
 export * from './module-versions.schema';
 export * from './audit-logs.schema';
+export * from './media.schema';
 // Installed modules (src/modules)
 export * from '../../../modules/_generated/schema';

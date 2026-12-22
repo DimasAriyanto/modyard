@@ -53,8 +53,14 @@ the elements in those, and inside a group the elements it holds. Nothing in the 
   page renderer draws it. Settings that apply to every element (alignment, space, width, hide on) are not in the folder;
   they stay in `editor/element-appearance.tsx`.
 
-Not stored here: which media a page uses. The document holds the file addresses, so there is no list of pages that use a
-given file yet.
+## Media library
+
+The library is part of the core: tables `media_assets` and `media_folders`, the `/media` API, the Media screen in
+`src/features/media` and the picker in `src/components/media-picker.tsx`. A module that keeps file addresses tells the
+library where it uses them with `registerMediaUsage` (`src/server/media-usage.ts`); the library then lists those places
+and refuses to delete a file that is in use unless the request says `force`. Page-builder does this: its table
+`page_media_usage` is rebuilt from the document each time a page is saved. Addresses of files outside the library are
+not indexed.
 
 ## Companies and branches
 

@@ -2,7 +2,8 @@ import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import type { TWebsiteSummary } from '../site-contracts';
 import { formRepository } from './form-repository';
-import { MediaAssetsTable, PagesTable } from './schema';
+import { MediaAssetsTable } from '@/server/databases/schemas';
+import { PagesTable } from './schema';
 
 const LIST_SIZE = 5;
 

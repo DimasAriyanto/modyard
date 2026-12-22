@@ -1,18 +1,14 @@
 import { idParamSchema } from '@/contracts/common';
 import {
 	blockDataSchema,
-	createAssetSchema,
 	createTranslationSchema,
 	createCategorySchema,
 	createCollectionSchema,
 	createPageSchema,
 	createPostSchema,
-	folderSchema,
 	publicListQuerySchema,
 	publicPageQuerySchema,
 	savePageDocumentSchema,
-	deleteAssetQuerySchema,
-	updateAssetSchema,
 	updateCategorySchema,
 	updateCollectionSchema,
 	updatePageSchema,
@@ -43,13 +39,9 @@ export const createCategoryRequest = validateJson(createCategorySchema);
 export const updateCategoryRequest = validateJson(updateCategorySchema);
 export const createCollectionRequest = validateJson(createCollectionSchema);
 export const updateCollectionRequest = validateJson(updateCollectionSchema);
-export const folderRequest = validateJson(folderSchema);
-export const createAssetRequest = validateJson(createAssetSchema);
-export const updateAssetRequest = validateJson(updateAssetSchema);
 export const translationRequest = validateJson(createTranslationSchema);
 export const publicPageQuery = validateQuery(publicPageQuerySchema);
 export const publicListQuery = validateQuery(publicListQuerySchema);
-export const deleteAssetQuery = validateQuery(deleteAssetQuerySchema);
 export const pageIdParam = validateParam(idParamSchema);
 export const createMenuGroupRequest = validateJson(createMenuGroupSchema);
 export const updateMenuGroupRequest = validateJson(updateMenuGroupSchema);

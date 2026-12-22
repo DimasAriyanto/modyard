@@ -15,7 +15,7 @@ import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { CONTENT_STATUSES, createCollectionSchema, type TCollectionEntry, type TCollectionItem, type TContentStatus } from '@/modules/page-builder/contracts';
 import * as contentApi from '@/modules/page-builder/ui/apis/content.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
-import { MediaPicker } from '../media/media-picker';
+import { MediaPicker } from '@/components/media-picker';
 import { LOCALE_LABELS, LocaleField } from '../shared';
 
 interface CollectionFormProps {

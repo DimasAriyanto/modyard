@@ -6,3 +6,4 @@ export * from './email.service';
 export * from './notification.service';
 export * from './setting.service';
 export * from './currency.service';
+export * from './media.service';
