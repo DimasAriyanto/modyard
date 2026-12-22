@@ -274,6 +274,13 @@
       "when": 1797929348407,
       "tag": "0038_handy_eddie_brock",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797929848481,
+      "tag": "0039_loving_inertia",
+      "breakpoints": true
     }
   ]
 }
