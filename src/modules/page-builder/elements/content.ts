@@ -4,6 +4,14 @@
  */
 import type { TElementType } from '../contracts';
 import { alertContent } from './alert/content';
+import { textContent } from './text/content';
+import { headingContent } from './heading/content';
+import { paragraphContent } from './paragraph/content';
+import { richTextContent } from './rich-text/content';
+import { imageContent } from './image/content';
+import { tableContent } from './table/content';
+import { cardGridContent } from './card-grid/content';
+import { formContent } from './form/content';
 import { badgeContent } from './badge/content';
 import { counterContent } from './counter/content';
 import { progressContent } from './progress/content';
@@ -22,6 +30,14 @@ import { imageCollageContent } from './image-collage/content';
 import { tableOfContentsContent } from './table-of-contents/content';
 
 export const ELEMENT_CONTENT = {
+	text: textContent,
+	heading: headingContent,
+	paragraph: paragraphContent,
+	'rich-text': richTextContent,
+	image: imageContent,
+	table: tableContent,
+	'card-grid': cardGridContent,
+	form: formContent,
 	badge: badgeContent,
 	counter: counterContent,
 	alert: alertContent,

@@ -1,7 +1,8 @@
 'use client';
 
 import { DEVICES, ELEMENT_SPACES, ELEMENT_WIDTHS, ICON_FILLS, ICON_SHAPES, ICON_SIZES, IMAGE_SHAPES, TEXT_COLORS, TEXT_SIZES, type TElementSettings, type TElementType, type TPageElement } from '@/modules/page-builder/contracts';
-import { COLORED_TYPES, IMAGE_SHAPE_FORMS, isFit, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
+import { IMAGE_SHAPE_FORMS } from '@/modules/page-builder/elements/look';
+import { COLORED_TYPES, isFit, SIZED_TYPES } from '@/modules/page-builder/ui/components/render/elements';
 import { ChoiceField, type TChoice } from './choice-field';
 import { ROW_POSITIONS, TEXT_ALIGNMENTS } from './item-choices';
 import { SwitchField } from './fields';

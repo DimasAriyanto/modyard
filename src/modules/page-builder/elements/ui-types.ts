@@ -1,7 +1,7 @@
 /** What the editor and the renderer need from an element that lives in its own folder */
 import type { ComponentType, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import type { TElementType, TPageDocument, TPageElement } from '../contracts';
+import type { TBlockData, TElementType, TPageDocument, TPageElement } from '../contracts';
 import type { TViewport } from '../ui/components/editor/canvas';
 import type { TItemControls } from '../ui/components/render/item-controls';
 
@@ -19,6 +19,8 @@ export type TBodyProps<T extends TElementType> = {
 	inline?: TInlineEdit;
 	/** The whole page, for the elements that look at what else is on it */
 	document: TPageDocument;
+	/** What the server fetched for the element, such as the form it shows */
+	data?: TBlockData[string];
 };
 
 export type TFieldsProps<T extends TElementType> = {

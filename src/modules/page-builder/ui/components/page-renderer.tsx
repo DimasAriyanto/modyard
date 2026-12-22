@@ -107,7 +107,6 @@ function selectedBar(editor: TRendererEditor | undefined, id: string, position =
 	return <div className={cn('absolute z-30', position)}>{editor.toolbar(id)}</div>;
 }
 
-const INLINE_TYPES = ['text', 'heading', 'paragraph', 'rich-text', 'image', 'table', 'card-grid'];
 
 /** The add and remove buttons of the items of a selected element or section. None for anything else */
 function itemControls(editor: TRendererEditor, id: string, active: boolean, listed: boolean, items: unknown[] | undefined): TItemControls | undefined {
@@ -119,7 +118,7 @@ function itemControls(editor: TRendererEditor, id: string, active: boolean, list
 
 /** Whether the text of this element is typed in place on the canvas */
 function inlineEdit(editor: TRendererEditor | undefined, element: TPageElement): TInlineEdit | undefined {
-	if (!editor?.onText || !(INLINE_TYPES.includes(element.type) || uiOf(element.type)?.inline)) return undefined;
+	if (!editor?.onText || !uiOf(element.type)?.inline) return undefined;
 
 	const active = editor.selectedId === element.id;
 	const controls = itemControls(editor, element.id, active, (ITEM_TYPES as readonly string[]).includes(element.type), (element.content as { items?: unknown[] }).items);

@@ -1,5 +1,13 @@
 /** The editor and renderer side of every element that has its own folder */
 import type { TElementType } from '../contracts';
+import { textUi } from './text/ui';
+import { headingUi } from './heading/ui';
+import { paragraphUi } from './paragraph/ui';
+import { richTextUi } from './rich-text/ui';
+import { imageUi } from './image/ui';
+import { tableUi } from './table/ui';
+import { cardGridUi } from './card-grid/ui';
+import { formUi } from './form/ui';
 import { alertUi } from './alert/ui';
 import { badgeUi } from './badge/ui';
 import { counterUi } from './counter/ui';
@@ -21,6 +29,14 @@ import type { TMovedType } from './content';
 import type { TElementUi } from './ui-types';
 
 const ELEMENT_UI = {
+	text: textUi,
+	heading: headingUi,
+	paragraph: paragraphUi,
+	'rich-text': richTextUi,
+	image: imageUi,
+	table: tableUi,
+	'card-grid': cardGridUi,
+	form: formUi,
 	badge: badgeUi,
 	counter: counterUi,
 	alert: alertUi,
