@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/icon';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { SOCIAL_NETWORKS, type TPageElement } from '@/modules/page-builder/contracts';
+import { uiOf } from '@/modules/page-builder/elements/ui';
 import { useForms } from '@/modules/page-builder/ui/hooks/use-form';
 import { ChoiceField } from './choice-field';
 import type { TViewport } from './canvas';
@@ -63,6 +64,10 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 	// Each case narrows `element`, so the patch is checked against that type's content
 	const patch = <T extends TPageElement>(target: T, content: Partial<T['content']>) =>
 		onChange({ ...target, content: { ...target.content, ...content } } as T);
+
+	// An element with its own folder brings its own inputs
+	const own = uiOf(element.type);
+	if (own) return <own.Fields element={element} onChange={onChange} device={device} />;
 
 	switch (element.type) {
 		case 'text':
@@ -142,8 +147,6 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 					onChange={(items) => patch(element, { items })}
 				/>
 			);
-		case 'badge':
-			return <TextField label="Text" value={element.content.text} onChange={(text) => patch(element, { text })} />;
 		case 'icon':
 			return (
 				<>
@@ -180,31 +183,6 @@ export function ElementFields({ element, onChange, device = 'desktop' }: Element
 				</div>
 			);
 		}
-		case 'counter':
-			return (
-				<>
-					<TextField label="Number" hint="Counts up from 0 when it comes into view" value={String(element.content.value)} onChange={(value) => patch(element, { value: Math.min(Math.max(Math.round(Number(value.replace(/\D/g, '')) || 0), 0), 1_000_000_000) })} />
-					<TextField label="Before the number" hint="Such as $" value={element.content.prefix} onChange={(prefix) => patch(element, { prefix })} />
-					<TextField label="After the number" hint="Such as + or %" value={element.content.suffix} onChange={(suffix) => patch(element, { suffix })} />
-					<TextField label="Label" value={element.content.label} onChange={(label) => patch(element, { label })} />
-				</>
-			);
-		case 'alert':
-			return (
-				<>
-					<ChoiceField buttons label="Kind" value={element.content.variant} options={[['info', 'Info'], ['success', 'Success'], ['warning', 'Warning'], ['danger', 'Danger']]} onChange={(variant) => patch(element, { variant: variant as typeof element.content.variant })} />
-					<TextField label="Title" value={element.content.title} onChange={(title) => patch(element, { title })} />
-					<TextField label="Text" rows={4} value={element.content.text} onChange={(text) => patch(element, { text })} />
-				</>
-			);
-		case 'progress':
-			return (
-				<>
-					<TextField label="Label" value={element.content.label} onChange={(label) => patch(element, { label })} />
-					<TextField label="Percent" hint="0 to 100" value={String(element.content.value)} onChange={(value) => patch(element, { value: Math.min(Math.max(Math.round(Number(value.replace(/\D/g, '')) || 0), 0), 100) })} />
-					<SwitchField label="Show the percent" checked={element.content.showValue} onChange={(showValue) => patch(element, { showValue })} />
-				</>
-			);
 		case 'preformatted':
 			return <TextField label="Text, shown exactly as typed" rows={10} value={element.content.text} onChange={(text) => patch(element, { text })} />;
 		case 'table':
