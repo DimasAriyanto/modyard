@@ -41,6 +41,20 @@ export async function call(method: string, path: string, body?: unknown, user?: 
 	return { status: res.status, data: json.data, meta: json.meta, text: JSON.stringify(json) };
 }
 
+/** A multipart request, such as an upload, as the given user (admin when none) */
+export async function callForm(path: string, form: FormData, user?: TUser) {
+	const { id, role } = user ?? (await admin());
+	const token = await sign({ auid: id, aurl: role, exp: Math.floor(Date.now() / 1000) + 600 }, env.APP_KEY, 'HS256');
+	const res = await app.request(`http://localhost/api/v1${path}`, {
+		method: 'POST',
+		headers: { 'x-device': 'external', authorization: `Bearer ${token}`, origin: env.NEXT_PUBLIC_APP_URL },
+		body: form,
+	});
+	const json: any = await res.json();
+
+	return { status: res.status, data: json.data, message: json.message as string, text: JSON.stringify(json) };
+}
+
 /** Request as admin that must succeed; returns the response data */
 export async function ok(method: string, path: string, body?: unknown): Promise<any> {
 	const res = await call(method, path, body);

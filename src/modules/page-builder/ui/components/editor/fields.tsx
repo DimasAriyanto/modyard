@@ -1,17 +1,14 @@
 'use client';
 
 /** Inputs shared by the element and block forms */
-import { useId, useState } from 'react';
-import { ArrowDown, ArrowUp, Images, Loader2, Plus, Trash2, Upload } from 'lucide-react';
+import { useId } from 'react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { uploadImage } from '@/features/upload/apis/upload.api';
-import { toastUploadError } from '@/libs/toast';
-import { MediaPicker } from '@/components/media-picker';
-import { useCan } from '@/modules/page-builder/ui/hooks/use-content';
+import { MediaField } from '@/components/media-field';
 
 export function TextField({ label, value, onChange, rows, hint }: { label: string; value: string; onChange: (value: string) => void; rows?: number; hint?: string }) {
 	const id = useId();
@@ -40,45 +37,9 @@ export function SwitchField({ label, checked, onChange }: { label: string; check
 	);
 }
 
-/** An image address, typed or filled in by uploading */
+/** An image address, typed or filled in by uploading or by choosing from the library */
 export function ImageField({ label = 'Image address', value, onChange }: { label?: string; value: string; onChange: (url: string) => void }) {
-	const [busy, setBusy] = useState(false);
-	const hasLibrary = useCan('menu.media.view');
-
-	const upload = async (file: File | undefined) => {
-		if (!file) return;
-
-		setBusy(true);
-		try {
-			const { data } = await uploadImage({ file, folder: 'uploads' });
-			onChange(data.url);
-		} catch (error) {
-			toastUploadError(error, 'image');
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	return (
-		<div className="grid gap-2">
-			<TextField label={label} value={value} onChange={onChange} />
-			<Button variant="outline" size="sm" asChild disabled={busy}>
-				<label className="cursor-pointer">
-					{busy ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Upload className="size-4 mr-2" />}
-					Upload image
-					<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
-				</label>
-			</Button>
-			{hasLibrary && (
-				<MediaPicker images onPick={([asset]) => onChange(asset.url)}>
-					<Button type="button" variant="outline" size="sm">
-						<Images className="mr-2 size-4" />
-						Choose from library
-					</Button>
-				</MediaPicker>
-			)}
-		</div>
-	);
+	return <MediaField label={label} value={value} onChange={onChange} typeable compact />;
 }
 
 export type TItemField<T> = { key: keyof T & string; label: string; kind?: 'text' | 'textarea' | 'image' };

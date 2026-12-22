@@ -56,6 +56,17 @@ export const mediaRepository = {
 		return row;
 	},
 
+	async findAssetByHash(hash: string) {
+		const [row] = await db.select().from(MediaAssetsTable).where(eq(MediaAssetsTable.hash, hash)).limit(1);
+		return row;
+	},
+
+	/** A folder at the top level with this name */
+	async findRootFolder(name: string) {
+		const [row] = await db.select().from(MediaFoldersTable).where(and(eq(MediaFoldersTable.name, name), isNull(MediaFoldersTable.parent_id))).limit(1);
+		return row;
+	},
+
 	async createAsset(data: typeof MediaAssetsTable.$inferInsert) {
 		const [row] = await db.insert(MediaAssetsTable).values(data).returning();
 		return row;

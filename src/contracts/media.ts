@@ -34,6 +34,7 @@ export type TMediaAsset = {
 	url: string;
 	path: string;
 	driver: string | null;
+	hash: string | null;
 	mime_type: string;
 	size: number;
 	alt_text: string | null;
@@ -55,4 +56,13 @@ export type TMediaUsage = {
 	places: string[];
 	/** Extra words next to the kind, such as the language */
 	note?: string;
+};
+
+/** What an upload answers: where the file is, and its record in the library */
+export type TUploadResult = {
+	url: string;
+	path: string;
+	asset: TMediaAsset;
+	/** True when the same content was already in the library and no second copy was stored */
+	reused: boolean;
 };
