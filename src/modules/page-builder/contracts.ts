@@ -585,6 +585,9 @@ export type TMediaAsset = {
 	created_at: string;
 };
 
+/** A page or post that uses a file of the media library, and where in it (`cover`, or the place in the document) */
+export type TMediaUsage = { id: string; type: TEntryType; title: string; locale: string; fields: string[] };
+
 // ---------- blocks that show other content ----------
 
 export type TPostCard = {

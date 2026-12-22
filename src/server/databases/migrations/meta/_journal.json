@@ -260,6 +260,13 @@
       "when": 1797831344206,
       "tag": "0036_mature_tomorrow_man",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797914298235,
+      "tag": "0037_nifty_dark_beast",
+      "breakpoints": true
     }
   ]
 }

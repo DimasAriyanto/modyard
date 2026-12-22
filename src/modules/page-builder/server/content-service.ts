@@ -15,6 +15,7 @@ import {
 } from '../contracts';
 import { toPublicCollection } from './blocks';
 import { categoryRepository, collectionRepository, mediaRepository } from './content-repository';
+import { mediaUsageRepository } from './media-usage';
 import { pageRepository } from './repository';
 import { addressesOf, collectionPath } from './addresses';
 import { resolveSlug } from './service';
@@ -258,6 +259,13 @@ export const mediaService = {
 	},
 
 	assets: mediaRepository.assets,
+
+	/** The pages and posts that use a file */
+	async assetUsage(id: string) {
+		await findAsset(id);
+
+		return mediaUsageRepository.pagesUsing(id);
+	},
 
 	async createAsset(data: TCreateAssetRequest & { created_by?: string }) {
 		if (data.folder_id) await findFolder(data.folder_id);

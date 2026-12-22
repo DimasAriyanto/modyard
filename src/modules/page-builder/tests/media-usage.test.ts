@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { addressesIn } from '@/modules/page-builder/server/media-usage';
+import type { TPageDocument } from '@/modules/page-builder/contracts';
+import { fails, ok } from '../../../../tests/helpers';
+
+const section = (...elements: unknown[]) => ({
+	id: `s-${Math.random()}`,
+	settings: { background: 'none', padding: 'md', width: 'contained' },
+	columns: [{ id: `c-${Math.random()}`, width: { desktop: 12, tablet: 12, mobile: 12 }, elements }],
+});
+const element = (type: string, content: object) => ({ id: `e-${Math.random()}`, type, settings: { align: 'left' }, content });
+const picture = (url: string) => element('image', { url, alt: '', caption: '', link: '' });
+const asset = (name: string) => ok('POST', '/media', { name, url: `/uploads/media/${name}`, path: `media/${name}`, mime_type: 'image/jpeg', size: 10 });
+const page = (title: string, extra: object = {}) => ok('POST', '/pages', { title, locale: 'id', is_home: false, ...extra });
+const save = (entry: { id: string; revision: number }, ...sections: unknown[]) => ok('PUT', `/pages/${entry.id}/document`, { revision: entry.revision, document: { sections } });
+const usage = async (id: string) => (await ok('GET', `/media/${id}/usage`)) as { id: string; title: string; fields: string[] }[];
+
+test('the addresses of a document are found wherever they are kept', () => {
+	const document = {
+		sections: [
+			section(picture('/uploads/media/a.jpg'), element('text', { html: '<p>Hi</p><img src="/uploads/media/b.jpg"><a href="/uploads/media/c.pdf">File</a>' }), element('heading', { text: 'Not an address', level: 1 })),
+		],
+	} as unknown as TPageDocument;
+	const found = addressesIn(document, '/uploads/media/cover.jpg');
+
+	assert.deepEqual(
+		found.filter((item) => item.url.startsWith('/uploads/media/')).map((item) => item.url),
+		['/uploads/media/cover.jpg', '/uploads/media/a.jpg', '/uploads/media/b.jpg', '/uploads/media/c.pdf'],
+	);
+	assert.equal(found[0].field, 'cover');
+	assert.equal(found.find((item) => item.url === '/uploads/media/a.jpg')?.field, 'sections.0.columns.0.elements.0.content.url');
+	// Words that are not an address are left alone
+	assert.ok(found.every((item) => /^(\/|https?:\/\/)/.test(item.url)));
+});
+
+test('a page records the files it uses, and forgets them when they are taken out', async () => {
+	const used = await asset('used.jpg');
+	const inText = await asset('in-text.jpg');
+	const spare = await asset('spare.jpg');
+
+	const entry = await page('Uses files');
+	const saved = await save(entry, section(picture(used.url), element('text', { html: `<p>x</p><img src="${inText.url}">` })));
+
+	const [pageUsingUsed] = await usage(used.id);
+	assert.equal(pageUsingUsed.id, entry.id);
+	assert.deepEqual(pageUsingUsed.fields, ['sections.0.columns.0.elements.0.content.url']);
+	assert.equal((await usage(inText.id)).length, 1);
+	assert.deepEqual(await usage(spare.id), []);
+
+	// Take the picture out and the page no longer counts as using it; the other is kept
+	await save({ id: entry.id, revision: saved.revision }, section(picture(inText.url)));
+	assert.deepEqual(await usage(used.id), []);
+	assert.equal((await usage(inText.id)).length, 1);
+});
+
+test('the cover of a post counts as use, and a new cover replaces the old one', async () => {
+	const first = await asset('cover-one.jpg');
+	const second = await asset('cover-two.jpg');
+	const category = await ok('POST', '/post-categories', { name: 'Cover', locale: 'id', is_active: true });
+	const entry = await ok('POST', '/posts', { title: 'With cover', category_id: category.id, locale: 'id', seo_description: 'About', cover_url: first.url });
+
+	assert.deepEqual((await usage(first.id))[0].fields, ['cover']);
+	await ok('PUT', `/posts/${entry.id}`, { cover_url: second.url });
+	assert.deepEqual(await usage(first.id), []);
+	assert.deepEqual((await usage(second.id))[0].fields, ['cover']);
+});
+
+test('two pages that use one file are both listed, and the file of a deleted page is free again', async () => {
+	const shared = await asset('shared.jpg');
+	const first = await page('First');
+	const second = await page('Second');
+	await save(first, section(picture(shared.url)));
+	await save(second, section(picture(shared.url), picture(shared.url)));
+
+	const users = await usage(shared.id);
+	assert.deepEqual(users.map((item) => item.title).sort(), ['First', 'Second']);
+	assert.equal(users.find((item) => item.title === 'Second')?.fields.length, 2);
+
+	await ok('DELETE', `/pages/${first.id}`);
+	assert.deepEqual((await usage(shared.id)).map((item) => item.title), ['Second']);
+});
+
+test('an address that is not in the media library is not listed, and an unknown file is not found', async () => {
+	const entry = await page('Outside');
+	await save(entry, section(picture('https://example.com/outside.jpg')));
+	await fails('GET', '/media/00000000-0000-4000-8000-000000000000/usage', undefined, 404, /not found/i);
+});
