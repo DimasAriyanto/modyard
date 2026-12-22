@@ -115,9 +115,8 @@ export const CollectionsTable = pgTable(
 );
 
 /**
- * Which pictures and files a page uses, and where in it. Rebuilt from the document each time the page is saved, so it
- * answers "where is this file used" without reading every page. A file used by address only, with no row in the media
- * library, is not listed
+ * Replaced by `media_usage` in the core (version 5 copies the rows). Nothing writes here any more; the table stays until
+ * a later version drops it, so the copy can be repeated and nothing is lost if an upgrade has to run again
  */
 export const PageMediaUsageTable = pgTable(
 	'page_media_usage',

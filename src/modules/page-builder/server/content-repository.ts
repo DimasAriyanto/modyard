@@ -2,6 +2,7 @@
 import { and, asc, count, desc, eq, ilike, or, countDistinct, inArray, sql } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import type { TContentStatus } from '../contracts';
+import { mediaUsageRepository } from './media-usage';
 import { CategoriesTable, CollectionsTable, PagesTable } from './schema';
 
 type TCollectionKind = (typeof CollectionsTable.$inferSelect)['kind'];
@@ -126,16 +127,29 @@ export const collectionRepository = {
 	},
 
 	async create(data: typeof CollectionsTable.$inferInsert) {
-		const [row] = await db.insert(CollectionsTable).values(data).returning();
-		return row;
+		return db.transaction(async (tx) => {
+			const [row] = await tx.insert(CollectionsTable).values(data).returning();
+			await mediaUsageRepository.replaceForCollection(row, tx);
+
+			return row;
+		});
 	},
 
 	async update(id: string, data: Partial<typeof CollectionsTable.$inferInsert>) {
-		const [row] = await db.update(CollectionsTable).set(touch(data)).where(eq(CollectionsTable.id, id)).returning();
-		return row;
+		return db.transaction(async (tx) => {
+			const [row] = await tx.update(CollectionsTable).set(touch(data)).where(eq(CollectionsTable.id, id)).returning();
+			// Only a change of the items can change which files are used
+			if (data.items !== undefined) await mediaUsageRepository.replaceForCollection(row, tx);
+
+			return row;
+		});
 	},
 
 	async delete(id: string) {
-		await db.delete(CollectionsTable).where(eq(CollectionsTable.id, id));
+		// The usage rows have no foreign key to the collection, so they are cleared with it
+		await db.transaction(async (tx) => {
+			await mediaUsageRepository.clearForCollection(id, tx);
+			await tx.delete(CollectionsTable).where(eq(CollectionsTable.id, id));
+		});
 	},
 };

@@ -161,7 +161,11 @@ export const pageRepository = {
 	},
 
 	async delete(id: string) {
-		await db.delete(PagesTable).where(eq(PagesTable.id, id));
+		// The usage rows have no foreign key to the page, so they are cleared with it
+		await db.transaction(async (tx) => {
+			await mediaUsageRepository.clearForPage(id, tx);
+			await tx.delete(PagesTable).where(eq(PagesTable.id, id));
+		});
 	},
 
 	async findVersion(pageId: string, version: number) {

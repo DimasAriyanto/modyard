@@ -22,10 +22,34 @@ export const MediaAssetsTable = pgTable('media_assets', {
 	url: t.text('url').notNull(),
 	/** Where the storage driver keeps it, needed to delete the file */
 	path: t.text('path').notNull(),
+	/** The storage driver that keeps the file, so it is found again after the active driver changes. Empty only before it was recorded */
+	driver: t.varchar('driver', { length: 20 }),
 	mime_type: t.varchar('mime_type', { length: 120 }).notNull(),
 	size: t.integer('size').notNull(),
 	alt_text: t.varchar('alt_text', { length: 255 }),
 	...stamps,
 });
+
+/**
+ * Where the files of the library are used. Whoever owns a record that holds file addresses writes its rows when it saves
+ * the record, so the library can answer "where is this file used" without reading every table. The source has no foreign
+ * key because it can be a record of any module; its owner clears the rows when it deletes the record.
+ */
+export const MediaUsageTable = pgTable(
+	'media_usage',
+	{
+		/** What kind of record uses the file, such as `page` */
+		source_type: t.varchar('source_type', { length: 40 }).notNull(),
+		/** The id of the record, or the name of a setting. Text, since not every source has a uuid */
+		source_id: t.varchar('source_id', { length: 64 }).notNull(),
+		asset_id: t.uuid('asset_id').notNull().references(() => MediaAssetsTable.id, { onDelete: 'cascade' }),
+		/** Where in the record: the name of the field, or the path of the setting inside a document */
+		field: t.varchar('field', { length: 300 }).notNull(),
+	},
+	(table) => [
+		t.primaryKey({ columns: [table.source_type, table.source_id, table.asset_id, table.field] }),
+		t.index('media_usage_asset_idx').on(table.asset_id),
+	],
+);
 
 export type TSelectMediaAsset = typeof MediaAssetsTable.$inferSelect;

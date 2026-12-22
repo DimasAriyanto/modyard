@@ -3,6 +3,8 @@ import { db } from '@/server/databases/client';
 import type { TMenuItem, TSeoFields, TSeoTargetType } from '../site-contracts';
 import { CategoriesTable, CollectionsTable, MenuGroupsTable, PagesTable, SeoEntriesTable, SiteSettingsTable } from './schema';
 
+type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 type TGroupValues = Omit<typeof MenuGroupsTable.$inferInsert, 'id'>;
 
 export const menuRepository = {
@@ -146,8 +148,8 @@ export const siteSettingRepository = {
 		return row?.value;
 	},
 
-	async set(key: string, value: unknown, userId?: string) {
-		await db
+	async set(key: string, value: unknown, userId?: string, executor: TExecutor = db) {
+		await executor
 			.insert(SiteSettingsTable)
 			.values({ key, value, created_by: userId, updated_by: userId })
 			.onConflictDoUpdate({ target: SiteSettingsTable.key, set: { value, updated_by: userId, updated_at: new Date().toISOString() } });

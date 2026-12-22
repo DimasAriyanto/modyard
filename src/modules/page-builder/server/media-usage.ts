@@ -1,15 +1,20 @@
-import { eq, inArray } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import { MediaAssetsTable } from '@/server/databases/schemas';
-import { registerMediaUsage } from '@/server/media-usage';
+import { clearMediaUsage, registerMediaSource, replaceMediaUsage } from '@/server/media-usage';
 import type { TMediaUsage } from '@/contracts/media';
 import type { TPageDocument } from '../contracts';
 import { describeUsagePlace, usageEditorPath } from '../usage-places';
-import { PageMediaUsageTable, PagesTable } from './schema';
+import type { TCollectionItem } from '../contracts';
+import { CollectionsTable, PagesTable } from './schema';
 
 type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export const COVER_FIELD = 'cover';
+
+/** Pages and posts are one source of media usage, galleries and download collections another, the website information a third */
+export const PAGE_SOURCE = 'page';
+export const COLLECTION_SOURCE = 'collection';
+export const SETTING_SOURCE = 'site-setting';
 
 /** An address inside text that is HTML: a picture, a link to a file or a background */
 const HTML_ADDRESS = /(?:src|href)="([^"]+)"|url\(["']?([^)"']+)["']?\)/g;
@@ -42,49 +47,79 @@ export function addressesIn(document: TPageDocument, coverUrl?: string | null) {
 export const mediaUsageRepository = {
 	/** Writes down which files of the media library this page uses now, in place of what was written before */
 	async replaceForPage(page: Pick<typeof PagesTable.$inferSelect, 'id' | 'document' | 'cover_url'>, executor: TExecutor = db) {
-		const found = addressesIn(page.document, page.cover_url);
-		const urls = [...new Set(found.map((item) => item.url))];
-		const assets = urls.length ? await executor.select({ id: MediaAssetsTable.id, url: MediaAssetsTable.url }).from(MediaAssetsTable).where(inArray(MediaAssetsTable.url, urls)) : [];
-		const idOf = new Map(assets.map((asset) => [asset.url, asset.id]));
-		// A file used twice in one place is written once
-		const rows = new Map<string, { page_id: string; asset_id: string; field: string }>();
-		for (const { url, field } of found) {
-			const assetId = idOf.get(url);
-			if (assetId) rows.set(`${assetId}|${field}`, { page_id: page.id, asset_id: assetId, field });
-		}
-
-		await executor.delete(PageMediaUsageTable).where(eq(PageMediaUsageTable.page_id, page.id));
-		if (rows.size) await executor.insert(PageMediaUsageTable).values([...rows.values()]);
+		await replaceMediaUsage({ type: PAGE_SOURCE, id: page.id }, addressesIn(page.document, page.cover_url), executor);
 	},
 
-	/** The pages that use a file, each once, with the places in it */
-	async pagesUsing(assetId: string) {
-		const rows = await db
-			.select({ id: PagesTable.id, type: PagesTable.type, title: PagesTable.title, locale: PagesTable.locale, field: PageMediaUsageTable.field })
-			.from(PageMediaUsageTable)
-			.innerJoin(PagesTable, eq(PagesTable.id, PageMediaUsageTable.page_id))
-			.where(eq(PageMediaUsageTable.asset_id, assetId))
-			.orderBy(PagesTable.title, PageMediaUsageTable.field);
-		const pages = new Map<string, { id: string; type: 'page' | 'post'; title: string; locale: string; fields: string[] }>();
-		for (const { field, ...page } of rows) pages.set(page.id, { ...(pages.get(page.id) ?? { ...page, fields: [] }), fields: [...(pages.get(page.id)?.fields ?? []), field] });
+	/** For when the page is deleted: nothing else ties its rows to it */
+	async clearForPage(pageId: string, executor: TExecutor = db) {
+		await clearMediaUsage({ type: PAGE_SOURCE, id: pageId }, executor);
+	},
 
-		return [...pages.values()].map(
+	/** The files of a gallery or download collection are its items */
+	async replaceForCollection(collection: { id: string; items: TCollectionItem[] }, executor: TExecutor = db) {
+		await replaceMediaUsage({ type: COLLECTION_SOURCE, id: collection.id }, collection.items.map((item, index) => ({ url: item.url, field: `items.${index}` })), executor);
+	},
+
+	async clearForCollection(collectionId: string, executor: TExecutor = db) {
+		await clearMediaUsage({ type: COLLECTION_SOURCE, id: collectionId }, executor);
+	},
+
+	/** The website information holds the favicon */
+	async replaceForInformation(faviconUrl: string, executor: TExecutor = db) {
+		await replaceMediaUsage({ type: SETTING_SOURCE, id: 'information' }, faviconUrl ? [{ url: faviconUrl, field: 'faviconUrl' }] : [], executor);
+	},
+};
+
+const SETTING_PLACES: Record<string, { title: string; href: string; places: Record<string, string> }> = {
+	information: { title: 'Website information', href: '/gundala-admin/d/information', places: { faviconUrl: 'Favicon' } },
+};
+
+registerMediaSource(SETTING_SOURCE, async (uses) =>
+	uses.flatMap((use): TMediaUsage[] => {
+		const setting = SETTING_PLACES[use.id];
+
+		return setting ? [{ id: use.id, kind: 'Setting', title: setting.title, href: setting.href, places: use.fields.map((field) => setting.places[field] ?? field) }] : [];
+	}),
+);
+
+registerMediaSource(COLLECTION_SOURCE, async (uses) => {
+	const collections = await db
+		.select({ id: CollectionsTable.id, kind: CollectionsTable.kind, title: CollectionsTable.title, locale: CollectionsTable.locale })
+		.from(CollectionsTable)
+		.where(inArray(CollectionsTable.id, uses.map((use) => use.id)));
+	const fieldsOf = new Map(uses.map((use) => [use.id, use.fields]));
+
+	return collections
+		.map(
+			(collection): TMediaUsage => ({
+				id: collection.id,
+				kind: collection.kind === 'album' ? 'Gallery' : 'Download collection',
+				title: collection.title,
+				href: `/gundala-admin/d/${collection.kind === 'album' ? 'albums' : 'downloads'}`,
+				places: (fieldsOf.get(collection.id) ?? []).map((field) => `Item ${Number(field.slice('items.'.length)) + 1}`),
+				note: collection.locale.toUpperCase(),
+			}),
+		)
+		.sort((a, b) => a.title.localeCompare(b.title));
+});
+
+registerMediaSource(PAGE_SOURCE, async (uses) => {
+	const pages = await db
+		.select({ id: PagesTable.id, type: PagesTable.type, title: PagesTable.title, locale: PagesTable.locale })
+		.from(PagesTable)
+		.where(inArray(PagesTable.id, uses.map((use) => use.id)));
+	const placesOf = new Map(uses.map((use) => [use.id, use.fields]));
+
+	return pages
+		.map(
 			(page): TMediaUsage => ({
 				id: page.id,
 				kind: page.type === 'post' ? 'Post' : 'Page',
 				title: page.title,
 				href: usageEditorPath(page),
-				places: [...new Set(page.fields.map(describeUsagePlace))],
+				places: [...new Set((placesOf.get(page.id) ?? []).map(describeUsagePlace))],
 				note: page.locale.toUpperCase(),
 			}),
-		);
-	},
-
-	async isUsed(assetId: string) {
-		const [row] = await db.select({ page_id: PageMediaUsageTable.page_id }).from(PageMediaUsageTable).where(eq(PageMediaUsageTable.asset_id, assetId)).limit(1);
-
-		return Boolean(row);
-	},
-};
-
-registerMediaUsage('page-builder', (assetId) => mediaUsageRepository.pagesUsing(assetId));
+		)
+		.sort((a, b) => a.title.localeCompare(b.title));
+});
