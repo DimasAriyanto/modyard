@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createElement, type ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
 import { addressesIn } from '@/modules/page-builder/server/media-usage';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
@@ -7,6 +10,9 @@ import { db } from '@/server/databases/client';
 import { fails, ok } from '../../../../tests/helpers';
 import { MediaAssetsTable, PageMediaUsageTable, PagesTable } from '../server/schema';
 import upgradeToThree from '../upgrades/3';
+import { AssetUsage } from '../ui/components/media/asset-usage';
+import { contentKeys } from '../ui/hooks/use-content';
+import { describeUsagePlace, usageEditorPath } from '../ui/media-usage';
 
 const section = (...elements: unknown[]) => ({
 	id: `s-${Math.random()}`,
@@ -124,4 +130,28 @@ test('the data upgrade fills the usage of pages saved before it existed, and a s
 
 	await db.transaction((tx) => upgradeToThree(tx));
 	assert.deepEqual(await rows(), first);
+});
+
+test('the places a file is used in are told in the words of the editor, and link to the page or post', () => {
+	assert.equal(describeUsagePlace('cover'), 'Cover');
+	assert.equal(describeUsagePlace('sections.0.columns.1.elements.2.content.url'), 'Section 1, column 2, element 3');
+	assert.equal(describeUsagePlace('sections.3.columns.0.settings.image'), 'Section 4, column 1');
+	assert.equal(describeUsagePlace('sections.1.block.items.0.imageUrl'), 'In the page');
+	assert.equal(usageEditorPath({ id: 'p1', type: 'page' }), '/gundala-admin/d/page-builder/p1');
+	assert.equal(usageEditorPath({ id: 'p2', type: 'post' }), '/gundala-admin/d/posts/p2');
+});
+
+test('the list of where a file is used names each page once, and says so when there is none', () => {
+	const draw = (assetId: string, pages: object[] | null) => {
+		const client = new QueryClient();
+		if (pages) client.setQueryData(contentKeys.assetUsage(assetId), { success: true, message: '', data: pages });
+
+		return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(AssetUsage, { assetId })) as ReactElement);
+	};
+	const used = draw('a1', [{ id: 'p1', type: 'page', title: 'About us', locale: 'id', fields: ['cover', 'sections.0.columns.0.elements.1.content.url', 'sections.0.columns.0.elements.1.content.link'] }]);
+
+	assert.ok(used.includes('About us') && used.includes('href="/gundala-admin/d/page-builder/p1"') && used.includes('Page, ID'));
+	// Two settings of one element read as one place
+	assert.ok(used.includes('Cover; Section 1, column 1, element 2') && !used.includes('element 2; '));
+	assert.ok(draw('a2', []).includes('Not used in any page or post.'));
 });

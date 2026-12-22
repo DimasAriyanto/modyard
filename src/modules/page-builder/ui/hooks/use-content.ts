@@ -8,6 +8,7 @@ export const contentKeys = {
 	collections: (kind: contentApi.TCollectionKind, params?: object) => ['collections', kind, params] as const,
 	assets: (params?: object) => ['media', 'assets', params] as const,
 	folders: ['media', 'folders'] as const,
+	assetUsage: (id?: string) => ['media', 'usage', id] as const,
 };
 
 export function useCan(permission: TMenuPermissionKey) {
@@ -24,6 +25,10 @@ export const useCollections = (kind: contentApi.TCollectionKind, params: { page?
 
 export const useAssets = (params: { page?: number; limit?: number; search?: string; folder_id?: string; images?: boolean }) =>
 	useQuery({ queryKey: contentKeys.assets(params), queryFn: () => contentApi.getAssets(params), placeholderData: (previous) => previous });
+
+/** The pages and posts that use a file. Nothing is asked until there is a file */
+export const useAssetUsage = (id?: string) =>
+	useQuery({ queryKey: contentKeys.assetUsage(id), queryFn: () => contentApi.getAssetUsage(id!), enabled: !!id });
 
 export const useFolders = () => useQuery({ queryKey: contentKeys.folders, queryFn: () => contentApi.getFolders() });
 
