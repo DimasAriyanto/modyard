@@ -20,6 +20,32 @@ How the pieces that several modules rely on work. For the module system itself (
 - `version` in `module.json` and scripts in `upgrades/` are tracked in `module_versions` and run by `npm run db:upgrade`.
 - Schema migrations are generated per project with `npm run db:generate`.
 
+## How the page builder stores and shows a page
+
+A page, and a post, is one row of `pages` whose `document` column holds the whole tree: sections, the columns in them,
+the elements in those, and inside a group the elements it holds. Nothing in the tree has a table of its own.
+
+- **One renderer.** `PageRenderer` draws both the editor canvas and the public page. The editor only adds controls
+  around the same output, so what the canvas shows is what a visitor sees. A new element is drawn once.
+- **Draft and published copy.** `pages` is the draft being edited. Publishing copies the document into `page_versions`
+  (one row per publish, never changed afterwards) and sets `published_version`. Visitors read the copy, so a saved draft
+  is never public by accident.
+- **Saving is one write.** The editor sends the whole document with the `revision` it loaded. If someone else saved in
+  between, the revision no longer matches and the save is refused instead of overwriting their work. The server cleans the
+  document (`sanitizeDocument`) before it stores it.
+- **A document is validated, not migrated.** The shape is the Zod schema in `contracts.ts`. Every setting added after the
+  first version is optional and an unset value means "as before", so saved pages stay valid and a new setting needs no
+  migration (see rule 8 in `docs/page-settings.md`).
+- **Content kept elsewhere is chosen, not copied.** Blocks such as latest posts, a gallery album, downloads and the
+  catalog store only what was chosen (an ID, a count). The items are read when the page is shown.
+- **Adding an element** touches its schema in `contracts.ts`, its label and starting content in `ui/document.ts`, how it
+  is drawn in `ui/components/render/elements.tsx`, its fields in `editor/element-fields.tsx` and
+  `editor/element-appearance.tsx`, its place in the tool list (`editor/tools.ts`), and a test in
+  `tests/page.test.ts`.
+
+Not stored here: which media a page uses. The document holds the file addresses, so there is no list of pages that use a
+given file yet.
+
 ## Companies and branches
 
 A branch is a company that has a parent, so one mechanism serves both.
