@@ -33,6 +33,7 @@ export type TMediaAsset = {
 	name: string;
 	url: string;
 	path: string;
+	driver: string | null;
 	mime_type: string;
 	size: number;
 	alt_text: string | null;

@@ -1,5 +1,5 @@
 import { ConflictError, NotFoundError } from '@/server/errors';
-import { getStorage } from '@/server/utils/storage';
+import { activeStorageDriver, getStorage, isStorageConfigured, isStorageDriver } from '@/server/utils/storage';
 import { blankToNull } from '@/libs/string';
 import type { TCreateAssetRequest, TFolderRequest, TUpdateAssetRequest } from '@/contracts/media';
 import { mediaUsageOf } from '@/server/media-usage';
@@ -52,7 +52,7 @@ export const mediaService = {
 	async createAsset(data: TCreateAssetRequest & { created_by?: string }) {
 		if (data.folder_id) await findFolder(data.folder_id);
 
-		return mediaRepository.createAsset({ ...data, alt_text: blankToNull(data.alt_text), updated_by: data.created_by });
+		return mediaRepository.createAsset({ ...data, driver: activeStorageDriver(), alt_text: blankToNull(data.alt_text), updated_by: data.created_by });
 	},
 
 	async updateAsset(id: string, data: TUpdateAssetRequest) {
@@ -73,8 +73,12 @@ export const mediaService = {
 			}
 		}
 
+		// The file is deleted where it is kept, which may not be where new uploads go
+		const driver = asset.driver && isStorageDriver(asset.driver) ? asset.driver : activeStorageDriver();
+		if (!isStorageConfigured(driver)) throw new ConflictError(`This file is kept in ${driver} storage, which is not set up here. Set it up again before deleting the file`);
+
 		try {
-			await getStorage().delete(asset.path);
+			await getStorage(driver).delete(asset.path);
 		} catch {
 			// The file may be gone already; the record should still go
 		}

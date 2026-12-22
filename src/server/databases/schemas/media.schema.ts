@@ -22,6 +22,8 @@ export const MediaAssetsTable = pgTable('media_assets', {
 	url: t.text('url').notNull(),
 	/** Where the storage driver keeps it, needed to delete the file */
 	path: t.text('path').notNull(),
+	/** The storage driver that keeps the file, so it is found again after the active driver changes. Empty only before it was recorded */
+	driver: t.varchar('driver', { length: 20 }),
 	mime_type: t.varchar('mime_type', { length: 120 }).notNull(),
 	size: t.integer('size').notNull(),
 	alt_text: t.varchar('alt_text', { length: 255 }),

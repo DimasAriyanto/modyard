@@ -267,6 +267,13 @@
       "when": 1797914298235,
       "tag": "0037_nifty_dark_beast",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797929348407,
+      "tag": "0038_handy_eddie_brock",
+      "breakpoints": true
     }
   ]
 }
