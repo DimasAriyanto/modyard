@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { eq } from 'drizzle-orm';
 import { addressesIn } from '@/modules/page-builder/server/media-usage';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
+import { db } from '@/server/databases/client';
 import { fails, ok } from '../../../../tests/helpers';
+import { MediaAssetsTable, PageMediaUsageTable, PagesTable } from '../server/schema';
+import upgradeToThree from '../upgrades/3';
 
 const section = (...elements: unknown[]) => ({
 	id: `s-${Math.random()}`,
@@ -85,4 +89,39 @@ test('an address that is not in the media library is not listed, and an unknown 
 	const entry = await page('Outside');
 	await save(entry, section(picture('https://example.com/outside.jpg')));
 	await fails('GET', '/media/00000000-0000-4000-8000-000000000000/usage', undefined, 404, /not found/i);
+});
+
+test('a file that a page uses is not deleted unless it is forced, and the page keeps its address', async () => {
+	const file = await asset('guarded.jpg');
+	const free = await asset('free.jpg');
+	const entry = await page('Guarded');
+	await save(entry, section(picture(file.url)));
+
+	await fails('DELETE', `/media/${file.id}`, undefined, 400, /used in 1 page.*Guarded/);
+	assert.equal((await usage(file.id)).length, 1);
+
+	// A file nobody uses goes at once
+	await ok('DELETE', `/media/${free.id}`);
+
+	await ok('DELETE', `/media/${file.id}?force=true`);
+	await fails('GET', `/media/${file.id}/usage`, undefined, 404, /not found/i);
+	const [saved] = await db.select().from(PagesTable).where(eq(PagesTable.id, entry.id));
+	assert.equal((saved.document.sections[0].columns[0].elements[0].content as { url: string }).url, file.url);
+});
+
+test('the data upgrade fills the usage of pages saved before it existed, and a second run changes nothing', async () => {
+	const [file] = await db.insert(MediaAssetsTable).values({ name: 'old.jpg', url: '/uploads/media/old.jpg', path: 'media/old.jpg', mime_type: 'image/jpeg', size: 10 }).returning();
+	const [old] = await db
+		.insert(PagesTable)
+		.values({ locale: 'id', title: 'Saved before', slug: 'saved-before', cover_url: null, document: { sections: [section(picture(file.url))] } as unknown as TPageDocument })
+		.returning();
+	const rows = () => db.select().from(PageMediaUsageTable).where(eq(PageMediaUsageTable.asset_id, file.id));
+	assert.deepEqual(await rows(), []);
+
+	await db.transaction((tx) => upgradeToThree(tx));
+	const first = await rows();
+	assert.deepEqual(first.map((row) => [row.page_id, row.field]), [[old.id, 'sections.0.columns.0.elements.0.content.url']]);
+
+	await db.transaction((tx) => upgradeToThree(tx));
+	assert.deepEqual(await rows(), first);
 });

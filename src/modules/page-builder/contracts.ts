@@ -572,6 +572,9 @@ export const updateAssetSchema = z
 	.partial();
 export type TUpdateAssetRequest = z.infer<typeof updateAssetSchema>;
 
+/** `force=true` deletes a file that pages still use */
+export const deleteAssetQuerySchema = z.object({ force: z.enum(['true', 'false']).optional() });
+
 export type TMediaFolder = { id: string; parent_id: string | null; name: string };
 export type TMediaAsset = {
 	id: string;
