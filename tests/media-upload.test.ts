@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
 import { MediaField } from '@/components/media-field';
+import { backfillMediaHashes } from '@/server/media-hash';
+import { getStorage } from '@/server/utils/storage';
 import { AuthContext } from '@/contexts/auth-context';
 import { db } from '@/server/databases/client';
 import { MediaAssetsTable, MediaFoldersTable } from '@/server/databases/schemas';
@@ -123,4 +125,49 @@ test('the picture field lets the address be typed only when asked to', () => {
 	const typed = drawField({ typeable: true, value: 'https://cdn.test/x.png' }, { role: 'admin' });
 	assert.ok(typed.includes('<input') && typed.includes('value="https://cdn.test/x.png"'));
 	assert.ok(!drawField({}, { role: 'admin' }).includes('type="text"'));
+});
+
+test('the storage is only asked to delete a path this app wrote', async () => {
+	const storage = getStorage('local');
+	const asked: string[] = [];
+	const original = storage.delete.bind(storage);
+	storage.delete = async (path: string) => void asked.push(path);
+
+	try {
+		const insert = async (name: string, path: string) => (await db.insert(MediaAssetsTable).values({ name, url: `/uploads/${name}`, path, driver: 'local', mime_type: 'image/png', size: 1 }).returning())[0];
+		const odd = await insert('odd.png', '../../package.json');
+		const nested = await insert('nested.png', 'products/../../.env');
+		const good = await insert('good.png', 'products/1700-abc.png');
+
+		for (const asset of [odd, nested, good]) await ok('DELETE', `/media/${asset.id}`);
+		// The records are gone either way, but only the path of the app's own folders reached the storage
+		assert.deepEqual(asked, ['products/1700-abc.png']);
+		assert.equal((await db.select().from(MediaAssetsTable).where(eq(MediaAssetsTable.id, odd.id))).length, 0);
+	} finally {
+		storage.delete = original;
+	}
+});
+
+test('files from before hashes existed are hashed by reading them again', async () => {
+	const seed = randomBytes(16);
+	const sent = await send(picture('before-hash.png', seed), 'uploads');
+	const { asset } = sent.data;
+	const missing = (await db.insert(MediaAssetsTable).values({ name: 'gone.png', url: '/uploads/uploads/not-there.png', path: 'uploads/not-there.png', driver: 'local', mime_type: 'image/png', size: 1 }).returning())[0];
+	await db.update(MediaAssetsTable).set({ hash: null }).where(eq(MediaAssetsTable.id, asset.id));
+	const hashOf = async (id: string) => (await db.select().from(MediaAssetsTable).where(eq(MediaAssetsTable.id, id)))[0].hash;
+
+	const dry = await backfillMediaHashes({ dryRun: true });
+	assert.ok(dry.updated >= 1 && dry.failed.some((item) => item.name === 'gone.png'));
+	assert.equal(await hashOf(asset.id), null);
+
+	await backfillMediaHashes();
+	assert.equal(await hashOf(asset.id), asset.hash);
+	assert.equal(await hashOf(missing.id), null);
+
+	// The same content is recognised again from then on
+	const again = await send(picture('again.png', seed), 'uploads');
+	assert.equal(again.data.reused, true);
+	assert.equal(again.data.asset.id, asset.id);
+	await clean([asset.id]);
+	await db.delete(MediaAssetsTable).where(eq(MediaAssetsTable.id, missing.id));
 });

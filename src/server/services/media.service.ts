@@ -4,7 +4,7 @@ import { activeStorageDriver, getStorage, isStorageConfigured, isStorageDriver }
 import { blankToNull } from '@/libs/string';
 import type { TCreateAssetRequest, TFolderRequest, TUpdateAssetRequest, TUploadResult } from '@/contracts/media';
 import { mediaUsageOf } from '@/server/media-usage';
-import { LIBRARY_UPLOAD_FOLDER, libraryFolderName, type TUploadFolder } from '@/server/utils/storage/upload-policy';
+import { isUploadPath, LIBRARY_UPLOAD_FOLDER, libraryFolderName, type TUploadFolder } from '@/server/utils/storage/upload-policy';
 import { mediaRepository } from '@/server/repositories/media.repository';
 
 async function findFolder(id: string) {
@@ -123,10 +123,13 @@ export const mediaService = {
 		const driver = asset.driver && isStorageDriver(asset.driver) ? asset.driver : activeStorageDriver();
 		if (!isStorageConfigured(driver)) throw new ConflictError(`This file is kept in ${driver} storage, which is not set up here. Set it up again before deleting the file`);
 
-		try {
-			await getStorage(driver).delete(asset.path);
-		} catch {
-			// The file may be gone already; the record should still go
+		// Only a path the app wrote is handed to the storage; the record goes either way
+		if (isUploadPath(asset.path)) {
+			try {
+				await getStorage(driver).delete(asset.path);
+			} catch {
+				// The file may be gone already; the record should still go
+			}
 		}
 		await mediaRepository.deleteAsset(id);
 	},

@@ -12,6 +12,12 @@
 
 export const ALLOWED_UPLOAD_FOLDERS = ['avatars', 'settings', 'media', 'products', 'uploads'] as const;
 
+/**
+ * Whether a stored path is one this app wrote: a known upload folder and a plain file name, nothing that climbs out of it.
+ * Deleting a file asks this first, so a record with a path it should not hold can never make the storage remove anything else
+ */
+export const isUploadPath = (path: string) => new RegExp(`^(${ALLOWED_UPLOAD_FOLDERS.join('|')})/[\\w-]+(\\.\\w+)?$`).test(path);
+
 /** The folder the Media screen uploads to; its files go to the library folder the user is looking at */
 export const LIBRARY_UPLOAD_FOLDER = 'media';
 
