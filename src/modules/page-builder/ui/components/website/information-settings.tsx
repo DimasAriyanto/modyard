@@ -19,7 +19,8 @@ import { informationSchema, type TInformation } from '@/modules/page-builder/sit
 import * as siteApi from '@/modules/page-builder/ui/apis/site.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
 import { useInformation } from '@/modules/page-builder/ui/hooks/use-site';
-import { AreaInput, AssetInput, IconInput, PhoneInput } from './information/inputs';
+import { MediaField } from '@/components/media-field';
+import { AreaInput, IconInput, PhoneInput } from './information/inputs';
 import { SocialAccounts } from './information/social-accounts';
 
 /** The application settings this screen edits, and no others */
@@ -178,8 +179,8 @@ function InformationForm({ initial, settings }: { initial: TInformation; setting
 							<AreaInput label={labelled('Description')} rows={4} className="sm:col-span-2" {...description} />
 						</div>
 						<div className="grid gap-5 md:grid-cols-2">
-							<AssetInput label="Logo" description="Shown in the header and footer." value={core.logo_url ?? ''} onChange={(url) => setCore('logo_url', url)} disabled={coreLocked} />
-							<AssetInput label="Favicon" description="The small icon of the browser tab." value={values.faviconUrl} onChange={(url) => set('faviconUrl', url)} disabled={locked} />
+							<MediaField label="Logo" description="Shown in the header and footer." value={core.logo_url ?? ''} onChange={(url) => setCore('logo_url', url)} disabled={coreLocked} folder="settings" />
+							<MediaField label="Favicon" description="The small icon of the browser tab." value={values.faviconUrl} onChange={(url) => set('faviconUrl', url)} disabled={locked} />
 						</div>
 					</Section>
 

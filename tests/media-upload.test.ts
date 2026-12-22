@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
+import { createElement, type ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
+import { MediaField } from '@/components/media-field';
+import { AuthContext } from '@/contexts/auth-context';
 import { db } from '@/server/databases/client';
 import { MediaAssetsTable, MediaFoldersTable } from '@/server/databases/schemas';
 import { uploadKindOf } from '@/features/upload/apis/upload.api';
@@ -92,4 +97,30 @@ test('the client sends a file to the upload that takes its kind', () => {
 	assert.equal(uploadKindOf(new File([''], 'a.mp4', { type: 'video/mp4' })), 'video');
 	assert.equal(uploadKindOf(new File([''], 'a.pdf', { type: 'application/pdf' })), 'document');
 	assert.equal(uploadKindOf(new File([''], 'a.csv', { type: 'text/csv' })), 'document');
+});
+
+const drawField = (props: Partial<Parameters<typeof MediaField>[0]>, auth: { role?: string; permissions?: string[] }) =>
+	renderToStaticMarkup(
+		createElement(
+			QueryClientProvider,
+			{ client: new QueryClient() },
+			createElement(AuthContext.Provider, { value: auth }, createElement(MediaField, { label: 'Logo', value: '', onChange: () => {}, ...props })),
+		) as ReactElement,
+	);
+
+test('the picture field offers upload, and the library only to those who may open it', () => {
+	const admin = drawField({ value: '/uploads/a.png' }, { role: 'admin' });
+	assert.ok(admin.includes('Upload') && admin.includes('Library') && admin.includes('Remove') && admin.includes('src="/uploads/a.png"'));
+
+	const member = drawField({}, { role: 'staff', permissions: [] });
+	assert.ok(member.includes('Upload') && !member.includes('Library') && !member.includes('Remove'));
+
+	const readOnly = drawField({ disabled: true }, { role: 'admin' });
+	assert.ok(!readOnly.includes('Upload') && !readOnly.includes('Library'));
+});
+
+test('the picture field lets the address be typed only when asked to', () => {
+	const typed = drawField({ typeable: true, value: 'https://cdn.test/x.png' }, { role: 'admin' });
+	assert.ok(typed.includes('<input') && typed.includes('value="https://cdn.test/x.png"'));
+	assert.ok(!drawField({}, { role: 'admin' }).includes('type="text"'));
 });

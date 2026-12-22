@@ -1,16 +1,11 @@
 'use client';
 
-import { useId, useState } from 'react';
-import { ImageIcon, Images, Loader2, Upload, X, type LucideIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useId } from 'react';
+import { type LucideIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { uploadImage } from '@/features/upload/apis/upload.api';
-import { toastUploadError } from '@/libs/toast';
 import { cn } from '@/libs/utils';
-import { MediaPicker } from '@/components/media-picker';
-import { useCan } from '@/modules/page-builder/ui/hooks/use-content';
 
 type TTextProps = {
 	label: string;
@@ -69,68 +64,5 @@ export function AreaInput({ label, value, onChange, error, className, rows = 3, 
 		<Wrapper id={id} label={label} error={error} className={className}>
 			<Textarea id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} {...props} />
 		</Wrapper>
-	);
-}
-
-/** One picture: chosen from the media library or uploaded */
-export function AssetInput({ label, description, value, onChange, disabled }: { label: string; description: string; value: string; onChange: (url: string) => void; disabled: boolean }) {
-	const [busy, setBusy] = useState(false);
-	const hasLibrary = useCan('menu.media.view');
-
-	const upload = async (file: File | undefined) => {
-		if (!file) return;
-
-		setBusy(true);
-		try {
-			const { data } = await uploadImage({ file, folder: 'uploads' });
-			onChange(data.url);
-		} catch (error) {
-			toastUploadError(error, 'image');
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	return (
-		<div className="grid content-start gap-2">
-			<p className="text-sm font-medium">{label}</p>
-			<p className="text-muted-foreground text-sm">{description}</p>
-			<div className="flex items-center gap-3 rounded-md border p-3">
-				<div className="bg-muted/40 flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border">
-					{value ? (
-						// The picture may live on any host, which next/image would have to know beforehand
-						// eslint-disable-next-line @next/next/no-img-element
-						<img src={value} alt={label} className="size-full object-contain" />
-					) : (
-						<ImageIcon className="text-muted-foreground size-5" />
-					)}
-				</div>
-				{!disabled && (
-					<div className="flex min-w-0 flex-wrap gap-2">
-						{hasLibrary && (
-							<MediaPicker images onPick={([asset]) => onChange(asset.url)}>
-								<Button type="button" variant="outline" size="sm">
-									<Images />
-									Library
-								</Button>
-							</MediaPicker>
-						)}
-						<Button type="button" variant="outline" size="sm" asChild disabled={busy}>
-							<label className="cursor-pointer">
-								{busy ? <Loader2 className="animate-spin" /> : <Upload />}
-								Upload
-								<input type="file" accept="image/*" aria-label={`Upload ${label.toLowerCase()}`} className="sr-only" disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
-							</label>
-						</Button>
-						{value && (
-							<Button type="button" variant="ghost" size="sm" onClick={() => onChange('')}>
-								<X />
-								Remove
-							</Button>
-						)}
-					</div>
-				)}
-			</div>
-		</div>
 	);
 }
