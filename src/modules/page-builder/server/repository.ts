@@ -1,6 +1,7 @@
 import { and, asc, count, countDistinct, desc, eq, ilike, inArray, lte, ne, or, sql, isNull } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import type { TContentStatus, TEntryType } from '../contracts';
+import { mediaUsageRepository } from './media-usage';
 import { CategoriesTable, PagesTable, PageVersionsTable, type TInsertPage } from './schema';
 
 type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -142,6 +143,7 @@ export const pageRepository = {
 
 	async create(data: TInsertPage, executor: TExecutor = db) {
 		const [page] = await executor.insert(PagesTable).values(data).returning();
+		await mediaUsageRepository.replaceForPage(page, executor);
 
 		return page;
 	},
@@ -152,6 +154,8 @@ export const pageRepository = {
 			.set({ ...data, updated_at: new Date().toISOString() })
 			.where(eq(PagesTable.id, id))
 			.returning();
+		// Only a change of the document or the cover can change which files are used
+		if (data.document !== undefined || data.cover_url !== undefined) await mediaUsageRepository.replaceForPage(page, executor);
 
 		return page;
 	},

@@ -133,6 +133,22 @@ export const MediaAssetsTable = pgTable('media_assets', {
 	...stamps,
 });
 
+/**
+ * Which pictures and files a page uses, and where in it. Rebuilt from the document each time the page is saved, so it
+ * answers "where is this file used" without reading every page. A file used by address only, with no row in the media
+ * library, is not listed
+ */
+export const PageMediaUsageTable = pgTable(
+	'page_media_usage',
+	{
+		page_id: t.uuid('page_id').notNull().references(() => PagesTable.id, { onDelete: 'cascade' }),
+		asset_id: t.uuid('asset_id').notNull().references(() => MediaAssetsTable.id, { onDelete: 'cascade' }),
+		/** Where in the page: `cover` or the path of the setting inside the document, such as `sections.0.columns.1.elements.2.content.url` */
+		field: t.varchar('field', { length: 300 }).notNull(),
+	},
+	(table) => [t.primaryKey({ columns: [table.page_id, table.asset_id, table.field] }), t.index('page_media_usage_asset_idx').on(table.asset_id)],
+);
+
 export const PagesTableRelations = relations(PagesTable, ({ many }) => ({ versions: many(PageVersionsTable) }));
 
 export const PageVersionsTableRelations = relations(PageVersionsTable, ({ one }) => ({

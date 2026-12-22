@@ -231,6 +231,10 @@ export const mediaController = {
 		return paginated(c, { data: rows, meta: { page, limit, total, pages: Math.ceil(total / limit) } });
 	},
 
+	async usage(c: Context) {
+		return response.ok(c, await mediaService.assetUsage(paramId(c)));
+	},
+
 	async create(c: Context) {
 		return response.created(c, await mediaService.createAsset({ ...(await body(c, createAssetSchema)), created_by: userId(c) }), 'File added');
 	},
