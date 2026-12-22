@@ -124,7 +124,7 @@ Names are English (see above). Follow the style of the layer you are in, and cop
   `DROP TABLE` deletes data; stop and ask.
 - Before saying a task is done: `npx tsc --noEmit`, `npx eslint .` with no errors, and `npm test`. Run the screen in a
   browser when the change is visual.
-- Work on a branch per step, and follow the rules under Git below. Commit and merge only when asked, and never push.
+- Work on a branch per task, and follow the rules under Git below. Commit and merge only when asked, and never push.
 - Never drop tables or columns, commit `.env` or secrets, or add large dependencies without the user's approval. When in
   doubt, ask instead of guessing.
 - Tests live in `tests/` and in each module's `tests/`. New behaviour on the server comes with a test.
@@ -135,6 +135,10 @@ Names are English (see above). Follow the style of the layer you are in, and cop
 
 - **`main` always runs.** Nothing is committed on it directly. Every change is made on a short branch that leaves `main`
   and returns to `main`; there is no `dev` branch. Keep a branch to one purpose and merge it within days, not weeks.
+- **One branch per task, not per step.** A task that is done in several steps stays on one branch, named for the task
+  (`feat/media-usage`), with a commit for each step; do not number branches (`-2`, `-3`). Merge it once, when the task as a
+  whole works, so `main` never holds half a feature. Split a task into branches only when it is very large and each part
+  can be used on its own.
 - **Branch names** start with the kind of change and then say what it is: `feat/`, `fix/`, `docs/`, `chore/`,
   `refactor/`, for example `feat/element-registry`.
 - **Commits are small and do one thing.** The project builds and its tests pass at every commit. Check `git status` and
