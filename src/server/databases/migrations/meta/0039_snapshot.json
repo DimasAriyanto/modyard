@@ -1,5 +1,5 @@
 {
-  "id": "0b509d94-3f5e-48d5-9054-079c798f348c",
+  "id": "4900a8b6-c22e-4836-89d9-c08165e2b463",
   "prevId": "d7d8715c-1357-435b-93ec-438770361056",
   "version": "7",
   "dialect": "postgresql",
@@ -1376,7 +1376,7 @@
         },
         "source_id": {
           "name": "source_id",
-          "type": "uuid",
+          "type": "varchar(64)",
           "primaryKey": false,
           "notNull": true
         },

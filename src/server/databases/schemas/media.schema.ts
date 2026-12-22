@@ -40,7 +40,8 @@ export const MediaUsageTable = pgTable(
 	{
 		/** What kind of record uses the file, such as `page` */
 		source_type: t.varchar('source_type', { length: 40 }).notNull(),
-		source_id: t.uuid('source_id').notNull(),
+		/** The id of the record, or the name of a setting. Text, since not every source has a uuid */
+		source_id: t.varchar('source_id', { length: 64 }).notNull(),
 		asset_id: t.uuid('asset_id').notNull().references(() => MediaAssetsTable.id, { onDelete: 'cascade' }),
 		/** Where in the record: the name of the field, or the path of the setting inside a document */
 		field: t.varchar('field', { length: 300 }).notNull(),

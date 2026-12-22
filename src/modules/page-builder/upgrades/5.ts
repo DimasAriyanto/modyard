@@ -10,7 +10,7 @@ import { PAGE_SOURCE } from '../server/media-usage';
 const upgrade: TModuleUpgrade = async (tx) => {
 	await tx.execute(sql`
 		INSERT INTO media_usage (source_type, source_id, asset_id, field)
-		SELECT ${PAGE_SOURCE}, page_id, asset_id, field FROM page_media_usage
+		SELECT ${PAGE_SOURCE}, page_id::text, asset_id, field FROM page_media_usage
 		ON CONFLICT DO NOTHING
 	`);
 };

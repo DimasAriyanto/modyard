@@ -1,4 +1,5 @@
 import { isEmbeddableMapsUrl, translatedText } from '@/contracts';
+import { db } from '@/server/databases/client';
 import { settingService } from '@/server/services/setting.service';
 import { ConflictError, NotFoundError } from '@/server/errors';
 import { DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
@@ -27,6 +28,7 @@ import {
 } from '../site-contracts';
 import { createId } from '../ids';
 import { addressesOf, categoryPath, collectionPath, entryPath } from './addresses';
+import { mediaUsageRepository } from './media-usage';
 import { menuRepository, seoRepository, siteSettingRepository, targetRepository } from './site-repository';
 
 // ---------- addresses ----------
@@ -213,7 +215,10 @@ export const siteSettingService = {
 	},
 
 	async saveInformation(information: TInformation, userId?: string) {
-		await siteSettingRepository.set('information', information, userId);
+		await db.transaction(async (tx) => {
+			await siteSettingRepository.set('information', information, userId, tx);
+			await mediaUsageRepository.replaceForInformation(information.faviconUrl, tx);
+		});
 
 		return information;
 	},

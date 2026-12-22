@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { addressesIn } from '@/modules/page-builder/server/media-usage';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
 import { db } from '@/server/databases/client';
@@ -12,6 +12,9 @@ import { MediaAssetsTable, MediaUsageTable } from '@/server/databases/schemas';
 import { PageMediaUsageTable, PagesTable } from '../server/schema';
 import upgradeToThree from '../upgrades/3';
 import upgradeToFive from '../upgrades/5';
+import upgradeToSix from '../upgrades/6';
+import { DEFAULT_INFORMATION } from '../site-contracts';
+import { CollectionsTable } from '../server/schema';
 import { AssetUsage, mediaKeys } from '@/features/media';
 import { describeUsagePlace, usageEditorPath } from '../usage-places';
 
@@ -172,4 +175,61 @@ test('the data upgrade copies the usage rows of the older table into the shared 
 	await db.transaction((tx) => upgradeToFive(tx));
 	assert.equal((await rows()).length, 1);
 	assert.equal((await usage(file.id))[0].title, 'Copied');
+});
+
+const item = (url: string) => ({ url, name: 'file', caption: '', mime_type: 'image/jpeg', size: 10 });
+
+test('a gallery and a download collection keep their files from looking free, and let go of them', async () => {
+	const inAlbum = await asset('album-picture.jpg');
+	const inDownloads = await asset('download-file.jpg');
+	const album = await ok('POST', '/albums', { title: 'Trip', locale: 'id', status: 'draft', items: [item(inAlbum.url)], activity_date: '' });
+	const downloads = await ok('POST', '/download-collections', { title: 'Forms', locale: 'id', status: 'draft', items: [item('/uploads/media/other.jpg'), item(inDownloads.url)], activity_date: '' });
+
+	const [albumUse] = await usage(inAlbum.id);
+	assert.deepEqual([albumUse.id, albumUse.kind, albumUse.places, albumUse.href], [album.id, 'Gallery', ['Item 1'], '/gundala-admin/d/albums']);
+	const [downloadUse] = await usage(inDownloads.id);
+	assert.deepEqual([downloadUse.kind, downloadUse.places, downloadUse.href], ['Download collection', ['Item 2'], '/gundala-admin/d/downloads']);
+	await fails('DELETE', `/media/${inAlbum.id}`, undefined, 400, /used in 1 place.*Trip/);
+
+	// Taking the file out of the items frees it; a change that leaves the items alone keeps the rows
+	await ok('PUT', `/albums/${album.id}`, { title: 'Trip renamed' });
+	assert.equal((await usage(inAlbum.id)).length, 1);
+	await ok('PUT', `/albums/${album.id}`, { items: [] });
+	assert.deepEqual(await usage(inAlbum.id), []);
+
+	await ok('DELETE', `/download-collections/${downloads.id}`);
+	assert.deepEqual(await usage(inDownloads.id), []);
+	assert.deepEqual(await db.select().from(MediaUsageTable).where(eq(MediaUsageTable.source_id, downloads.id)), []);
+});
+
+test('the favicon of the website information counts as a use of the file', async () => {
+	const icon = await asset('favicon-use.png');
+	await ok('PUT', '/site/information', { ...DEFAULT_INFORMATION, faviconUrl: icon.url });
+
+	const [use] = await usage(icon.id);
+	assert.deepEqual([use.kind, use.title, use.places, use.href], ['Setting', 'Website information', ['Favicon'], '/gundala-admin/d/information']);
+	await fails('DELETE', `/media/${icon.id}`, undefined, 400, /used in 1 place.*Website information/);
+
+	await ok('PUT', '/site/information', { ...DEFAULT_INFORMATION, faviconUrl: '' });
+	assert.deepEqual(await usage(icon.id), []);
+});
+
+test('the data upgrade fills the usage of collections and the favicon saved before, and a second run changes nothing', async () => {
+	const inCollection = await asset('before-collection.jpg');
+	const icon = await asset('before-favicon.png');
+	const [old] = await db
+		.insert(CollectionsTable)
+		.values({ kind: 'album', locale: 'id', title: 'Saved before', slug: 'saved-before-album', items: [item(inCollection.url)] })
+		.returning();
+	await db.execute(sql`INSERT INTO site_settings (key, value) VALUES ('information', ${JSON.stringify({ ...DEFAULT_INFORMATION, faviconUrl: icon.url })}::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+	assert.deepEqual(await usage(inCollection.id), []);
+	assert.deepEqual(await usage(icon.id), []);
+
+	await db.transaction((tx) => upgradeToSix(tx));
+	assert.equal((await usage(inCollection.id))[0].id, old.id);
+	assert.equal((await usage(icon.id))[0].title, 'Website information');
+
+	await db.transaction((tx) => upgradeToSix(tx));
+	assert.equal((await usage(inCollection.id)).length, 1);
+	assert.equal((await usage(icon.id)).length, 1);
 });
