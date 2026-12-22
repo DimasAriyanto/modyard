@@ -16,22 +16,15 @@ import {
 	type TPageSection,
 } from '@/modules/page-builder/contracts';
 
-import { ELEMENT_CONTENT, ELEMENT_ORDER, type TMovedType } from '@/modules/page-builder/elements/content';
+import { ELEMENT_CONTENT, ELEMENT_ORDER, isFolderType } from '@/modules/page-builder/elements/content';
 import { flowFor, setFlowFor } from '@/modules/page-builder/ui/flow';
 
 import { createId } from '@/modules/page-builder/ids';
 
 export { createId };
 
-/** The names of the elements that are still defined here. The others carry their own name in their folder */
-const LEGACY_LABELS: Record<Exclude<TElementType, TMovedType>, string> = {
-	group: 'Group',
-};
-
-/** In the order of the tool list */
-export const ELEMENT_LABELS = Object.fromEntries(
-	ELEMENT_ORDER.map((type) => [type, type in ELEMENT_CONTENT ? ELEMENT_CONTENT[type as TMovedType].label : LEGACY_LABELS[type as Exclude<TElementType, TMovedType>]]),
-) as Record<TElementType, string>;
+/** In the order of the tool list. A group has no folder of its own, so its name is written here */
+export const ELEMENT_LABELS = Object.fromEntries(ELEMENT_ORDER.map((type) => [type, isFolderType(type) ? ELEMENT_CONTENT[type].label : 'Group'])) as Record<TElementType, string>;
 
 export const BLOCK_LABELS: Record<TBlockType, string> = {
 	hero: 'Hero',
@@ -46,12 +39,9 @@ export const BLOCK_LABELS: Record<TBlockType, string> = {
 	catalog: 'Products & services',
 };
 
-/** The starting content of the elements that are still defined here. The others carry theirs in their folder */
-const LEGACY_CONTENT: { [T in Exclude<TElementType, TMovedType>]: Extract<TPageElement, { type: T }>['content'] } = {
-	group: { flow: 'stack', elements: [] },
-};
+const GROUP_CONTENT: Extract<TPageElement, { type: 'group' }>['content'] = { flow: 'stack', elements: [] };
 
-const DEFAULT_CONTENT = { ...LEGACY_CONTENT, ...Object.fromEntries(Object.entries(ELEMENT_CONTENT).map(([type, definition]) => [type, definition.defaults])) } as { [T in TElementType]: Extract<TPageElement, { type: T }>['content'] };
+const DEFAULT_CONTENT = { group: GROUP_CONTENT, ...Object.fromEntries(Object.entries(ELEMENT_CONTENT).map(([type, definition]) => [type, definition.defaults])) } as { [T in TElementType]: Extract<TPageElement, { type: T }>['content'] };
 
 const DEFAULT_BLOCKS: { [T in TBlockType]: Extract<TPageBlock, { type: T }> } = {
 	hero: {

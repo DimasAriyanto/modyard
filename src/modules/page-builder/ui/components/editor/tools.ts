@@ -18,16 +18,12 @@ import {
 	type LucideIcon,
 } from 'lucide-react';
 import type { TBlockType, TElementType } from '@/modules/page-builder/contracts';
-import { ELEMENT_ORDER, type TMovedType } from '@/modules/page-builder/elements/content';
+import { ELEMENT_ORDER } from '@/modules/page-builder/elements/content';
 import { uiOf } from '@/modules/page-builder/elements/ui';
 import { BLOCK_LABELS, ELEMENT_LABELS, READY_LABELS, type TDragSource, type TNode } from '@/modules/page-builder/ui/document';
 
-/** The icons of the elements that are still defined here. The others carry their own in their folder */
-const LEGACY_ICONS: Record<Exclude<TElementType, TMovedType>, LucideIcon> = {
-	group: Rows3,
-};
-
-const elementIcon = (type: TElementType) => uiOf(type)?.icon ?? LEGACY_ICONS[type as Exclude<TElementType, TMovedType>];
+/** A group has no folder of its own, so its icon is written here */
+const elementIcon = (type: TElementType) => uiOf(type)?.icon ?? Rows3;
 
 const BLOCK_ICONS: Record<TBlockType, LucideIcon> = {
 	hero: LayoutTemplate,

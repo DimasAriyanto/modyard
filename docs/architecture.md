@@ -38,10 +38,20 @@ the elements in those, and inside a group the elements it holds. Nothing in the 
   migration (see rule 8 in `docs/page-settings.md`).
 - **Content kept elsewhere is chosen, not copied.** Blocks such as latest posts, a gallery album, downloads and the
   catalog store only what was chosen (an ID, a count). The items are read when the page is shown.
-- **Adding an element** touches its schema in `contracts.ts`, its label and starting content in `ui/document.ts`, how it
-  is drawn in `ui/components/render/elements.tsx`, its fields in `editor/element-fields.tsx` and
-  `editor/element-appearance.tsx`, its place in the tool list (`editor/tools.ts`), and a test in
-  `tests/page.test.ts`.
+- **Adding an element** means adding one folder, `src/modules/page-builder/elements/<type>/`, and listing it. The folder holds
+  `content.ts` (safe for the server: its label, the Zod shape of its content and the content it starts with, written with
+  `defineContent`) and `ui.tsx` (its icon, whether the colour, text size and in-place typing settings apply to it, how it is
+  drawn with `body`, which has no hooks, and its inputs in `Fields`, written with `defineUi`). Then:
+  - add the type to the union in `contracts.ts` as `element('<type>', ELEMENT_CONTENT['<type>'].shape)`;
+  - list `<type>Content` in `elements/content.ts` and `<type>Ui` in `elements/ui.ts`, and place the type in `ELEMENT_ORDER`,
+    which sets the order of the tool list (it does not compile when a type is missing);
+  - add a test in `tests/page.test.ts`. The test that loops over the registry already checks the starting content against
+    the schema and the label and icon.
+
+  Classes that more than one element uses go in `elements/look.ts`; do not import `@/server` from a folder (ESLint
+  rejects it). The group is the one element without a folder: it holds other elements, so its schema is recursive and the
+  page renderer draws it. Settings that apply to every element (alignment, space, width, hide on) are not in the folder;
+  they stay in `editor/element-appearance.tsx`.
 
 Not stored here: which media a page uses. The document holds the file addresses, so there is no list of pages that use a
 given file yet.
