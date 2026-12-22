@@ -38,7 +38,7 @@ export { linkUrl, sourceUrl };
 
 const nodeId = z.string().min(1).max(64);
 
-export const IMAGE_SHAPES = ['rounded', 'square', 'leaf-left', 'leaf-right', 'arch', 'pill', 'circle', 'hexagon', 'diamond', 'triangle', 'pentagon', 'star'] as const;
+export { IMAGE_SHAPES } from './elements/image/content';
 
 export const ALIGNMENTS = ['left', 'center', 'right'] as const;
 
@@ -79,13 +79,13 @@ const element = <TType extends string, TShape extends z.ZodRawShape>(type: TType
 
 const leafElementSchema = z.discriminatedUnion('type', [
 	// All running text: headings, paragraphs, lists and links are marks inside the HTML
-	element('text', { html: text(100_000) }),
+	element('text', ELEMENT_CONTENT.text.shape),
 	// Older kinds of text, still accepted so saved pages and old API clients keep working. Saving turns them into `text`
-	element('heading', { text: text(300), level: z.number().int().min(1).max(4) }),
-	element('paragraph', { text: text(5000) }),
-	element('rich-text', { html: text(100_000) }),
+	element('heading', ELEMENT_CONTENT.heading.shape),
+	element('paragraph', ELEMENT_CONTENT.paragraph.shape),
+	element('rich-text', ELEMENT_CONTENT['rich-text'].shape),
 	// `shape` is optional so documents saved before it existed stay valid
-	element('image', { url: sourceUrl, alt: text(300), caption: text(300), link: linkUrl, shape: z.enum(IMAGE_SHAPES).optional(), fill: z.boolean().optional() }),
+	element('image', ELEMENT_CONTENT.image.shape),
 	element('button', ELEMENT_CONTENT.button.shape),
 	element('list', ELEMENT_CONTENT.list.shape),
 	element('quote', ELEMENT_CONTENT.quote.shape),
@@ -101,18 +101,15 @@ const leafElementSchema = z.discriminatedUnion('type', [
 	element('alert', ELEMENT_CONTENT.alert.shape),
 	element('progress', ELEMENT_CONTENT.progress.shape),
 	element('preformatted', ELEMENT_CONTENT.preformatted.shape),
-	element('table', { rows: z.array(z.array(text(500)).max(12)).max(100), header: z.boolean(), caption: text(300) }),
+	element('table', ELEMENT_CONTENT.table.shape),
 	element('info-grid', ELEMENT_CONTENT['info-grid'].shape),
-	element('card-grid', {
-		columns: z.number().int().min(1).max(4),
-		items: items({ imageUrl: sourceUrl, title: text(300), text: text(2000), linkUrl, linkLabel: text(100) }),
-	}),
+	element('card-grid', ELEMENT_CONTENT['card-grid'].shape),
 	element('pipeline', ELEMENT_CONTENT.pipeline.shape),
 	element('testimonials', ELEMENT_CONTENT.testimonials.shape),
 	element('image-collage', ELEMENT_CONTENT['image-collage'].shape),
 	element('table-of-contents', ELEMENT_CONTENT['table-of-contents'].shape),
 	// Kept on the Forms screen; an empty ID means nothing is chosen yet
-	element('form', { form_id: text(40) }),
+	element('form', ELEMENT_CONTENT.form.shape),
 ]);
 
 /** Where the elements of a row sit when they are not equally tall: at the top, in the middle, at the bottom, or stretched to the tallest */

@@ -25,14 +25,6 @@ export { createId };
 
 /** The names of the elements that are still defined here. The others carry their own name in their folder */
 const LEGACY_LABELS: Record<Exclude<TElementType, TMovedType>, string> = {
-	text: 'Text',
-	heading: 'Heading',
-	paragraph: 'Paragraph',
-	'rich-text': 'Rich text',
-	image: 'Image',
-	table: 'Table',
-	'card-grid': 'Cards',
-	form: 'Form',
 	group: 'Group',
 };
 
@@ -56,14 +48,6 @@ export const BLOCK_LABELS: Record<TBlockType, string> = {
 
 /** The starting content of the elements that are still defined here. The others carry theirs in their folder */
 const LEGACY_CONTENT: { [T in Exclude<TElementType, TMovedType>]: Extract<TPageElement, { type: T }>['content'] } = {
-	text: { html: '<p>Write something here.</p>' },
-	heading: { text: 'Heading', level: 2 },
-	paragraph: { text: 'Write something here.' },
-	'rich-text': { html: '' },
-	image: { url: '', alt: '', caption: '', link: '' },
-	table: { rows: [['Column 1', 'Column 2'], ['Value', 'Value']], header: true, caption: '' },
-	'card-grid': { columns: 3, items: [{ imageUrl: '', title: 'Card title', text: 'Card text', linkUrl: '', linkLabel: '' }] },
-	form: { form_id: '' },
 	group: { flow: 'stack', elements: [] },
 };
 

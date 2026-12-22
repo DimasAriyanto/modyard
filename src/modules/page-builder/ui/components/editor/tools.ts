@@ -1,28 +1,20 @@
 /** Icons and names of everything that can be put on a page */
 import {
 	Columns3,
-	ClipboardList,
 	Download,
-	FileText,
 	GalleryHorizontal,
 	GalleryHorizontalEnd,
-	Heading2,
 	GalleryVerticalEnd,
-	Image,
 	Images,
-	LayoutGrid,
 	LayoutTemplate,
 	MousePointerClick,
 	Newspaper,
 	PanelsTopLeft,
-	Pilcrow,
 	SeparatorHorizontal,
 	ShoppingBag,
 	Smile,
-	Table2,
 	Rows3,
 	Trophy,
-	Type,
 	type LucideIcon,
 } from 'lucide-react';
 import type { TBlockType, TElementType } from '@/modules/page-builder/contracts';
@@ -32,14 +24,6 @@ import { BLOCK_LABELS, ELEMENT_LABELS, READY_LABELS, type TDragSource, type TNod
 
 /** The icons of the elements that are still defined here. The others carry their own in their folder */
 const LEGACY_ICONS: Record<Exclude<TElementType, TMovedType>, LucideIcon> = {
-	text: Type,
-	heading: Heading2,
-	paragraph: Pilcrow,
-	'rich-text': FileText,
-	image: Image,
-	table: Table2,
-	'card-grid': LayoutGrid,
-	form: ClipboardList,
 	group: Rows3,
 };
 

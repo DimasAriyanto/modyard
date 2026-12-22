@@ -264,6 +264,16 @@ test('the elements in their own folders are drawn as they always were', () => {
 	const column = { ...createSection(1).columns[0], elements: [heading, contents] };
 	const contentsHtml = renderToStaticMarkup(elementBody(contents, { sections: [{ ...createSection(1), columns: [column] }] }) as ReactElement);
 	assert.ok(contentsHtml.includes('Chapter') && contentsHtml.includes(`#h-${heading.id}`));
+
+	// The last round: running text, pictures, tables, cards and forms
+	assert.equal(draw(made('heading', { text: '', level: 2 })), null);
+	assert.ok(draw(made('heading', { text: 'Hi', level: 3 }))?.startsWith('<h3'));
+	assert.equal(draw(made('image', { url: '', alt: '', caption: '', link: '' })), null);
+	assert.ok(draw(made('image', { url: '/a.png', alt: 'A', caption: 'Cap', link: '' }))?.includes('Cap'));
+	assert.equal(draw(made('table', { rows: [['', '']], header: false, caption: '' })), null);
+	assert.ok(draw(made('table', { rows: [['H'], ['V']], header: true, caption: '' }))?.includes('<th'));
+	assert.equal(draw(made('paragraph', { text: '' })), null);
+	assert.equal(draw(made('form', { form_id: 'x' })), null);
 });
 
 test('a section holds either columns or a block, and block links are checked', async () => {
