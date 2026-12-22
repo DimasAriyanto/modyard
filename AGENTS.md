@@ -72,6 +72,35 @@ Next.js (App Router), Hono API, Postgres with Drizzle, Zod, TanStack Query, next
 - Text on the public website comes from per-language content fields or `messages/*.json`, never hard-coded in one language.
 - Do not reuse an Indonesian string just because it was already there. Rewrite it in English when you touch it.
 
+## Naming
+
+Names are English (see above). Follow the style of the layer you are in, and copy `src/modules/tax` when unsure.
+
+| What | Style | Example |
+|---|---|---|
+| Database tables and columns, API request and response fields | `snake_case` | `company_id`, `is_default`, `create_redirect` |
+| Drizzle table constants | `PascalCase` ending in `Table` | `TaxesTable`, `PagesTable` |
+| TypeScript types | `PascalCase` with a `T` prefix | `TTax`, `TCreateTaxRequest`, `TPageDocument` |
+| Zod schemas | `camelCase` ending in `Schema` | `createTaxSchema` |
+| Variables, functions, hooks | `camelCase`; hooks start with `use` | `sanitizeDocument`, `useSaveTax` |
+| React components | `PascalCase` | `PageRenderer` |
+| Constant lists and limits | `UPPER_SNAKE_CASE` | `ELEMENT_WIDTHS`, `MAX_ITEMS` |
+| Files and folders | `kebab-case` | `page-renderer.tsx`, `tax-form-modal.tsx` |
+| Module name, in `module.json` | singular, lowercase | `tax` |
+| Route path of a module | plural, `kebab-case` | `/taxes` |
+| Permission keys | `menu.<module>.<action>` | `menu.tax.manage` |
+
+- **The page document is the exception.** The settings inside `pages.document` are `camelCase` (`spaceBefore`, `minHeight`,
+  `hideOn`), because they are shaped like the editor's own state. Keep that for every setting and content field in the
+  document; do not mix the two styles inside it.
+- **Say what it is.** A name states its purpose, not its type or its position (`activeUsers`, not `list2`). Avoid
+  `data`, `info`, `helper` and `manager` where a better word exists. Skip unusual abbreviations; `id`, `url` and `html` are fine.
+- **Functions are verbs, data is nouns.** A boolean reads as a question: `isActive`, `hasChildren`, `canEdit`; never `isNotHidden`.
+- **One word per idea.** If the code says `delete` for removing a record, do not add `remove` or `destroy` for the same thing.
+- **No magic numbers.** A limit or a list of choices gets a named constant next to the schema that uses it.
+- **Comments say why**, not what. Remove dead code and comments that are no longer true; git keeps the history.
+- **Match the file you are in.** Restyling old code goes in its own commit.
+
 ## Architecture rules
 
 - UI code (`src/app`, `src/features/*/components`, `ui/` of a module) never imports `@/server`. Go through the feature's
