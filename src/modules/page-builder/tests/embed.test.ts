@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { EMBED_FRAME_ORIGINS, embedOf } from '@/modules/page-builder/embed-providers';
+import nextConfig from '../../../../next.config';
+import { EMBED_FRAME_ORIGINS, EMBED_PROVIDERS, FRAME_POLICY, embedOf } from '@/modules/page-builder/embed-providers';
 
 const SPOTIFY = '4uLU6hMCjMI75M1A2tKUQC';
 const FORM = '1FAIpQLSdExampleExampleExample';
@@ -65,5 +66,18 @@ describe('embed providers', () => {
 		assert.ok(EMBED_FRAME_ORIGINS.includes('https://www.youtube-nocookie.com'));
 		assert.equal(new Set(EMBED_FRAME_ORIGINS).size, EMBED_FRAME_ORIGINS.length);
 		assert.ok(EMBED_FRAME_ORIGINS.every((origin) => /^https:\/\/[a-z.-]+$/.test(origin)));
+	});
+
+	it('limits the frames of every page to the providers and what the site uses', async () => {
+		assert.ok(FRAME_POLICY.startsWith("frame-src 'self' "));
+		for (const provider of Object.values(EMBED_PROVIDERS)) assert.ok(FRAME_POLICY.includes(provider.origin));
+		assert.ok(FRAME_POLICY.includes('https://accounts.google.com') && FRAME_POLICY.includes('https://www.googletagmanager.com'));
+		// Only frames are limited: a policy that named scripts or images would break the site
+		assert.doesNotMatch(FRAME_POLICY, /script-src|default-src|img-src|\*/);
+
+		const rules = await nextConfig.headers!();
+		const headers = rules.find((rule) => rule.source === '/:path*')!.headers;
+		assert.equal(headers.find((header) => header.key === 'Content-Security-Policy')?.value, FRAME_POLICY);
+		assert.ok(headers.some((header) => header.key === 'X-Frame-Options'));
 	});
 });

@@ -137,3 +137,12 @@ export const EMBED_FRAME_ORIGINS: readonly string[] = [
 	'https://www.youtube-nocookie.com',
 	'https://player.vimeo.com',
 ];
+
+/** Frames the site itself relies on: the Google sign-in button, the Tag Manager fallback and the map of the footer (Google, above) */
+const OTHER_FRAME_ORIGINS = ['https://accounts.google.com', 'https://www.googletagmanager.com'];
+
+/**
+ * The `Content-Security-Policy` of every page: only what may be framed. It is a second lock behind the schema, so a link that
+ * somehow got into a page still cannot load a frame from anywhere else. Nothing else is restricted by it
+ */
+export const FRAME_POLICY = `frame-src 'self' ${[...EMBED_FRAME_ORIGINS, ...OTHER_FRAME_ORIGINS].join(' ')}`;
