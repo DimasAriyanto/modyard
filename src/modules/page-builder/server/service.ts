@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { ConflictError, NotFoundError } from '@/server/errors';
 import { db } from '@/server/databases/client';
-import { DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
+import { DEFAULT_CONTENT_LOCALE, localizePath, type TContentLocale } from '@/i18n/config';
 import { sanitizeHtml } from '@/libs/sanitize-html';
 import { cleanTable } from '../elements/table/cells';
 import { blankToNull, slugify } from '@/libs/string';
@@ -16,12 +16,14 @@ import {
 	type TEntryType,
 	type TPageDocument,
 	type TPostCard,
+	type TSearchListing,
 	type TSavePageDocumentRequest,
 	type TUpdatePageRequest,
 	type TUpdatePostRequest,
 } from '../contracts';
 import { resolveBlocks, toPostCard } from './blocks';
 import { convertDocumentText } from '@/modules/page-builder/text-convert';
+import { searchTerms, searchTextOf, snippetOf } from '../search-text';
 import { addressesOf, entryPath, getDefaultLocale } from './addresses';
 import { categoryRepository } from './content-repository';
 import { pageRepository, type TEntryFilter } from './repository';
@@ -261,6 +263,7 @@ class EntryService {
 					title: current.title,
 					seo_description: current.seo_description,
 					document: current.document,
+					search_text: searchTextOf(current),
 					created_by: userId,
 				},
 				tx,
@@ -433,4 +436,28 @@ export async function listPublicPosts({ locale, category, page = 1, limit = 9, s
 	const defaultLocale = await getDefaultLocale();
 
 	return { posts: rows.map((row) => toPostCard(row, defaultLocale)), total, pages: Math.ceil(total / limit), category: chosen?.name ?? null, category_slug: chosen?.slug ?? null };
+}
+
+const SEARCH_PAGE_SIZE = 10;
+const MAX_SEARCH_PAGE_SIZE = 20;
+
+/** Published pages and posts of the visitor's language that hold the words typed, with the piece of text that matches */
+export async function searchPublic({ locale, query, page = 1, limit = SEARCH_PAGE_SIZE }: { locale?: string; query?: string; page?: number; limit?: number }): Promise<TSearchListing> {
+	const terms = searchTerms(query ?? '');
+	const size = Math.min(Math.max(limit, 1), MAX_SEARCH_PAGE_SIZE);
+	const language = locale ?? DEFAULT_CONTENT_LOCALE;
+	const { rows, total } = await pageRepository.searchPublished({ locale: language, terms, limit: size, offset: (Math.max(page, 1) - 1) * size });
+	const defaultLocale = await getDefaultLocale();
+
+	return {
+		results: rows.map((row) => ({
+			title: row.title,
+			kind: row.type === 'post' ? 'post' : 'page',
+			path: localizePath(entryPath(row), row.locale as TContentLocale, defaultLocale),
+			snippet: snippetOf(row.search_text, terms),
+			locale: row.locale,
+		})),
+		total,
+		pages: Math.ceil(total / size),
+	};
 }

@@ -13,6 +13,7 @@ import pageBuilderUpgrade5 from '@/modules/page-builder/upgrades/5';
 import pageBuilderUpgrade6 from '@/modules/page-builder/upgrades/6';
 import pageBuilderUpgrade7 from '@/modules/page-builder/upgrades/7';
 import pageBuilderUpgrade8 from '@/modules/page-builder/upgrades/8';
+import pageBuilderUpgrade9 from '@/modules/page-builder/upgrades/9';
 import paymentUpgrade2 from '@/modules/payment/upgrades/2';
 import rentalUpgrade2 from '@/modules/rental/upgrades/2';
 import rentalUpgrade3 from '@/modules/rental/upgrades/3';
@@ -26,7 +27,7 @@ export const MODULE_UPGRADES: TModuleUpgrades[] = [
 	{ module: 'tax', version: 1, upgrades: {} },
 	{ module: 'invoice', version: 2, upgrades: { 2: invoiceUpgrade2 } },
 	{ module: 'appointment', version: 1, upgrades: {} },
-	{ module: 'page-builder', version: 8, upgrades: { 2: pageBuilderUpgrade2, 3: pageBuilderUpgrade3, 4: pageBuilderUpgrade4, 5: pageBuilderUpgrade5, 6: pageBuilderUpgrade6, 7: pageBuilderUpgrade7, 8: pageBuilderUpgrade8 } },
+	{ module: 'page-builder', version: 9, upgrades: { 2: pageBuilderUpgrade2, 3: pageBuilderUpgrade3, 4: pageBuilderUpgrade4, 5: pageBuilderUpgrade5, 6: pageBuilderUpgrade6, 7: pageBuilderUpgrade7, 8: pageBuilderUpgrade8, 9: pageBuilderUpgrade9 } },
 	{ module: 'payment', version: 2, upgrades: { 2: paymentUpgrade2 } },
 	{ module: 'rental', version: 3, upgrades: { 2: rentalUpgrade2, 3: rentalUpgrade3 } },
 ];

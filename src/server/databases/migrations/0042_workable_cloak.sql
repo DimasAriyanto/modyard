@@ -1,0 +1,2 @@
+ALTER TABLE "page_versions" ADD COLUMN "search_text" text DEFAULT '' NOT NULL;--> statement-breakpoint
+CREATE INDEX "page_versions_search_idx" ON "page_versions" USING gin (to_tsvector('simple', "search_text"));

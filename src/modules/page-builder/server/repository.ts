@@ -1,12 +1,23 @@
 import { and, asc, count, countDistinct, desc, eq, ilike, inArray, lte, ne, or, sql, isNull } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import type { POST_SORTS, TContentStatus, TEntryType } from '../contracts';
+import { searchTerms } from '../search-text';
 import { mediaUsageRepository } from './media-usage';
 import { CategoriesTable, PagesTable, PageVersionsTable, type TInsertPage } from './schema';
 
 type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type TEntryFilter = { type?: TEntryType; search?: string; status?: TContentStatus; category_id?: string };
+
+/** The published version of the page holds every typed word, each as the beginning of a word */
+function publishedTextMatches(search: string) {
+	const terms = searchTerms(search);
+	if (terms.length === 0) return undefined;
+
+	const query = sql`to_tsquery('simple', ${terms.map((term) => `${term}:*`).join(' & ')})`;
+
+	return sql`exists (select 1 from ${PageVersionsTable} where ${PageVersionsTable.page_id} = ${PagesTable.id} and ${PageVersionsTable.version} = ${PagesTable.published_version} and to_tsvector('simple', ${PageVersionsTable.search_text}) @@ ${query})`;
+}
 
 function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 	const keyword = `%${search}%`;
@@ -15,7 +26,8 @@ function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 		// A system page is edited from its own list, not found among the pages
 		isNull(PagesTable.system_role),
 		type ? eq(PagesTable.type, type) : undefined,
-		search ? or(ilike(PagesTable.title, keyword), ilike(PagesTable.slug, keyword)) : undefined,
+		// The title and address of any version, or the words of the published one
+		search ? or(ilike(PagesTable.title, keyword), ilike(PagesTable.slug, keyword), publishedTextMatches(search)) : undefined,
 		status ? eq(PagesTable.status, status) : undefined,
 		category_id ? eq(PagesTable.category_id, category_id) : undefined,
 	);
@@ -285,6 +297,42 @@ export const pageRepository = {
 				.limit(limit)
 				.offset(offset),
 			// The words are looked for in the published version, so the count joins it too
+			db.select({ total: count() }).from(PagesTable).innerJoin(PageVersionsTable, publishedVersion).where(filter),
+		]);
+
+		return { rows, total };
+	},
+
+	/** Published pages and posts of one language whose words begin with every one of the terms, the closest first */
+	async searchPublished({ locale, terms, limit, offset = 0 }: { locale: string; terms: string[]; limit: number; offset?: number }) {
+		if (terms.length === 0) return { rows: [], total: 0 };
+
+		// The terms are only letters and digits (`searchTerms`), and still go in as a value; `:*` makes the last typed letters a beginning
+		const query = sql`to_tsquery('simple', ${terms.map((term) => `${term}:*`).join(' & ')})`;
+		const vector = sql`to_tsvector('simple', ${PageVersionsTable.search_text})`;
+		const filter = and(
+			isNull(PagesTable.system_role),
+			eq(PagesTable.status, 'published'),
+			eq(PagesTable.locale, locale),
+			or(eq(PagesTable.type, 'page'), and(eq(PagesTable.type, 'post'), lte(PagesTable.published_at, new Date().toISOString()))),
+			sql`${vector} @@ ${query}`,
+		);
+		const [rows, [{ total }]] = await Promise.all([
+			db
+				.select({
+					title: PageVersionsTable.title,
+					type: PagesTable.type,
+					slug: PagesTable.slug,
+					is_home: PagesTable.is_home,
+					locale: PagesTable.locale,
+					search_text: PageVersionsTable.search_text,
+				})
+				.from(PagesTable)
+				.innerJoin(PageVersionsTable, publishedVersion)
+				.where(filter)
+				.orderBy(desc(sql`ts_rank(${vector}, ${query})`), desc(PagesTable.published_at), asc(PagesTable.slug))
+				.limit(limit)
+				.offset(offset),
 			db.select({ total: count() }).from(PagesTable).innerJoin(PageVersionsTable, publishedVersion).where(filter),
 		]);
 

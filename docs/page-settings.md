@@ -170,6 +170,15 @@ Both are blocks that show posts, drawn by the same code as Latest posts (`PostCa
 - **Related posts** (`related-posts`): up to six posts of the same category and language as the post it sits in, never the post itself. The server learns which post it is from `resolveBlocks`, which is given the post only by the public post route. On a page that is not a post, and on the editor canvas, it has no data: visitors see nothing, the editor a hint. When a post's document holds the block, the fixed list of related posts under the article is left out.
 - **Post list** (`post-list`): every published post a few at a time (`perPage`, 3 to 24), in a `view` of cards, rows or titles only. `showSearch` and `showCategories` are on unless turned off, `showSort` only when turned on. The first page and the categories that have readable posts come with the page (`listing` in the block data), so they are in the markup for search engines. The search, category, order and page are chosen in the browser: they are asked from `GET /posts/public` (`search`, `category`, `sort`, `page`, `per_page`) and kept in the address as `q`, `category`, `sort` and `page`, which is why a document can hold only one post list.
 
+## Search
+
+Visitors search the published words of pages and posts, and admins find a page by what it says. It needs migration 0042 and page-builder upgrade 9 (module version 9).
+
+- **Where the words live.** Publishing stores the plain text of the version in `page_versions.search_text` (`searchTextOf` in `search-text.ts`), read through a GIN index on `to_tsvector('simple', search_text)`. Only a list of text keys is read from the document, so settings, ids and addresses are never searched; HTML, entities and icon marks are stripped, and the text stops at `MAX_SEARCH_TEXT`. The draft is never searched: what visitors find is what they read. Upgrade 9 fills the text of versions published before the column existed and can run again.
+- **Matching.** The `simple` configuration does not stem words and suits every language of the site. What is typed is cut into letters and digits (`searchTerms`, at most six terms), every term must match, and each matches as the beginning of a word, so a part of a word finds the whole word. The terms go in as values, never as SQL.
+- **Search block** (`search`): `heading`, `placeholder` and `perPage` (3 to 20). Results come from `GET /pages/public/search` (`q`, `locale`, `page`, `per_page`): published pages, and posts whose date has come, in the visitor's language, closest first, each with a snippet around the first match. System pages are never found. The query and page are kept in the address as `q` and `page`, so a document can hold one search block, and not together with a post list.
+- **Admin lists.** The search box of the page and post lists matches the title, the address, or the words of the published version. A word that is only in a draft finds nothing.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and

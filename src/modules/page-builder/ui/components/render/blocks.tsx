@@ -6,6 +6,7 @@ import { CatalogCards } from './catalog';
 import { AlbumPictures, DownloadList, PostCards } from './content';
 import { Gallery } from './gallery';
 import { PostList } from './post-list';
+import { SearchBox } from './search-box';
 import type { TInlineEdit } from './elements';
 import { InlineText } from './inline-text';
 import { AddItem, focusOf, ItemTools } from './item-controls';
@@ -192,6 +193,13 @@ export function BlockView({ block, editing, data, inline }: { block: TPageBlock;
 				</>
 			);
 		}
+		case 'search':
+			return (
+				<>
+					<Heading inline={inline}>{block.heading}</Heading>
+					<SearchBox block={block} editing={editing} />
+				</>
+			);
 		case 'related-posts': {
 			const posts = data && 'posts' in data ? data.posts : [];
 			// Visitors of a page without a post get nothing; the editor says where it works

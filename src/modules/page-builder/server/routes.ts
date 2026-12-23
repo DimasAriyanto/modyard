@@ -69,6 +69,7 @@ export const siteRoutes = new Hono()
 
 export const pagesRoutes = new Hono()
 	.get('/public/home', publicPageQuery, pagesController.publicHome)
+	.get('/public/search', pagesController.publicSearch)
 	.get('/public/system/:role', publicPageQuery, pagesController.publicSystem)
 	.get('/public/slug/:slug', publicPageQuery, pagesController.publicShow)
 	.get('/public/catalog-sitemap', pagesController.catalogSitemap)

@@ -87,10 +87,16 @@ export const PageVersionsTable = pgTable(
 		title: t.varchar('title', { length: 200 }).notNull(),
 		seo_description: t.varchar('seo_description', { length: 300 }),
 		document: t.jsonb('document').$type<TPageDocument>().notNull(),
+		/** The words of the version as one plain text (`searchTextOf`), what the website search reads. Empty for versions from before it existed until the module upgrade fills it */
+		search_text: t.text('search_text').notNull().default(''),
 		created_at: t.timestamp('created_at', { mode: 'string' }).notNull().defaultNow(),
 		created_by: t.varchar('created_by'),
 	},
-	(table) => [t.uniqueIndex('page_versions_page_version_idx').on(table.page_id, table.version)],
+	(table) => [
+		t.uniqueIndex('page_versions_page_version_idx').on(table.page_id, table.version),
+		// `simple` keeps every word as typed, in any language, and exists on every Postgres
+		t.index('page_versions_search_idx').using('gin', sql`to_tsvector('simple', ${table.search_text})`),
+	],
 );
 
 /** Gallery albums and download collections: a titled, publishable list of files */

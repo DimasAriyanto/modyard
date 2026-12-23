@@ -14,6 +14,7 @@ import {
 	ShoppingBag,
 	Smile,
 	Rows3,
+	Search,
 	Trophy,
 	type LucideIcon,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ const BLOCK_ICONS: Record<TBlockType, LucideIcon> = {
 	'latest-posts': Newspaper,
 	'related-posts': Newspaper,
 	'post-list': Newspaper,
+	search: Search,
 	album: GalleryVerticalEnd,
 	downloads: Download,
 	separator: SeparatorHorizontal,
