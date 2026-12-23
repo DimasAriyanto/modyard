@@ -26,6 +26,14 @@ export type TUpdateAssetRequest = z.infer<typeof updateAssetSchema>;
 /** `force=true` deletes a file that something still uses */
 export const deleteAssetQuerySchema = z.object({ force: z.enum(['true', 'false']).optional() });
 
+/** A file that nothing uses is only offered for cleanup after this long, so an upload still waiting to be saved with its form is not */
+export const UNUSED_AFTER_DAYS = 7;
+export const MAX_BULK_DELETE = 100;
+
+export const deleteUnusedSchema = z.object({ ids: z.array(z.string().uuid()).min(1, 'Choose at least one file').max(MAX_BULK_DELETE) });
+export type TDeleteUnusedRequest = z.infer<typeof deleteUnusedSchema>;
+export type TDeleteUnusedResult = { deleted: number; skipped: number };
+
 export type TMediaFolder = { id: string; parent_id: string | null; name: string };
 export type TMediaAsset = {
 	id: string;

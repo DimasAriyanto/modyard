@@ -14,7 +14,7 @@ import { cn } from '@/libs/utils';
 import { getErrorMessage, toastMutationError } from '@/libs/toast';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useCan } from '@/contexts/auth-context';
-import type { TMediaAsset, TMediaFolder } from '@/contracts/media';
+import { UNUSED_AFTER_DAYS, type TMediaAsset, type TMediaFolder } from '@/contracts/media';
 import { AssetUsage } from './asset-usage';
 import * as mediaApi from '../apis/media.api';
 import { useAssets, useAssetUsage, useFolders, useMediaMutation } from '../hooks/use-media';
@@ -91,14 +91,19 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 	const [dialog, setDialog] = useState<TNameDialog | null>(null);
 	const [deleting, setDeleting] = useState<TDeleteTarget | null>(null);
 	const [uploading, setUploading] = useState(0);
+	// The cleanup view: old files that nothing uses, which can be picked and deleted together
+	const [unused, setUnused] = useState(false);
+	const [marked, setMarked] = useState<string[]>([]);
+	const [confirmingCleanup, setConfirmingCleanup] = useState(false);
 
 	const folderQuery = useFolders();
-	const assetQuery = useAssets({ page, limit: PAGE_SIZE, search: search || undefined, folder_id: folderId ?? undefined, images });
+	const assetQuery = useAssets({ page, limit: PAGE_SIZE, search: search || undefined, folder_id: folderId ?? undefined, images, unused });
 	const folders = folderQuery.data?.data ?? [];
 	const assets = assetQuery.data?.data ?? [];
 	const total = assetQuery.data?.meta?.pagination?.total ?? 0;
-	const shownFolders = search ? [] : folders.filter((folder) => folder.parent_id === folderId);
+	const shownFolders = search || unused ? [] : folders.filter((folder) => folder.parent_id === folderId);
 	const choosing = !!onToggle;
+	const cleaning = unused && canManage && !choosing;
 
 	// From the root down to the open folder
 	const trail: TMediaFolder[] = [];
@@ -106,7 +111,15 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 		trail.unshift(current);
 	}
 
+	const toggleUnused = () => {
+		setUnused((value) => !value);
+		setMarked([]);
+		setPage(1);
+	};
+
 	const open = (id: string | null) => {
+		setUnused(false);
+		setMarked([]);
 		setFolderId(id);
 		setSearch('');
 		setPage(1);
@@ -137,6 +150,19 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 		target.kind === 'folder' ? mediaApi.deleteFolder(target.id) : mediaApi.deleteAsset(target.id, usedBy > 0),
 	);
 
+	const cleanup = useMediaMutation(() => mediaApi.deleteUnusedAssets(marked));
+	const runCleanup = () =>
+		cleanup.mutate(undefined, {
+			onSuccess: ({ data }) => {
+				toast.success(data.deleted ? `${data.deleted} ${data.deleted === 1 ? 'file' : 'files'} deleted` : 'Nothing was deleted', {
+					description: data.skipped ? `${data.skipped} skipped: used or added recently.` : undefined,
+				});
+				setMarked([]);
+				setConfirmingCleanup(false);
+			},
+			onError: toastMutationError,
+		});
+
 	return (
 		<div className="grid gap-4">
 			<div className="flex flex-wrap items-center gap-2">
@@ -150,6 +176,11 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 					aria-label="Search all files"
 					className="h-9 max-w-xs"
 				/>
+				{canManage && !choosing && (
+					<Button type="button" variant={unused ? 'secondary' : 'outline'} size="sm" aria-pressed={unused} onClick={toggleUnused}>
+						Unused files
+					</Button>
+				)}
 				{canManage && (
 					<div className="ml-auto flex gap-2">
 						<Button type="button" variant="outline" size="sm" onClick={() => setDialog({ mode: 'new' })}>
@@ -176,6 +207,20 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 					</div>
 				)}
 			</div>
+
+ 			{cleaning && (
+				<div className="bg-muted/40 flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
+					<span className="text-muted-foreground min-w-0 flex-1">
+						Files older than {UNUSED_AFTER_DAYS} days that no page, product or setting uses. Check before deleting: a file used somewhere that is not tracked would show a broken link.
+					</span>
+					<Button type="button" variant="outline" size="sm" disabled={assets.length === 0} onClick={() => setMarked(marked.length === assets.length ? [] : assets.map((asset) => asset.id))}>
+						{marked.length === assets.length && assets.length > 0 ? 'Clear selection' : 'Select all on this page'}
+					</Button>
+					<Button type="button" variant="destructive" size="sm" disabled={marked.length === 0} onClick={() => setConfirmingCleanup(true)}>
+						Delete selected ({marked.length})
+					</Button>
+				</div>
+			)}
 
 			<nav aria-label="Folder" className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">
 				<button type="button" className="hover:text-foreground flex items-center gap-1" onClick={() => open(null)}>
@@ -221,7 +266,7 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 			{assetQuery.isLoading ? (
 				<Skeleton className="h-48 w-full" />
 			) : assets.length === 0 ? (
-				<EmptyState title={search ? 'No file matches.' : 'No files here yet.'} className="rounded-md border border-dashed" />
+				<EmptyState title={search ? 'No file matches.' : unused ? 'No unused files.' : 'No files here yet.'} className="rounded-md border border-dashed" />
 			) : (
 				<ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
 					{assets.map((asset) => {
@@ -241,10 +286,16 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 									type="button"
 									className="bg-muted/40 relative flex aspect-square w-full items-center justify-center"
 									aria-label={asset.name}
-									aria-pressed={choosing ? picked : undefined}
-									onClick={() => (choosing ? onToggle(asset) : canManage ? setDialog({ mode: 'asset', asset }) : window.open(asset.url, '_blank'))}
+									aria-pressed={choosing ? picked : cleaning ? marked.includes(asset.id) : undefined}
+									onClick={() => (choosing ? onToggle(asset) : cleaning ? setMarked((list) => (list.includes(asset.id) ? list.filter((id) => id !== asset.id) : [...list, asset.id])) : canManage ? setDialog({ mode: 'asset', asset }) : window.open(asset.url, '_blank'))}
 								>
 									{preview}
+									{cleaning && (
+										// The tile itself is the button, so this only shows the state
+										<span className={cn('bg-background absolute top-1 left-1 flex size-5 items-center justify-center rounded border', marked.includes(asset.id) && 'bg-primary text-primary-foreground border-primary')}>
+											{marked.includes(asset.id) && <Check className="size-3" />}
+										</span>
+									)}
 									{picked && (
 										<span className="bg-primary text-primary-foreground absolute top-1 right-1 flex size-5 items-center justify-center rounded-full">
 											<Check className="size-3" />
@@ -294,6 +345,21 @@ export function MediaBrowser({ images, selected, onToggle }: MediaBrowserProps) 
 			)}
 
 			{dialog && <NameDialog target={dialog} parentId={folderId} onClose={() => setDialog(null)} />}
+
+			<AlertDialog open={confirmingCleanup} onOpenChange={setConfirmingCleanup}>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Delete {marked.length} {marked.length === 1 ? 'file' : 'files'}?</AlertDialogTitle>
+						<AlertDialogDescription>They are removed from storage and cannot be restored. A file that was used or added since this list was shown is skipped.</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogAction className="bg-destructive hover:bg-destructive/90" disabled={cleanup.isPending} onClick={(event) => { event.preventDefault(); runCleanup(); }}>
+							Delete
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 
 			<AlertDialog open={!!deleting} onOpenChange={(value) => !value && setDeleting(null)}>
 				<AlertDialogContent>

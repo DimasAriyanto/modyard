@@ -1,6 +1,6 @@
 import { Context } from 'hono';
 import { response, getPaginationParams } from '@/server/http/response';
-import { createAssetSchema, folderSchema, updateAssetSchema } from '@/contracts/media';
+import { createAssetSchema, deleteUnusedSchema, folderSchema, updateAssetSchema } from '@/contracts/media';
 import { mediaService } from '@/server/services/media.service';
 
 const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
@@ -18,6 +18,7 @@ export const mediaController = {
 			search,
 			folder_id: c.req.query('folder_id') || undefined,
 			images: c.req.query('images') === 'true',
+			unused: c.req.query('unused') === 'true',
 		});
 
 		return response.paginated(c, rows, { page, limit, total, totalPages: Math.ceil(total / limit) }, 'OK');
@@ -51,6 +52,12 @@ export const mediaController = {
 		await mediaService.removeAsset(paramId(c), { force: c.req.query('force') === 'true' });
 
 		return response.success(c, 'File deleted');
+	},
+
+	async deleteUnused(c: Context) {
+		const result = await mediaService.removeUnused((await body(c, deleteUnusedSchema)).ids);
+
+		return response.ok(c, result, result.deleted ? `${result.deleted} ${result.deleted === 1 ? 'file' : 'files'} deleted` : 'Nothing was deleted');
 	},
 
 	async folders(c: Context) {

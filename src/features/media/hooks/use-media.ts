@@ -8,7 +8,7 @@ export const mediaKeys = {
 	assetUsage: (id?: string) => ['media', 'usage', id] as const,
 };
 
-export const useAssets = (params: { page?: number; limit?: number; search?: string; folder_id?: string; images?: boolean }) =>
+export const useAssets = (params: { page?: number; limit?: number; search?: string; folder_id?: string; images?: boolean; unused?: boolean }) =>
 	useQuery({ queryKey: mediaKeys.assets(params), queryFn: () => mediaApi.getAssets(params), placeholderData: (previous) => previous });
 
 /** The records that use a file. Nothing is asked until there is a file */
