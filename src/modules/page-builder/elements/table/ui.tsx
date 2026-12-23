@@ -1,11 +1,10 @@
 import { Table2 } from 'lucide-react';
 import { InlineText } from '@/modules/page-builder/ui/components/render/inline-text';
 import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
-import { SwitchField, TextField } from '@/modules/page-builder/ui/components/editor/fields';
 import { defineUi } from '../ui-types';
-import { patchOf } from '../patch';
 import { cellContent, PLAIN_COLUMN } from './cell';
 import type { TTableColumn } from './content';
+import { TableFields } from './table-fields';
 import { TableView } from './table-view';
 
 const WIDTH_CLASS = { auto: '', narrow: 'w-16', wide: 'w-1/2' } as const;
@@ -75,20 +74,5 @@ export const tableUi = defineUi('table', {
 			</div>
 		);
 	},
-	Fields: ({ element, onChange }) => {
-		const patch = patchOf(onChange);
-		return (
-			<>
-				<TextField
-					label="Rows"
-					rows={8}
-					hint="One row per line, cells separated by |"
-					value={element.content.rows.map((row) => row.join('|')).join('\n')}
-					onChange={(value) => patch(element, { rows: value.split('\n').map((line) => line.split('|')) })}
-				/>
-				<SwitchField label="First row is a heading" checked={element.content.header} onChange={(header) => patch(element, { header })} />
-				<TextField label="Caption" value={element.content.caption} onChange={(caption) => patch(element, { caption })} />
-			</>
-		);
-	},
+	Fields: (props) => <TableFields {...props} />,
 });

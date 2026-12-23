@@ -1290,3 +1290,27 @@ test('an action column that copies shows a button, and one that links shows the 
 	const html = drawTable({ header: true, caption: '', columns: [{ type: 'text' }, { type: 'action', action: 'copy', label: 'Copy code' }], rows: [['Code', 'Action'], ['Promo', 'SAVE10']] });
 	assert.ok(html.includes('Copy code') && html.includes('<button'));
 });
+
+test('the table editor keeps every row as wide as the table when columns are added, moved and removed', async () => {
+	const { addColumn, canAddColumn, moveColumn, removeColumn, withColumnChange } = await import('../elements/table/edit');
+	const start = { rows: [['Name', 'Code'], ['Promo', 'SAVE10']], columns: [{ type: 'text' as const }, { type: 'action' as const, action: 'copy' as const, label: 'Copy code' }] };
+
+	const added = addColumn(start);
+	assert.deepEqual(added.rows, [['Name', 'Code', ''], ['Promo', 'SAVE10', '']]);
+	assert.equal(added.columns?.length, 3);
+
+	const moved = moveColumn(added, 1, -1);
+	assert.deepEqual(moved.rows[1], ['SAVE10', 'Promo', '']);
+	assert.equal(moved.columns?.[0].type, 'action');
+	assert.equal(moveColumn(added, 0, -1), added);
+
+	// A table described by its rows only gets columns of plain text; a short row is filled out
+	assert.deepEqual(removeColumn({ rows: [['A', 'B'], ['1']] }, 0), { rows: [['B'], ['']], columns: [{ type: 'text' }] });
+	assert.equal(removeColumn({ rows: [['A']] }, 0).rows[0].length, 1);
+	assert.equal(canAddColumn({ rows: [Array(12).fill('')] }), false);
+
+	// An action column keeps its action only while it is one, and a width of auto is not stored
+	assert.deepEqual(withColumnChange(start.columns[1], { type: 'text' }), { type: 'text' });
+	assert.deepEqual(withColumnChange({ type: 'text' }, { type: 'action' }), { type: 'action', action: 'link' });
+	assert.deepEqual(withColumnChange({ type: 'text', width: 'wide' }, { width: 'auto' }), { type: 'text' });
+});
