@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { type LegacyTable as Table } from '@tanstack/react-table/legacy';
 import type { RowData } from '@tanstack/react-table';
 
@@ -38,11 +39,11 @@ export function DataTableTabs<TData extends RowData>({ table, column, tabs, acti
 				{tabs.map((tab) => {
 					const isActive = activeTab === tab.value;
 					return (
-						<button
+						<Button variant={null} size={null}
 							key={tab.value}
 							onClick={() => handleTabClick(tab.value)}
 							className={`
-								whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm
+								whitespace-nowrap rounded-none py-4 px-1 border-b-2 font-medium text-sm
 								${
 									isActive
 										? 'border-primary text-foreground'
@@ -60,7 +61,7 @@ export function DataTableTabs<TData extends RowData>({ table, column, tabs, acti
 									{tab.count}
 								</span>
 							)}
-						</button>
+						</Button>
 					);
 				})}
 			</nav>

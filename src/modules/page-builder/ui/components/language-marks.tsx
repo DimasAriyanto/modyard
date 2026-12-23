@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { Loader2, Plus } from 'lucide-react';
 import { CONTENT_LOCALES, type TContentLocale } from '@/contracts';
 import { cn } from '@/libs/utils';
@@ -28,7 +29,7 @@ export function LanguageMarks<T extends { locale: string }>({ versions, canManag
 				const label = version ? `${LOCALE_LABELS[locale]}, ${describe(version)}` : `Create the ${LOCALE_LABELS[locale]} version`;
 
 				return (
-					<button
+					<Button variant={null} size={null}
 						key={locale}
 						type="button"
 						disabled={!canManage || busy}
@@ -39,7 +40,7 @@ export function LanguageMarks<T extends { locale: string }>({ versions, canManag
 					>
 						{locale}
 						{version ? <span className={cn('size-1.5 rounded-full', dot(version))} /> : busy ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-					</button>
+					</Button>
 				);
 			})}
 		</div>

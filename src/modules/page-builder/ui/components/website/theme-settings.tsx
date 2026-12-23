@@ -273,7 +273,7 @@ function ThemeForm({ initial, initialPrimary, defaultLocale }: { initial: TTheme
 								<p className="text-muted-foreground text-sm">Spreads the footer menu over up to four columns.</p>
 								<div className="grid grid-cols-4 overflow-hidden rounded-md border">
 									{[1, 2, 3, 4].map((count) => (
-										<button
+										<Button variant={null} size={null}
 											key={count}
 											type="button"
 											aria-pressed={theme.footerMenuColumns === count}
@@ -283,7 +283,7 @@ function ThemeForm({ initial, initialPrimary, defaultLocale }: { initial: TTheme
 											className={cn('h-9 border-l text-sm first:border-l-0', theme.footerMenuColumns === count ? 'bg-accent font-semibold' : 'hover:bg-accent/50')}
 										>
 											{count}
-										</button>
+										</Button>
 									))}
 								</div>
 							</div>

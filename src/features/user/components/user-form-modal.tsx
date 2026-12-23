@@ -149,14 +149,14 @@ export function UserFormModal({ isOpen, onClose, user, mode }: UserFormModalProp
 									<div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-muted-foreground text-xl font-bold overflow-hidden ring-2 ring-border relative">
 										<Image src={existingAvatarUrl} alt="Avatar" fill className="object-cover rounded-full" />
 									</div>
-									<button
+									<Button variant={null} size={null}
 										type="button"
 										onClick={() => setExistingAvatarUrl(null)}
 										disabled={isLoading}
 										className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background hover:bg-foreground/80 transition-colors disabled:opacity-50"
 									>
 										<X className="size-3.5" />
-									</button>
+									</Button>
 								</div>
 							) : (
 								<FileUpload

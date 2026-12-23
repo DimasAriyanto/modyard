@@ -236,7 +236,7 @@ export function CategoryListWrapper() {
 												const label = version ? `${LOCALE_LABELS[locale]}: ${version.name}` : `Create the ${LOCALE_LABELS[locale]} version`;
 
 												return (
-													<button
+													<Button variant={null} size={null}
 														key={locale}
 														type="button"
 														disabled={!canManage}
@@ -247,7 +247,7 @@ export function CategoryListWrapper() {
 													>
 														{locale}
 														{version ? <span className={cn('size-1.5 rounded-full', version.is_active ? 'bg-success' : 'bg-muted-foreground')} /> : <Plus className="size-3" />}
-													</button>
+													</Button>
 												);
 											})}
 										</div>

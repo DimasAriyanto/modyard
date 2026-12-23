@@ -51,26 +51,26 @@ export function SocialLinksInput({ value, onChange, className }: SocialLinksInpu
 										))}
 									</SelectContent>
 								</Select>
-								<button
+								<Button variant={null} size={null}
 									type="button"
 									onClick={() => removeLink(index)}
 									className="p-1.5 rounded-md text-destructive hover:bg-destructive/10 transition-colors sm:hidden"
 								>
 									<Trash2 className="w-4 h-4" />
-								</button>
+								</Button>
 							</div>
 							<Input
 								value={link.url}
 								onChange={(e) => updateLink(index, { url: e.target.value })}
 								placeholder={platform.placeholder}
 							/>
-							<button
+							<Button variant={null} size={null}
 								type="button"
 								onClick={() => removeLink(index)}
 								className="hidden p-1.5 rounded-md text-destructive hover:bg-destructive/10 transition-colors sm:block"
 							>
 								<Trash2 className="w-4 h-4" />
-							</button>
+							</Button>
 						</div>
 
 					);

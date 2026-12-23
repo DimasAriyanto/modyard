@@ -79,14 +79,14 @@ export function RentalAvailability({ from, onFromChange, onBook }: RentalAvailab
 										return (
 											<TableCell key={date} className="p-1 text-center">
 												{onBook && free > 0 ? (
-													<button
+													<Button variant={null} size={null}
 														type="button"
 														className={cn(tone, 'cursor-pointer hover:opacity-70')}
 														onClick={() => onBook({ unit_id: unit.id, start_date: date })}
 														aria-label={`Book ${unit.name} from ${date}, ${free} free`}
 													>
 														{free}
-													</button>
+													</Button>
 												) : (
 													<span className={cn(tone, 'flex items-center justify-center')}>{Math.max(free, 0)}</span>
 												)}
