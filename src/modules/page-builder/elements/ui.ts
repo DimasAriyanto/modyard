@@ -13,6 +13,7 @@ import { imageCollageUi } from './image-collage/ui';
 import { imageUi } from './image/ui';
 import { infoGridUi } from './info-grid/ui';
 import { listUi } from './list/ui';
+import { logoStripUi } from './logo-strip/ui';
 import { paragraphUi } from './paragraph/ui';
 import { pipelineUi } from './pipeline/ui';
 import { pricingTableUi } from './pricing-table/ui';
@@ -57,6 +58,7 @@ const ELEMENT_UI = {
 	pipeline: pipelineUi,
 	testimonials: testimonialsUi,
 	'image-collage': imageCollageUi,
+	'logo-strip': logoStripUi,
 	'table-of-contents': tableOfContentsUi,
 } satisfies { [T in TFolderType]: TElementUi<T> };
 

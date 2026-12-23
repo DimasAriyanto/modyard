@@ -1526,6 +1526,25 @@ test('a pricing table keeps its plans, draws the one that stands out, and refuse
 	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('pricing-table', { columns: 1, items: [bad] }))] } }, 400, /./);
 });
 
+test('a logo strip draws its logos with links and grey, and repeats them only when it scrolls', async () => {
+	const page = await create('Clients');
+	const logos = [{ url: '/media/a.png', alt: 'Alpha', linkUrl: 'https://alpha.example' }, { url: '/media/b.png', alt: 'Beta', linkUrl: '' }, { url: '', alt: 'Nothing', linkUrl: '' }];
+	const saved = await save(page, section(element('logo-strip', { items: logos, grayscale: true, scroll: true })));
+	const content = saved.document.sections[0].columns[0].elements[0].content;
+
+	const draw = (value: object, editing = false) => renderToStaticMarkup(elementBody({ ...createElement('logo-strip'), id: 'logos', content: value } as TPageElement, { sections: [] }, undefined, editing) as ReactElement);
+	const still = draw({ ...content, scroll: false });
+	assert.ok(still.includes('alt="Alpha"') && still.includes('href="https://alpha.example"') && still.includes('grayscale') && !still.includes('animate-logo-scroll'));
+	assert.ok(!still.includes('Nothing') && still.split('<img').length === 3);
+	// Scrolling holds a hidden copy to close the loop; on the canvas nothing moves
+	const moving = draw(content);
+	assert.ok(moving.includes('animate-logo-scroll') && moving.split('<img').length === 5 && moving.includes('aria-hidden="true"'));
+	assert.ok(!draw(content, true).includes('animate-logo-scroll'));
+	assert.equal(draw({ items: [] }), '');
+
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('logo-strip', { items: [{ url: '/a.png', alt: '', linkUrl: 'javascript:alert(1)' }] }))] } }, 400, /./);
+});
+
 test('a contents list can pick its heading levels, number them, fold, and change its look', () => {
 	const head = (text: string, level: number) => ({ ...createElement('heading'), content: { text, level } }) as TPageElement;
 	const doc = (contents: TPageElement) => ({ sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [head('Title', 1), head('Part', 2), head('Step', 3), head('Detail', 4), head('Next part', 2), contents] }] }] });

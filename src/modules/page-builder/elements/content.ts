@@ -16,6 +16,7 @@ import { imageCollageContent } from './image-collage/content';
 import { imageContent } from './image/content';
 import { infoGridContent } from './info-grid/content';
 import { listContent } from './list/content';
+import { logoStripContent } from './logo-strip/content';
 import { paragraphContent } from './paragraph/content';
 import { pipelineContent } from './pipeline/content';
 import { pricingTableContent } from './pricing-table/content';
@@ -58,6 +59,7 @@ export const ELEMENT_CONTENT = {
 	pipeline: pipelineContent,
 	testimonials: testimonialsContent,
 	'image-collage': imageCollageContent,
+	'logo-strip': logoStripContent,
 	'table-of-contents': tableOfContentsContent,
 } as const;
 
@@ -94,6 +96,7 @@ const ORDER = [
 	'pipeline',
 	'testimonials',
 	'image-collage',
+	'logo-strip',
 	'table-of-contents',
 	'form',
 	'group',

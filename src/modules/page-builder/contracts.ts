@@ -94,6 +94,7 @@ const leafElementSchema = z.discriminatedUnion('type', [
 	element('accordion', ELEMENT_CONTENT.accordion.shape),
 	element('tabs', ELEMENT_CONTENT.tabs.shape),
 	element('pricing-table', ELEMENT_CONTENT['pricing-table'].shape),
+	element('logo-strip', ELEMENT_CONTENT['logo-strip'].shape),
 	// These live in their own folder under `elements/`; the shape of their content is read from there
 	element('badge', ELEMENT_CONTENT.badge.shape),
 	// A Lucide icon by name. Size, shape and fill are optional so the first choice is what an unset value means
