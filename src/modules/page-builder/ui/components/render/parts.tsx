@@ -19,14 +19,28 @@ export function Picture({ src, alt, className }: { src: string; alt: string; cla
 	return <img src={src} alt={alt} loading="lazy" className={className} />;
 }
 
+// Literal class names, so Tailwind finds them
+const BUTTON_SIZE_CLASS = { sm: 'px-3 py-1.5 text-xs', md: 'px-5 py-2.5 text-sm', lg: 'px-7 py-3.5 text-base' } as const;
+const BUTTON_VARIANT_CLASS = {
+	// Stays visible on a section that is itself in the primary colour
+	primary: 'bg-primary text-primary-foreground in-data-[background=primary]:bg-background in-data-[background=primary]:text-foreground',
+	secondary: 'bg-secondary text-secondary-foreground',
+	outline: 'border border-current',
+	ghost: 'hover:bg-current/10',
+	link: 'underline underline-offset-4',
+} as const;
+
 interface ButtonLinkProps {
 	label: string;
 	url: string;
-	variant?: 'primary' | 'outline';
+	variant?: keyof typeof BUTTON_VARIANT_CLASS;
+	size?: keyof typeof BUTTON_SIZE_CLASS;
 	newTab?: boolean;
+	/** The file is saved rather than opened */
+	download?: boolean;
 }
 
-export function ButtonLink({ label, url, variant = 'primary', newTab, children }: ButtonLinkProps & { children?: React.ReactNode }) {
+export function ButtonLink({ label, url, variant = 'primary', size = 'md', newTab, download, children }: ButtonLinkProps & { children?: React.ReactNode }) {
 	return (
 		<a
 			data-slot="button"
@@ -34,13 +48,8 @@ export function ButtonLink({ label, url, variant = 'primary', newTab, children }
 			href={children ? undefined : url || undefined}
 			target={newTab ? '_blank' : undefined}
 			rel={newTab ? 'noopener noreferrer' : undefined}
-			className={cn(
-				'inline-flex items-center rounded-md px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90',
-				variant === 'primary'
-					? // Stays visible on a section that is itself in the primary colour
-						'bg-primary text-primary-foreground in-data-[background=primary]:bg-background in-data-[background=primary]:text-foreground'
-					: 'border border-current',
-			)}
+			download={download && !children ? '' : undefined}
+			className={cn('inline-flex items-center rounded-md font-medium transition-opacity hover:opacity-90', BUTTON_SIZE_CLASS[size], BUTTON_VARIANT_CLASS[variant])}
 		>
 			{children ?? plain(label)}
 		</a>
