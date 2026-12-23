@@ -1,3 +1,6 @@
+import { db } from '@/server/databases/client';
+import { APP_SETTING_ID, APP_SETTING_SOURCE } from '@/server/media-sources';
+import { replaceMediaUsage } from '@/server/media-usage';
 import { settingRepository } from '@/server/repositories';
 import {
 	CONTENT_LOCALES,
@@ -145,6 +148,17 @@ export class SettingService {
 		};
 	}
 
+	/** Writes down which files of the media library the logo and the sharing image are, in the transaction that saved them */
+	private async recordPictureUsage(executor: Parameters<typeof settingRepository.findByKey>[2]) {
+		const found: { url: string; field: string }[] = [];
+		for (const field of ['logo_url', 'og_image_url'] as const) {
+			const value = (await settingRepository.findByKey(field, '', executor))?.value;
+			if (typeof value === 'string' && value) found.push({ url: value, field });
+		}
+
+		await replaceMediaUsage({ type: APP_SETTING_SOURCE, id: APP_SETTING_ID }, found, executor);
+	}
+
 	/**
 	 * Update settings — only the provided keys are upserted, the rest are left untouched.
 	 * Non-translatable fields are stored globally (locale ''); `translations` entries are
@@ -154,23 +168,28 @@ export class SettingService {
 		const { translations, ...globalFields } = data;
 		const entries = Object.entries(globalFields) as [Exclude<keyof TUpdateSettingRequest, 'translations'>, unknown][];
 
-		for (const [key, value] of entries) {
-			if (value === undefined) continue;
-			const normalizedValue = key === SETTING_KEYS.MAPS_URL && typeof value === 'string' ? extractMapsEmbedUrl(value) : value;
-			await settingRepository.upsert(key, SETTING_KEY_GROUP_MAP[key], normalizedValue, '', actorId);
-		}
+		await db.transaction(async (tx) => {
+			for (const [key, value] of entries) {
+				if (value === undefined) continue;
+				const normalizedValue = key === SETTING_KEYS.MAPS_URL && typeof value === 'string' ? extractMapsEmbedUrl(value) : value;
+				await settingRepository.upsert(key, SETTING_KEY_GROUP_MAP[key], normalizedValue, '', actorId, tx);
+			}
 
-		if (translations) {
-			for (const key of TRANSLATABLE_SETTING_KEYS) {
-				const perLocaleValues = translations[key];
-				if (!perLocaleValues) continue;
+			if (translations) {
+				for (const key of TRANSLATABLE_SETTING_KEYS) {
+					const perLocaleValues = translations[key];
+					if (!perLocaleValues) continue;
 
-				for (const [locale, value] of Object.entries(perLocaleValues) as [TContentLocale, unknown][]) {
-					if (value === undefined) continue;
-					await settingRepository.upsert(key, SETTING_KEY_GROUP_MAP[key], value, locale, actorId);
+					for (const [locale, value] of Object.entries(perLocaleValues) as [TContentLocale, unknown][]) {
+						if (value === undefined) continue;
+						await settingRepository.upsert(key, SETTING_KEY_GROUP_MAP[key], value, locale, actorId, tx);
+					}
 				}
 			}
-		}
+
+			// Only a change of the pictures can change which files are used
+			if (globalFields.logo_url !== undefined || globalFields.og_image_url !== undefined) await this.recordPictureUsage(tx);
+		});
 
 		return this.getSettings();
 	}

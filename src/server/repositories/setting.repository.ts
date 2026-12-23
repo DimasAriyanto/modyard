@@ -2,6 +2,8 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import { AppSettingsTable, type TSelectAppSetting } from '@/server/databases/schemas/settings.schema';
 
+type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 export class SettingRepository {
 	/**
 	 * Find all setting rows (every key, every locale)
@@ -13,8 +15,8 @@ export class SettingRepository {
 	/**
 	 * Find a single setting row by key + locale ('' for a global/non-translatable key)
 	 */
-	async findByKey(key: string, locale = ''): Promise<TSelectAppSetting | undefined> {
-		const [row] = await db
+	async findByKey(key: string, locale = '', executor: TExecutor = db): Promise<TSelectAppSetting | undefined> {
+		const [row] = await executor
 			.select()
 			.from(AppSettingsTable)
 			.where(and(eq(AppSettingsTable.key, key), eq(AppSettingsTable.locale, locale)))
@@ -26,8 +28,8 @@ export class SettingRepository {
 	/**
 	 * Upsert a setting row by key + locale ('' for a global/non-translatable key)
 	 */
-	async upsert(key: string, group: string, value: unknown, locale = '', actorId?: string): Promise<TSelectAppSetting> {
-		const [row] = await db
+	async upsert(key: string, group: string, value: unknown, locale = '', actorId?: string, executor: TExecutor = db): Promise<TSelectAppSetting> {
+		const [row] = await executor
 			.insert(AppSettingsTable)
 			.values({ key, locale, group, value, created_by: actorId, updated_by: actorId })
 			.onConflictDoUpdate({

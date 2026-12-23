@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { FileUpload } from '@/components/ui/file-upload';
-import { useUploadImage } from '@/features/upload/hooks/use-upload';
+import { MediaField } from '@/components/media-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NumberInput } from '@/components/ui/number-input';
@@ -52,8 +51,6 @@ const toFormValues = (product: TProduct | null, fixedType?: TProductType) => ({
 export function ProductFormModal({ isOpen, onClose, product, fixedType }: ProductFormModalProps) {
 	const [values, setValues] = useState(() => toFormValues(product, fixedType));
 	const [error, setError] = useState('');
-	const [files, setFiles] = useState<File[]>([]);
-	const upload = useUploadImage();
 
 	const { data: categoriesRes } = useProductCategories();
 	const categories = categoriesRes?.data ?? [];
@@ -62,7 +59,7 @@ export function ProductFormModal({ isOpen, onClose, product, fixedType }: Produc
 
 	const createMutation = useCreateProduct({ onSuccess: onClose });
 	const updateMutation = useUpdateProduct({ onSuccess: onClose });
-	const isLoading = createMutation.isPending || updateMutation.isPending || upload.isPending;
+	const isLoading = createMutation.isPending || updateMutation.isPending;
 
 	// Reset the form each time the dialog opens
 	const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -71,7 +68,6 @@ export function ProductFormModal({ isOpen, onClose, product, fixedType }: Produc
 		if (isOpen) {
 			setValues(toFormValues(product, fixedType));
 			setError('');
-			setFiles([]);
 		}
 	}
 
@@ -103,8 +99,7 @@ export function ProductFormModal({ isOpen, onClose, product, fixedType }: Produc
 		}
 
 		try {
-			// Uploaded only once the rest is valid, so a refused form leaves no stray file
-			const data = files[0] ? { ...parsed.data, image_url: (await upload.mutateAsync({ file: files[0], folder: 'products' })).data!.url } : parsed.data;
+			const data = parsed.data;
 
 			if (product) {
 				await updateMutation.mutateAsync({ id: product.id, data });
@@ -132,21 +127,7 @@ export function ProductFormModal({ isOpen, onClose, product, fixedType }: Produc
 							<Label htmlFor="name">Name</Label>
 							<Input id="name" value={values.name} onChange={(e) => setField('name', e.target.value)} disabled={isLoading} />
 						</div>
-						<div className="grid gap-2">
-							<Label>Photo</Label>
-							{values.image_url && files.length === 0 ? (
-								<div className="flex items-start gap-2">
-									{/* eslint-disable-next-line @next/next/no-img-element -- uploads can live on any storage host */}
-									<img src={values.image_url} alt={values.name} className="size-24 rounded-md border object-cover" />
-									<Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setField('image_url', '')} disabled={isLoading} aria-label="Remove photo">
-										<X className="size-4" />
-									</Button>
-								</div>
-							) : (
-								<FileUpload compact accept="image/png,image/jpeg,image/webp" maxSize={5 * 1024 * 1024} value={files} onChange={setFiles} disabled={isLoading} />
-							)}
-							<p className="text-xs text-muted-foreground">Shown on the website where this item is listed.</p>
-						</div>
+						<MediaField label="Photo" description="Shown on the website where this item is listed." folder="products" value={values.image_url} onChange={(address) => setField('image_url', address)} disabled={isLoading} />
 						<div className="grid gap-4 sm:grid-cols-2">
 							{!fixedType && (
 								<div className="grid gap-2">

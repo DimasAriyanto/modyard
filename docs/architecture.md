@@ -55,12 +55,24 @@ the elements in those, and inside a group the elements it holds. Nothing in the 
 
 ## Media library
 
-The library is part of the core: tables `media_assets` and `media_folders`, the `/media` API, the Media screen in
-`src/features/media` and the picker in `src/components/media-picker.tsx`. A module that keeps file addresses tells the
-library where it uses them with `registerMediaUsage` (`src/server/media-usage.ts`); the library then lists those places
-and refuses to delete a file that is in use unless the request says `force`. Page-builder does this: its table
-`page_media_usage` is rebuilt from the document each time a page is saved. Addresses of files outside the library are
-not indexed.
+The library is part of the core: tables `media_assets`, `media_folders` and `media_usage`, the `/media` API, the Media screen
+in `src/features/media`, the picker in `src/components/media-picker.tsx` and the form field in `src/components/media-field.tsx`.
+
+- **One door for uploads.** Every upload (`/uploads/image|video|document`) goes through `mediaService.storeUpload`: the file
+  is hashed, a file with the same content is answered instead of stored twice, and a new file is recorded in a library folder
+  named after where it came from (Settings, Products, Website, ...).
+- **Stable addresses.** A record keeps `/media/<id>/<name>`, not the address of the storage. The route redirects to the
+  file, so a file that moves to another storage changes in one place. Each file records its `driver`.
+- **Who uses a file.** A module that keeps file addresses calls `registerMediaSource(type, describe)` and, whenever it saves
+  a record, `replaceMediaUsage({ type, id }, [{ url, field }], tx)` in the same transaction (and `clearMediaUsage` when the
+  record is deleted). The library lists those places, and refuses to delete a file that is in use unless the request says
+  `force`. Sources today: pages and posts, collections and the site favicon (page-builder), user photos and the settings
+  logo and sharing image (core), products, companies. An address that is not a file of the library is not indexed.
+- **Adding a field that holds a picture.** Use `MediaField` in the form, call the two functions above in the repository, and
+  ship a module upgrade that runs `adoptStoredFile` over the existing addresses (see `src/modules/product/upgrades/3.ts`).
+  `npm run media:index` does the same for the core pictures, and `npm run media:hash` fills in missing hashes. Both can be
+  run again safely.
+- **User photos** keep the plain upload form; they are only indexed, and a photo from another site is ignored.
 
 ## Companies and branches
 
