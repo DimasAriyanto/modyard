@@ -1237,3 +1237,34 @@ test('a section can be narrow or stretch its columns, and a picture can fill its
 	await invalid({ align: 'fill' });
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(photo({ fill: 'yes' }))] } }, 400, /Validation failed/);
 });
+
+
+const drawTable = (content: object) => {
+	const body = elementBody({ ...createElement('table'), content } as TPageElement, { sections: [] });
+
+	return body === null ? '' : renderToStaticMarkup(body as ReactElement);
+};
+
+test('a table reads its columns: numbers, rich text, links, and a heading row that is only words', async () => {
+	const columns = [{ type: 'number' }, { type: 'rich-text' }, { type: 'action', action: 'link', label: 'Visit' }];
+	const content = { header: true, caption: '', columns, rows: [['#', 'Plan', 'Site'], ['', '<p>Basic<script>alert(1)</script></p>', 'https://example.test'], ['', 'Pro', 'javascript:alert(1)']] };
+
+	// What is saved: script is stripped, an unsafe link is dropped, the heading row is left as typed
+	const page = await create('Tabel kolom');
+	const saved = await ok('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ id: 's1', settings: { background: 'none', padding: 'md', width: 'contained' }, columns: [{ id: 'c1', width: { desktop: 12, tablet: 12, mobile: 12 }, elements: [{ id: 'e1', type: 'table', settings: { align: 'left' }, content }] }] }] } });
+	const [cleaned] = saved.document.sections[0].columns[0].elements;
+	assert.deepEqual(cleaned.content.rows[0], ['#', 'Plan', 'Site']);
+	assert.ok(!cleaned.content.rows[1][1].includes('script'));
+	assert.equal(cleaned.content.rows[1][2], 'https://example.test');
+	assert.equal(cleaned.content.rows[2][2], '');
+
+	// What is shown: rows numbered from 1, the link worded by the column
+	const html = drawTable(cleaned.content);
+	assert.ok(html.includes('>1<') && html.includes('>2<'));
+	assert.ok(html.includes('href="https://example.test"') && html.includes('>Visit<'));
+});
+
+test('a table without columns looks as it always did', async () => {
+	const html = drawTable({ rows: [['A', 'B'], ['1', '2']], header: true, caption: '' });
+	assert.ok(html.includes('<th') && html.includes('>1<') && !html.includes('href'));
+});
