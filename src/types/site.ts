@@ -64,6 +64,8 @@ export type TSiteColors = { accent: string; background: string; foreground: stri
 export type TSite = {
 	header: TSiteHeader;
 	footer: TSiteFooter;
+	/** Whether pages and posts show a trail above their content */
+	breadcrumb: boolean;
 	/** Empty strings keep the default */
 	colors: TSiteColors;
 	/** Styles for the whole site that the module makes from its own settings, such as the font. Empty when nothing was changed */

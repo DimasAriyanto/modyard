@@ -9,6 +9,8 @@ import { followRedirect } from '@/modules/page-builder/ui/follow-redirect';
 import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
+import { PublicBreadcrumb } from '@/modules/page-builder/ui/components/public-breadcrumb';
+import { getPublicTrail } from '@/modules/page-builder/ui/public-trail';
 
 type TProps = { params: Promise<{ slug: string }> };
 
@@ -35,5 +37,12 @@ export default async function PublicPage({ params }: TProps) {
 	const requested = await getRequestPath();
 	if (requested && requested !== page.path) redirect(page.path);
 
-	return <PageRenderer document={localizeLinks(page.document, await getLocalizer())} data={page.blocks} />;
+	const trail = await getPublicTrail(page);
+
+	return (
+		<>
+			<PublicBreadcrumb trail={trail} currentPath={page.path} />
+			<PageRenderer document={localizeLinks(page.document, await getLocalizer())} data={page.blocks} />
+		</>
+	);
 }
