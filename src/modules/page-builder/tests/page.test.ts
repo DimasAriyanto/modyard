@@ -1314,3 +1314,59 @@ test('the table editor keeps every row as wide as the table when columns are add
 	assert.deepEqual(withColumnChange({ type: 'text' }, { type: 'action' }), { type: 'action', action: 'link' });
 	assert.deepEqual(withColumnChange({ type: 'text', width: 'wide' }, { width: 'auto' }), { type: 'text' });
 });
+
+test('a button element holds several buttons, each with a style, and can save a file instead of opening it', async () => {
+	const draw = (content: object) => {
+		const body = elementBody({ ...createElement('button'), content } as TPageElement, { sections: [] });
+
+		return body === null ? '' : renderToStaticMarkup(body as ReactElement);
+	};
+
+	// As before: one button, no file, nothing extra
+	const single = draw({ label: 'Go', url: '/a', variant: 'primary', newTab: false });
+	assert.ok(single.includes('href="/a"') && !single.includes('download'));
+
+	const several = draw({
+		label: 'Buy', url: '/buy', variant: 'primary', newTab: false, size: 'lg', direction: 'stack', gap: 'lg',
+		moreButtons: [{ label: 'Brochure', url: '/media/9a0d3b6e-1f2c-4d5e-8a7b-6c5d4e3f2a1b/brochure.pdf', variant: 'link', newTab: false, download: true }, { label: '', url: '/x', variant: 'ghost', newTab: false }],
+	});
+	assert.ok(several.includes('>Buy<') && several.includes('>Brochure<'));
+	assert.ok(several.includes('download=""') && several.includes('underline') && several.includes('flex-col') && several.includes('py-3.5'));
+	// A button with no words is left out, as a lone one always was
+	assert.equal((several.match(/<a /g) ?? []).length, 2);
+	assert.equal(draw({ label: '', url: '', variant: 'primary', newTab: false }), '');
+
+	// The saved page refuses a sixth extra button and a style that does not exist
+	const page = await create('Tombol banyak');
+	const save = (content: object) => call('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ id: 's1', settings: { background: 'none', padding: 'md', width: 'contained' }, columns: [{ id: 'c1', width: { desktop: 12, tablet: 12, mobile: 12 }, elements: [{ id: 'e1', type: 'button', settings: { align: 'left' }, content }] }] }] } });
+	const extra = { label: 'B', url: '', variant: 'outline', newTab: false };
+	assert.equal((await save({ label: 'A', url: '', variant: 'primary', newTab: false, moreButtons: Array(6).fill(extra) })).status, 400);
+	assert.equal((await save({ label: 'A', url: '', variant: 'rainbow', newTab: false })).status, 400);
+	assert.ok((await save({ label: 'A', url: '', variant: 'primary', newTab: false, moreButtons: [extra] })).status < 300);
+});
+
+test('cards can be features with an icon and a badge, in another shape, with a button, and in a colour of the theme', async () => {
+	const draw = (content: object) => {
+		const body = elementBody({ ...createElement('card-grid'), content } as TPageElement, { sections: [] });
+
+		return body === null ? '' : renderToStaticMarkup(body as ReactElement);
+	};
+	const card = { imageUrl: '/a.png', title: 'Fast', text: 'Quick', linkUrl: '/go', linkLabel: 'Go' };
+
+	// As before: a 16:9 picture, a text link, a light line, no icon or badge
+	const plainHtml = draw({ columns: 3, items: [{ ...card, icon: 'Star', badge: 'New', tone: 'primary' }] });
+	assert.ok(plainHtml.includes('aspect-video') && plainHtml.includes('Go →') && !plainHtml.includes('>New<') && !plainHtml.includes('data-slot="button"'));
+
+	const rich = draw({ columns: 2, variant: 'feature', cardStyle: 'filled', ratio: 'portrait', linkStyle: 'button', items: [{ ...card, icon: 'Star', badge: 'New', tone: 'primary' }, { ...card, tone: 'muted' }, card] });
+	assert.ok(rich.includes('>New<') && rich.includes('<svg') && rich.includes('aspect-[4/5]') && rich.includes('data-slot="button"'));
+	assert.ok(rich.includes('bg-primary text-primary-foreground') && rich.includes('bg-muted'));
+	// A card with no colour of its own keeps the tint of the look; one with a colour is not tinted twice
+	assert.equal((rich.match(/bg-current\/5/g) ?? []).length, 1);
+
+	// The saved page refuses a shape or a colour the theme does not have
+	const page = await create('Kartu kaya');
+	const save = (content: object) => call('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ id: 's1', settings: { background: 'none', padding: 'md', width: 'contained' }, columns: [{ id: 'c1', width: { desktop: 12, tablet: 12, mobile: 12 }, elements: [{ id: 'e1', type: 'card-grid', settings: { align: 'left' }, content }] }] }] } });
+	assert.equal((await save({ columns: 2, ratio: 'circle', items: [card] })).status, 400);
+	assert.equal((await save({ columns: 2, items: [{ ...card, tone: '#ff0000' }] })).status, 400);
+	assert.ok((await save({ columns: 2, variant: 'feature', items: [{ ...card, tone: 'muted', icon: 'Star' }] })).status < 300);
+});

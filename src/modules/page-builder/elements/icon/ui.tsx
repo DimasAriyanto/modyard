@@ -1,29 +1,11 @@
-import { useState } from 'react';
 import { Smile } from 'lucide-react';
 import { cn } from '@/libs/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { ICON_BOX, ICON_FILL_CLASSES, ICON_GLYPH, ICON_SHAPE_CLASSES, JUSTIFY } from '@/modules/page-builder/elements/look';
 import { TextField } from '@/modules/page-builder/ui/components/editor/fields';
-import { Button } from '@/components/ui/button';
-import { IconDialog } from '@/modules/page-builder/ui/components/editor/icon-dialog';
+import { IconPicker } from '@/modules/page-builder/ui/components/editor/icon-picker';
 import { defineUi } from '../ui-types';
 import { patchOf } from '../patch';
-
-/** The icon in use, with a button that opens the grid to change it */
-function IconPicker({ value, onChange }: { value: string; onChange: (name: string) => void }) {
-	const [open, setOpen] = useState(false);
-
-	return (
-		<div className="grid gap-2">
-			<p className="text-sm font-medium">Icon</p>
-			<Button type="button" variant="outline" className="justify-start gap-2" onClick={() => setOpen(true)}>
-				{value ? <Icon name={value as IconName} className="size-4" /> : null}
-				{value ? `${value}, change` : 'Choose an icon'}
-			</Button>
-			<IconDialog open={open} value={value} onPick={onChange} onClose={() => setOpen(false)} />
-		</div>
-	);
-}
 
 export const iconUi = defineUi('icon', {
 	icon: Smile,
