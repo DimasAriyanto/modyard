@@ -180,6 +180,18 @@ export function BlockView({ block, editing, data, inline }: { block: TPageBlock;
 				</>
 			);
 		}
+		case 'related-posts': {
+			const posts = data && 'posts' in data ? data.posts : [];
+			// Visitors of a page without a post get nothing; the editor says where it works
+			if (!posts.length) return empty(editing, 'Shows posts of the same category on a post page');
+
+			return (
+				<>
+					<Heading inline={inline}>{block.heading}</Heading>
+					<PostCards posts={posts} columns={block.columns} look={block} />
+				</>
+			);
+		}
 		case 'catalog': {
 			const items = data && 'items' in data ? data.items : [];
 			if (items.length === 0) return empty(editing, block.item_ids.length === 0 ? 'Choose the items to list.' : 'None of the chosen items is on offer.');

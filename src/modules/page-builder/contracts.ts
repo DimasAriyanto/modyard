@@ -257,6 +257,7 @@ const block = <TType extends string, TShape extends z.ZodRawShape>(type: TType, 
 
 const height = z.number().int().min(200).max(900);
 
+
 export const POST_VARIANTS = ['grid', 'featured', 'list'] as const;
 export const GALLERY_GAPS = ['sm', 'md', 'lg'] as const;
 export const SLIDE_POSITIONS = ['center', 'left', 'right', 'bottom'] as const;
@@ -264,6 +265,17 @@ export const SLIDE_TEXT_ORDERS = ['subtitle-first', 'title-first'] as const;
 export const DOWNLOAD_LAYOUTS = ['list', 'grid'] as const;
 /** The most pictures a gallery or album can be cut to */
 export const MAX_GALLERY_LIMIT = 60;
+
+/** How the posts of a block are drawn, shared by the blocks that list posts */
+const postLook = {
+	/** Cards in a grid, the first post large above the others, or rows with a small picture */
+	variant: z.enum(POST_VARIANTS).optional(),
+	/** What each post shows; everything is shown when unset */
+	showCategory: z.boolean().optional(),
+	showDate: z.boolean().optional(),
+	showCover: z.boolean().optional(),
+	showSummary: z.boolean().optional(),
+};
 
 export const pageBlockSchema = z.discriminatedUnion('type', [
 	block('separator', { label: text(200), line: z.enum(['solid', 'dashed', 'dotted']), align: z.enum(ALIGNMENTS) }),
@@ -343,13 +355,7 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		category_id: text(40),
 		limit: z.number().int().min(1).max(12),
 		columns: z.number().int().min(2).max(4),
-		/** Cards in a grid, the first post large above the others, or rows with a small picture */
-		variant: z.enum(POST_VARIANTS).optional(),
-		/** What each post shows; everything is shown when unset */
-		showCategory: z.boolean().optional(),
-		showDate: z.boolean().optional(),
-		showCover: z.boolean().optional(),
-		showSummary: z.boolean().optional(),
+		...postLook,
 		/** A link under the posts to where all of them are; nothing is shown without a label */
 		moreLabel: text(100).optional(),
 		moreUrl: linkUrl.optional(),
@@ -374,6 +380,8 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		/** The kind of file, such as PDF; hidden unless turned on */
 		showType: z.boolean().optional(),
 	}),
+	// The posts of the same category as the post that shows it; nothing on a page that is not a post
+	block('related-posts', { heading: text(200), limit: z.number().int().min(1).max(6), columns: z.number().int().min(2).max(4), ...postLook }),
 	// Items another module offers, such as products; only the chosen ones are shown
 	block('catalog', {
 		heading: text(200),

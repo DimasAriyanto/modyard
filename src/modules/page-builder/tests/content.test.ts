@@ -253,3 +253,34 @@ test('the public post list can be searched, sorted and cut to a page size', asyn
 	assert.equal((await call('GET', '/posts/public?locale=id&per_page=500')).status, 400);
 	assert.equal((await call('GET', '/posts/public?locale=id&sort=random')).status, 400);
 });
+
+test('a related-posts block lists the other posts of the category of the post it sits in', async () => {
+	const group = await category('Terkait Blok');
+	const elsewhere = await category('Lain Blok');
+	for (const title of ['Terkait Satu', 'Terkait Dua', 'Terkait Tiga']) await publish(await post(title, group.id));
+	await publish(await post('Terkait Asing', elsewhere.id));
+
+	// The block goes into the document of one post, which is published as it is
+	const host = await post('Terkait Tuan Rumah', group.id);
+	const section = { ...createBlockSection('related-posts'), id: 'related-section' } as TPageSection;
+	assert.equal((section.block as { type: string }).type, 'related-posts');
+	await write(host, { ...section, block: { ...section.block, limit: 2 } });
+	await ok('POST', `/posts/${host.id}/publish`);
+	await publish(await post('Terkait Tuan Rumah Dua', group.id));
+
+	const shown = (await ok('GET', '/posts/public/slug/terkait-tuan-rumah?locale=id')) as { blocks: Record<string, { posts: { title: string }[] }> };
+	const titles = shown.blocks['related-section'].posts.map((item) => item.title);
+	// The newest two of the same category, never the post itself and never another category
+	assert.equal(titles.length, 2);
+	assert.ok(!titles.includes('Terkait Tuan Rumah') && !titles.includes('Terkait Asing'));
+
+	// A page is not a post, so the same block shows nothing there
+	const page = await ok('POST', '/pages', { title: 'Halaman Terkait', locale: 'id', is_home: false });
+	const saved = await ok('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...section, block: { ...section.block, limit: 2 } }] } });
+	await ok('POST', `/pages/${page.id}/publish`);
+	const onPage = (await ok('GET', '/pages/public/slug/halaman-terkait?locale=id')) as { blocks: Record<string, unknown> };
+	assert.equal(onPage.blocks['related-section'], undefined);
+
+	// Only up to six posts can be asked for
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [{ ...section, block: { ...section.block, limit: 9 } }] } }, 400, /./);
+});

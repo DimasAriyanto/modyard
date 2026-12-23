@@ -1677,3 +1677,18 @@ test('the carousel can place its words, order them, and show a second button; an
 	}
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('carousel'), block: { ...base, items: [{ ...slide, secondaryUrl: 'javascript:alert(1)' }] } }] } }, 400, /./);
 });
+
+test('the related-posts block draws its posts, and says where it works on the canvas when it has none', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const block = createBlockSection('related-posts').block as TPageBlock;
+	const posts = [{ title: 'Alpha', slug: 'alpha', path: '/posts/alpha', locale: 'en', seo_description: 'About alpha', cover_url: null, published_at: null, category: { name: 'News', slug: 'news' } }];
+
+	const shown = renderToStaticMarkup(h(BlockView, { block, editing: false, data: { posts } }));
+	assert.ok(shown.includes('Related posts') && shown.includes('Alpha') && shown.includes('href="/posts/alpha"'));
+	// It follows the same look settings as the latest posts
+	assert.ok(renderToStaticMarkup(h(BlockView, { block: { ...block, variant: 'list', showSummary: false } as TPageBlock, editing: false, data: { posts } })).includes('flex-row'));
+
+	// Visitors get nothing without posts; the editor shows a hint
+	assert.equal(renderToStaticMarkup(h(BlockView, { block, editing: false })), '');
+	assert.ok(renderToStaticMarkup(h(BlockView, { block, editing: true })).includes('same category'));
+});

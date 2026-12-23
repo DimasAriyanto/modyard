@@ -321,7 +321,7 @@ class EntryService {
 
 		return {
 			...post,
-			blocks: await resolveBlocks(post.document, post.locale),
+			blocks: await resolveBlocks(post.document, post.locale, { id, category_id }),
 			seo: await resolveSeo(post.locale, 'post', id),
 			...(await this.addresses(found)),
 			cover_url,

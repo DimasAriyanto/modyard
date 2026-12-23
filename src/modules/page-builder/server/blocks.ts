@@ -31,7 +31,8 @@ export const toPublicCollection = (row: typeof CollectionsTable.$inferSelect): T
 export const isId = (value: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
 
 /** Only published content, whoever asks: the editor shows what visitors will get */
-export async function resolveBlocks(document: TPageDocument, locale: string): Promise<TBlockData> {
+/** `post` is given when the document is a post, which is what a related-posts block is related to */
+export async function resolveBlocks(document: TPageDocument, locale: string, post?: { id: string; category_id: string | null }): Promise<TBlockData> {
 	const data: TBlockData = {};
 	const defaultLocale = await getDefaultLocale();
 	const forms = document.sections
@@ -52,6 +53,15 @@ export async function resolveBlocks(document: TPageDocument, locale: string): Pr
 				// A page copied from another language still names that language's category
 				const category_id = isId(block.category_id) ? ((await categoryRepository.findInLocale(block.category_id, locale))?.id ?? block.category_id) : undefined;
 				const { rows } = await pageRepository.findPublishedPosts({ locale, category_id, limit: block.limit });
+				data[id] = { posts: rows.map((row) => toPostCard(row, defaultLocale)) };
+				return;
+			}
+
+			if (block?.type === 'related-posts') {
+				// Without a post, or one without a category, there is nothing it is related to
+				if (!post?.category_id) return;
+
+				const { rows } = await pageRepository.findPublishedPosts({ locale, category_id: post.category_id, excludeId: post.id, limit: block.limit });
 				data[id] = { posts: rows.map((row) => toPostCard(row, defaultLocale)) };
 				return;
 			}

@@ -95,7 +95,8 @@ export default async function PublicPostPage({ params }: TProps) {
 
 			<PageRenderer document={localizeLinks(post.document, localize)} data={post.blocks} />
 
-			{post.related.length > 0 && (
+			{/* A related-posts block in the document takes the place of this fixed list */}
+			{post.related.length > 0 && !post.document.sections.some((section) => section.block?.type === 'related-posts') && (
 				<aside className="@container mx-auto w-full max-w-7xl border-t px-4 py-12">
 					<h2 className="mb-6 text-xl font-semibold">{en ? 'Related news' : 'Berita terkait'}</h2>
 					<PostCards posts={post.related} />
