@@ -1428,3 +1428,28 @@ test('the published 404 page reaches visitors in their language, and a draft doe
 	await ok('POST', `/pages/${indonesian.id}/unpublish`);
 	assert.equal(await ok('GET', '/pages/public/system/not-found?locale=id'), null);
 });
+
+test('a heading takes an icon, highlighted words and a line height; a list takes markers and spacing', () => {
+	const draw = (item: TPageElement) => renderToStaticMarkup(elementBody(item, { sections: [] }, undefined, false) as ReactElement);
+	const made = (type: TElementType, content: object) => ({ ...createElement(type), content }) as TPageElement;
+
+	// Without the new fields a heading looks as it did
+	const plainHeading = draw(made('heading', { text: 'Our work', level: 2 }));
+	assert.ok(plainHeading.startsWith('<h2') && !plainHeading.includes('text-primary') && !plainHeading.includes('<svg'));
+
+	const rich = draw(made('heading', { text: 'Our best work', level: 2, highlight: 'best', icon: 'Heart', lineHeight: 'tight' }));
+	assert.ok(rich.includes('<span class="text-primary">best</span>') && rich.includes('lucide-heart') && rich.includes('leading-tight'));
+	// Words that are not in the heading change nothing
+	assert.ok(!draw(made('heading', { text: 'Our work', level: 2, highlight: 'missing' })).includes('<span class="text-primary">'));
+
+	// A list saved before markers existed keeps its look
+	assert.ok(draw(made('list', { items: ['a'], ordered: false })).includes('<ul') && draw(made('list', { items: ['a'], ordered: false })).includes('list-disc'));
+	assert.ok(draw(made('list', { items: ['a'], ordered: true })).includes('<ol'));
+	const roman = draw(made('list', { items: ['a', 'b'], ordered: false, marker: 'roman', spacing: 'loose' }));
+	assert.ok(roman.includes('<ol') && roman.includes('list-[lower-roman]') && roman.includes('space-y-3'));
+	assert.ok(draw(made('list', { items: ['a'], ordered: true, marker: 'square' })).includes('<ul'));
+
+	// The server refuses values outside the lists
+	const bad = { ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [made('list', { items: ['a'], ordered: false, marker: 'star' })] }] };
+	assert.ok(pageDocumentSchema.safeParse({ sections: [bad] }).error);
+});
