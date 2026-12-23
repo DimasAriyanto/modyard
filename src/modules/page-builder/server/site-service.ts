@@ -15,6 +15,7 @@ import {
 	type TCreateMenuGroupRequest,
 	type TInformation,
 	type TMenuItem,
+	type TMenuProblems,
 	type TMenuPlacement,
 	type TMenuReference,
 	type TSaveMenuItemsRequest,
@@ -118,6 +119,30 @@ export const menuService = {
 		return { added: fresh.length };
 	},
 
+	/**
+	 * The items of a menu whose target a visitor cannot reach: deleted, or not public. The website leaves such an item out
+	 * without saying so, so the editor of the menu is told
+	 */
+	async problems(id: string): Promise<TMenuProblems> {
+		const group = await findGroup(id);
+		const [live, all, categories] = await Promise.all([targetRepository.liveEntries(), targetRepository.entries(), targetRepository.categories()]);
+		const urls = urlsFor(group.locale, live, all, categories);
+		const exists = new Set([...all.map((entry) => entry.id), ...categories.map((category) => category.id)]);
+		const problems: TMenuProblems = {};
+
+		const walk = (items: TMenuItem[]) => {
+			for (const item of items) {
+				if (['page', 'post', 'category'].includes(item.link_type) && item.target_id && !urls.has(item.target_id)) {
+					problems[item.id] = exists.has(item.target_id) ? 'hidden' : 'missing';
+				}
+				walk(item.children);
+			}
+		};
+		walk((group.items ?? []) as TMenuItem[]);
+
+		return problems;
+	},
+
 	/** What an item of this language can link to */
 	async references(type: 'page' | 'post' | 'category', locale: string): Promise<TMenuReference[]> {
 		if (type === 'category') {
@@ -150,6 +175,19 @@ function addressesFor<T extends TVersion>(all: TVersion[], publicOnes: T[], loca
 
 		return chosen ? [[item.id, address(chosen)] as const] : [];
 	});
+}
+
+/** The address of every page, post and category that a visitor of this language can reach, by the id of any of its versions */
+function urlsFor(
+	locale: string,
+	publicEntries: Awaited<ReturnType<typeof targetRepository.liveEntries>>,
+	allEntries: Awaited<ReturnType<typeof targetRepository.entries>>,
+	categories: Awaited<ReturnType<typeof targetRepository.categories>>,
+) {
+	return new Map<string, string>([
+		...addressesFor(allEntries, publicEntries, locale, entryPath),
+		...addressesFor(categories, categories.filter((item) => item.is_active), locale, (item) => categoryPath(item.slug)),
+	]);
 }
 
 /** The items of a menu, pointing at the versions of another language where there are some */
@@ -322,10 +360,7 @@ export const siteService = {
 			settingService.getSettings(),
 		]);
 
-		const urls = new Map<string, string>([
-			...addressesFor(allEntries, entries, locale, entryPath),
-			...addressesFor(categories, categories.filter((item) => item.is_active), locale, (item) => categoryPath(item.slug)),
-		]);
+		const urls = urlsFor(locale, entries, allEntries, categories);
 
 		// The visitor's language, else the default one
 		const menu = (placement: TMenuPlacement) => {

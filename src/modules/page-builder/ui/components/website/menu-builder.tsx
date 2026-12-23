@@ -10,13 +10,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { toastMutationError } from '@/libs/toast';
 import { cn } from '@/libs/utils';
 import { EmptyState } from '@/components/ui/empty-state';
 import { menuItemsSchema, type TMenuGroup, type TMenuItem } from '@/modules/page-builder/site-contracts';
 import * as siteApi from '@/modules/page-builder/ui/apis/site.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
-import { useMenuGroups } from '@/modules/page-builder/ui/hooks/use-site';
+import { useMenuGroups, useMenuProblems } from '@/modules/page-builder/ui/hooks/use-site';
 import { createMenuItem, findItem, moveItem, removeItem, stepItem, updateItem, type TDropPosition, type TMenuStep } from '@/modules/page-builder/ui/menu-tree';
 import { DeleteDialog } from '../shared';
 import { placementLabel } from './menu-group-list';
@@ -65,6 +66,7 @@ function Preview({ items }: { items: TMenuItem[] }) {
 
 function Builder({ group }: { group: TMenuGroup }) {
 	const canManage = useCan('menu.navigation.manage');
+	const problems = useMenuProblems(group.id).data?.data ?? {};
 	const [saved, setSaved] = useState(group);
 	const [items, setItems] = useState(group.items);
 	const [editing, setEditing] = useState<{ item: TMenuItem; parentId: string | null; isNew: boolean } | null>(null);
@@ -152,6 +154,11 @@ function Builder({ group }: { group: TMenuGroup }) {
 								<span className="truncate">{item.title}</span>
 								{!item.visible && <EyeOff className="text-muted-foreground size-3.5" aria-label="Hidden" />}
 								{item.submenu === 'mega' && item.children.length > 0 && <Badge variant="outline">Mega</Badge>}
+								{problems[item.id] && (
+									<StatusBadge status={problems[item.id] === 'missing' ? 'failed' : 'pending'} title="The website leaves this item out until it is fixed">
+										{problems[item.id] === 'missing' ? 'Target deleted' : 'Not public'}
+									</StatusBadge>
+								)}
 							</p>
 							<p className="text-muted-foreground truncate text-xs">
 								{LINK_TYPE_LABELS[item.link_type]}
