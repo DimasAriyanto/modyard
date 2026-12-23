@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { parseAsInteger, useQueryState } from 'nuqs';
 import { ArrowDown, ArrowUp, Edit, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataTable } from '@/components/data-table';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -203,7 +205,16 @@ export function FormListWrapper() {
 				</div>
 			),
 		},
-		{ accessorKey: 'submissions', header: ({ column }) => <DataTableColumnHeader column={column} title="Submissions" /> },
+		{
+			accessorKey: 'submissions',
+			header: ({ column }) => <DataTableColumnHeader column={column} title="Submissions" />,
+			cell: ({ row }) => (
+				<Link href={`/gundala-admin/d/forms/${row.original.id}`} className="flex items-center gap-2 hover:underline" aria-label={`Open the submissions of ${row.original.name}`}>
+					{row.original.submissions}
+					{row.original.unread > 0 && <Badge>{row.original.unread} new</Badge>}
+				</Link>
+			),
+		},
 		{
 			accessorKey: 'is_active',
 			header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useParams } from 'next/navigation';
 import { parseAsBoolean, parseAsInteger, useQueryState } from 'nuqs';
 import { Eye, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -17,21 +18,24 @@ import { toastMutationError } from '@/libs/toast';
 import type { TSubmission } from '@/modules/page-builder/form-contracts';
 import * as formApi from '@/modules/page-builder/ui/apis/form.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
-import { useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
+import { useForms, useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
 import { DeleteDialog } from '../shared';
 
 const when = (value: string) => dayjs(value).format('D MMM YYYY HH:mm');
 /** The first answers stand for the submission in the list */
 const summary = (submission: TSubmission) => submission.answers.map((answer) => answer.value).filter(Boolean).slice(0, 2).join(' · ');
 
+/** What visitors sent through one form, which the address names */
 export function SubmissionListWrapper() {
+	const { id: formId } = useParams<{ id: string }>();
 	const [open, setOpen] = useState<TSubmission | null>(null);
 	const [deleting, setDeleting] = useState<TSubmission | null>(null);
 	const [unread, setUnread] = useQueryState('unread', parseAsBoolean.withDefault(false));
 	const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1));
 	const [limit] = useQueryState('limit', parseAsInteger.withDefault(10));
 	const canManage = useCan('menu.form.manage');
-	const { data, isLoading, isError } = useSubmissions({ page, limit, ...(unread ? { unread: 'true' } : {}) });
+	const formName = useForms().data?.data?.find((form) => form.id === formId)?.name;
+	const { data, isLoading, isError } = useSubmissions({ page, limit, form_id: formId, ...(unread ? { unread: 'true' } : {}) });
 	const markRead = useContentMutation('forms', (input: { id: string; read: boolean }) => formApi.setSubmissionRead(input.id, input.read));
 	const remove = useContentMutation('forms', formApi.deleteSubmission);
 
@@ -42,15 +46,15 @@ export function SubmissionListWrapper() {
 
 	const columns: Parameters<typeof DataTable<TSubmission, unknown>>[0]['columns'] = [
 		{
-			accessorKey: 'form_name',
-			header: ({ column }) => <DataTableColumnHeader column={column} title="Form" />,
+			id: 'answers',
+			header: 'Response',
+			enableSorting: false,
 			cell: ({ row }) => (
 				<div className="max-w-[360px]">
 					<p className="flex items-center gap-2 font-medium">
-						{row.original.form_name}
+						<span className="truncate">{summary(row.original) || 'No answers'}</span>
 						{!row.original.read_at && <Badge>New</Badge>}
 					</p>
-					<p className="truncate text-xs text-muted-foreground">{summary(row.original)}</p>
 				</div>
 			),
 		},
@@ -94,9 +98,9 @@ export function SubmissionListWrapper() {
 	return (
 		<>
 			<PageHeader
-				breadcrumbs={[{ label: 'Apps', href: '/gundala-admin/d' }, { label: 'Submissions' }]}
-				title="Submissions"
-				description="What visitors sent through your forms."
+				breadcrumbs={[{ label: 'Apps', href: '/gundala-admin/d' }, { label: 'Forms', href: '/gundala-admin/d/forms' }, { label: formName ?? 'Submissions' }]}
+				title={formName ? `${formName}: submissions` : 'Submissions'}
+				description="What visitors sent through this form."
 			/>
 			<DataTable
 				columns={columns}

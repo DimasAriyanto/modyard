@@ -94,7 +94,8 @@ export function checkAnswers(fields: TFormField[], values: Record<string, string
 }
 
 export type TForm = TFormRequest & { id: string; updated_at: string };
-export type TFormListItem = TForm & { submissions: number };
+/** `unread` counts the submissions nobody has opened yet */
+export type TFormListItem = TForm & { submissions: number; unread: number };
 
 /** What visitors get: no recipient, no internal name */
 export type TPublicForm = Pick<TForm, 'id' | 'locale' | 'fields' | 'submit_label' | 'success_message'>;

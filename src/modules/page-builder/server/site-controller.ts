@@ -26,13 +26,13 @@ export const dashboardController = {
 	async summary(c: Context) {
 		const user = c.get('user') as { auid: string; aurl: string | null };
 		const companyId = user.aurl === 'admin' ? null : await currentCompanyId(user.auid, false);
-		const may = async (key: 'menu.page.view' | 'menu.post.view' | 'menu.media.view' | 'menu.form.view') =>
+		const may = async (key: 'menu.page.view' | 'menu.post.view' | 'menu.media.view') =>
 			user.aurl === 'admin' || permissionRepository.userHasPermission(user.auid, key, companyId);
 
-		const [page, post, media, form] = await Promise.all([may('menu.page.view'), may('menu.post.view'), may('menu.media.view'), may('menu.form.view')]);
-		if (!page && !post && !media && !form) throw AuthError.forbidden();
+		const [page, post, media] = await Promise.all([may('menu.page.view'), may('menu.post.view'), may('menu.media.view')]);
+		if (!page && !post && !media) throw AuthError.forbidden();
 
-		return response.ok(c, await websiteSummary({ page, post, media, form }));
+		return response.ok(c, await websiteSummary({ page, post, media }));
 	},
 };
 

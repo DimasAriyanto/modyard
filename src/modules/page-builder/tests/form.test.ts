@@ -53,9 +53,11 @@ test('submissions are marked read, block deleting their form, and need permissio
 	await send(form.id, { name: 'Ann' });
 	const [submission] = await sent(form.id);
 
-	const unreadBefore = (await ok('GET', '/site/dashboard')).unread_submissions;
+	// The list of forms says how many submissions each one holds and how many of them nobody has opened
+	const counts = async () => (await ok('GET', '/forms')).find((item: { id: string }) => item.id === form.id) as { submissions: number; unread: number };
+	assert.deepEqual({ submissions: (await counts()).submissions, unread: (await counts()).unread }, { submissions: 1, unread: 1 });
 	await ok('PUT', `/forms/submissions/${submission.id}`, { read: true });
-	assert.equal((await ok('GET', '/site/dashboard')).unread_submissions, unreadBefore - 1);
+	assert.deepEqual({ submissions: (await counts()).submissions, unread: (await counts()).unread }, { submissions: 1, unread: 0 });
 
 	await fails('DELETE', `/forms/${form.id}`, undefined, 400, /has submissions/);
 	await ok('DELETE', `/forms/submissions/${submission.id}`);

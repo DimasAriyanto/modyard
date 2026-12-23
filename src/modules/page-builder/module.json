@@ -84,6 +84,10 @@
 			"file": "pages/forms"
 		},
 		{
+			"path": "(admin)/gundala-admin/d/forms/[id]",
+			"file": "pages/form-submissions"
+		},
+		{
 			"path": "(admin)/gundala-admin/d/submissions",
 			"file": "pages/submissions"
 		},

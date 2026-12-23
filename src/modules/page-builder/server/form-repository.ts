@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
 import { recordAudit } from '@/server/audit';
 import { db } from '@/server/databases/client';
 import type { TAnswer } from '../form-contracts';
@@ -11,7 +11,11 @@ const AUDITED = ['name', 'locale', 'notify_email', 'is_active'] as const;
 export const formRepository = {
 	findAll() {
 		return db
-			.select({ ...getTableColumns(FormsTable), submissions: count(FormSubmissionsTable.id) })
+			.select({
+				...getTableColumns(FormsTable),
+				submissions: count(FormSubmissionsTable.id),
+				unread: sql<number>`count(${FormSubmissionsTable.id}) filter (where ${FormSubmissionsTable.read_at} is null)`.mapWith(Number),
+			})
 			.from(FormsTable)
 			.leftJoin(FormSubmissionsTable, eq(FormSubmissionsTable.form_id, FormsTable.id))
 			.groupBy(FormsTable.id)
@@ -77,11 +81,6 @@ export const formRepository = {
 		return { rows, total };
 	},
 
-	async countUnread() {
-		const [row] = await db.select({ total: count() }).from(FormSubmissionsTable).where(isNull(FormSubmissionsTable.read_at));
-
-		return row.total;
-	},
 
 	async setRead(id: string, read: boolean) {
 		const [row] = await db
