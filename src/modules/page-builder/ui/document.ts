@@ -345,7 +345,7 @@ function setTextAt<T>(root: T, path: string, value: string): T {
 export const setContentText = (element: TPageElement, path: string, value: string): TPageElement => ({ ...element, content: setTextAt(element.content, path, value) }) as TPageElement;
 
 /** Elements made of items that can be added and removed on the canvas */
-export const ITEM_TYPES = ['list', 'accordion', 'info-grid', 'card-grid', 'pipeline', 'testimonials'] as const;
+export const ITEM_TYPES = ['list', 'accordion', 'tabs', 'info-grid', 'card-grid', 'pipeline', 'testimonials'] as const;
 export const MAX_ITEMS = 50;
 
 export type TItemOp = { kind: 'add'; after: number } | { kind: 'remove'; index: number };

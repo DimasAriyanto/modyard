@@ -1485,6 +1485,24 @@ test('accordion answers can be formatted, stay clean, and old plain answers stil
 	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('accordion', { items: [], mode: 'all' }))] } }, 400, /./);
 });
 
+test('tabs stay clean, draw the first tab on the server, and refuse too many', async () => {
+	const page = await create('Tabbed');
+	const saved = await save(page, section(element('tabs', { items: [{ title: 'One', html: '<p onclick="x()">First <strong>tab</strong></p><script>alert(1)</script>' }, { title: 'Two', html: '<p>Second</p>' }], variant: 'underline' })));
+	const content = saved.document.sections[0].columns[0].elements[0].content;
+	assert.doesNotMatch(content.items[0].html, /script|onclick/);
+
+	const draw = (value: object) => renderToStaticMarkup(elementBody({ ...createElement('tabs'), id: 'tabs', content: value } as TPageElement, { sections: [] }, undefined, false) as ReactElement);
+	const shown = draw(content);
+	// Both titles are buttons of a tab list, and only the open tab has its content
+	assert.ok(shown.includes('role="tablist"') && shown.includes('One') && shown.includes('Two') && shown.includes('<strong>tab</strong>') && !shown.includes('Second'));
+	assert.ok(shown.includes('border-b-2'));
+	// A tab without a title is not drawn
+	assert.ok(!draw({ items: [{ title: '', html: '<p>Hidden</p>' }] }).includes('Hidden'));
+
+	const many = Array.from({ length: 13 }, () => ({ title: 'T', html: '' }));
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('tabs', { items: many }))] } }, 400, /./);
+});
+
 test('a contents list can pick its heading levels, number them, fold, and change its look', () => {
 	const head = (text: string, level: number) => ({ ...createElement('heading'), content: { text, level } }) as TPageElement;
 	const doc = (contents: TPageElement) => ({ sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [head('Title', 1), head('Part', 2), head('Step', 3), head('Detail', 4), head('Next part', 2), contents] }] }] });

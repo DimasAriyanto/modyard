@@ -24,6 +24,7 @@ import { quoteContent } from './quote/content';
 import { richTextContent } from './rich-text/content';
 import { socialContent } from './social/content';
 import { tableOfContentsContent } from './table-of-contents/content';
+import { tabsContent } from './tabs/content';
 import { tableContent } from './table/content';
 import { testimonialsContent } from './testimonials/content';
 import { textContent } from './text/content';
@@ -47,6 +48,7 @@ export const ELEMENT_CONTENT = {
 	list: listContent,
 	video: videoContent,
 	accordion: accordionContent,
+	tabs: tabsContent,
 	icon: iconContent,
 	social: socialContent,
 	preformatted: preformattedContent,
@@ -75,6 +77,7 @@ const ORDER = [
 	'quote',
 	'video',
 	'accordion',
+	'tabs',
 	'badge',
 	'icon',
 	'social',

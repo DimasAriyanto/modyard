@@ -21,6 +21,7 @@ import { quoteUi } from './quote/ui';
 import { richTextUi } from './rich-text/ui';
 import { socialUi } from './social/ui';
 import { tableOfContentsUi } from './table-of-contents/ui';
+import { tabsUi } from './tabs/ui';
 import { tableUi } from './table/ui';
 import { testimonialsUi } from './testimonials/ui';
 import { textUi } from './text/ui';
@@ -46,6 +47,7 @@ const ELEMENT_UI = {
 	list: listUi,
 	video: videoUi,
 	accordion: accordionUi,
+	tabs: tabsUi,
 	icon: iconUi,
 	social: socialUi,
 	preformatted: preformattedUi,
