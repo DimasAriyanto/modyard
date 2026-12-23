@@ -74,7 +74,7 @@ export function PostCards({ posts, columns = 3, look = {} }: { posts: TPostCard[
 	);
 }
 
-export function AlbumPictures({ items, columns = 3, lightbox = true, editing = false }: { items: TCollectionItem[]; columns?: number; lightbox?: boolean; editing?: boolean }) {
+export function AlbumPictures({ items, columns = 3, lightbox = true, editing = false, gap, limit }: { items: TCollectionItem[]; columns?: number; lightbox?: boolean; editing?: boolean; gap?: 'sm' | 'md' | 'lg'; limit?: number }) {
 	return (
 		<Gallery
 			editing={editing}
@@ -85,6 +85,8 @@ export function AlbumPictures({ items, columns = 3, lightbox = true, editing = f
 				aspect: 'square',
 				columns,
 				lightbox,
+				gap,
+				limit,
 				showCaptions: items.some((item) => item.caption),
 				items: items.map((item) => ({ url: item.url, alt: item.name, caption: item.caption })),
 			}}
@@ -92,25 +94,37 @@ export function AlbumPictures({ items, columns = 3, lightbox = true, editing = f
 	);
 }
 
-export function DownloadList({ items }: { items: TCollectionItem[] }) {
+export type TDownloadLook = { layout?: 'list' | 'grid'; buttonLabel?: string; showSize?: boolean; showType?: boolean };
+
+/** The kind of file as a short word, from its name or address: `PDF` for `report.pdf` */
+export function fileType(file: { name: string; url: string }) {
+	const extension = /\.([a-z0-9]{1,5})$/i.exec(file.name)?.[1] ?? /\.([a-z0-9]{1,5})(?:[?#]|$)/i.exec(file.url)?.[1];
+
+	return extension?.toUpperCase() ?? '';
+}
+
+export function DownloadList({ items, look = {} }: { items: TCollectionItem[]; look?: TDownloadLook }) {
+	const { layout = 'list', buttonLabel, showSize = true, showType = false } = look;
+	const grid = layout === 'grid';
+
 	return (
-		<ul className="divide-y divide-current/10 rounded-lg border border-current/15 text-left">
+		<ul className={cn('text-left', grid ? 'grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3' : 'divide-y divide-current/10 rounded-lg border border-current/15')}>
 			{items.map((file, index) => (
-				<li key={index} className="flex items-center gap-3 p-4">
+				<li key={index} className={cn('flex gap-3 p-4', grid ? 'flex-col rounded-lg border border-current/15' : 'items-center')}>
 					<FileText className="size-5 shrink-0 opacity-60" />
 					<div className="min-w-0 flex-1">
-						<p className="truncate font-medium">{file.name}</p>
-						<p className="text-xs opacity-70">{[file.caption, file.size > 0 && formatSize(file.size)].filter(Boolean).join(' · ')}</p>
+						<p className={cn('font-medium', !grid && 'truncate')}>{file.name}</p>
+						<p className="text-xs opacity-70">{[file.caption, showType && fileType(file), showSize && file.size > 0 && formatSize(file.size)].filter(Boolean).join(' · ')}</p>
 					</div>
 					<a
 						href={file.url}
 						download={file.name}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-current/30 px-3 py-1.5 text-sm font-medium hover:bg-current/5"
+						className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-current/30 px-3 py-1.5 text-sm font-medium hover:bg-current/5"
 					>
 						<Download className="size-4" />
-						<span className="sr-only @2xl:not-sr-only">Download</span>
+						<span className={cn(!grid && 'sr-only @2xl:not-sr-only')}>{buttonLabel || 'Download'}</span>
 					</a>
 				</li>
 			))}

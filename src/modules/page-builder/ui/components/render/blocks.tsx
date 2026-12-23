@@ -201,9 +201,9 @@ export function BlockView({ block, editing, data, inline }: { block: TPageBlock;
 				<>
 					{inline ? <Heading inline={inline} placeholder={collection.title}>{block.heading}</Heading> : <Heading>{block.heading || collection.title}</Heading>}
 					{block.type === 'album' ? (
-						<AlbumPictures items={collection.items} columns={block.columns} lightbox={block.lightbox} editing={editing} />
+						<AlbumPictures items={collection.items} columns={block.columns} lightbox={block.lightbox} editing={editing} gap={block.gap} limit={block.limit} />
 					) : (
-						<DownloadList items={collection.items} />
+						<DownloadList items={collection.items} look={block} />
 					)}
 				</>
 			);

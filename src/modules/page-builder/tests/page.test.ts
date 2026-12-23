@@ -1574,3 +1574,39 @@ test('the latest posts block can change its look, what each post shows, and link
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('latest-posts'), block: { ...base, variant: 'wall' } }] } }, 400, /./);
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('latest-posts'), block: { ...base, moreLabel: 'x', moreUrl: 'javascript:alert(1)' } }] } }, 400, /./);
 });
+
+test('the gallery, album and downloads blocks take spacing, limits, descriptions, layouts and button words', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const draw = (block: object, data?: object) => renderToStaticMarkup(h(BlockView, { block: block as TPageBlock, editing: false, data: data as never }));
+	const picture = (n: number) => ({ url: `/media/p${n}/pic.jpg`, alt: `Alt ${n}`, caption: `Caption ${n}`, description: `Longer words ${n}` });
+
+	// A gallery saved before these existed looks the same
+	const gallery = { ...createBlockSection('gallery').block, items: [1, 2, 3, 4].map(picture), showCaptions: true, lightbox: false } as Extract<TPageBlock, { type: 'gallery' }>;
+	const old = draw(gallery);
+	assert.ok(old.includes('gap-3') && old.includes('pic.jpg') && !old.includes('Longer words'));
+	assert.equal(old.split('<figure').length - 1, 4);
+
+	const tuned = draw({ ...gallery, gap: 'lg', limit: 2, showDescriptions: true });
+	assert.ok(tuned.includes('gap-6') && tuned.includes('Longer words 1') && !tuned.includes('p3/pic.jpg'));
+	assert.equal(tuned.split('<figure').length - 1, 2);
+	assert.ok(draw({ ...gallery, layout: 'masonry', gap: 'sm' }).includes('mb-1.5'));
+
+	// An album has the same spacing and limit
+	const items = [1, 2, 3].map((n) => ({ url: `/media/a${n}/x.jpg`, name: `X${n}`, caption: '', mime_type: 'image/jpeg', size: 10 }));
+	const album = { ...createBlockSection('album').block, gap: 'sm', limit: 1 };
+	const shown = draw(album, { collection: { items } });
+	assert.ok(shown.includes('gap-1.5') && shown.includes('a1/x.jpg') && !shown.includes('a2/x.jpg'));
+
+	// Downloads: rows with the size as before, or boxes with the kind of file and our own button words
+	const files = [{ url: '/media/f1/report.pdf', name: 'report.pdf', caption: '', mime_type: 'application/pdf', size: 2048 }];
+	const downloads = createBlockSection('downloads').block as TPageBlock;
+	const rows = draw(downloads, { collection: { title: 'Files', items: files } });
+	assert.ok(rows.includes('divide-y') && rows.includes('2 KB') && !rows.includes('PDF ·') && rows.includes('Download'));
+	const boxes = draw({ ...downloads, layout: 'grid', buttonLabel: 'Get it', showType: true, showSize: false }, { collection: { title: 'Files', items: files } });
+	assert.ok(boxes.includes('grid-cols') && boxes.includes('Get it') && boxes.includes('PDF') && !boxes.includes('2 KB') && !boxes.includes('divide-y'));
+
+	const page = await create('Blocks page');
+	for (const bad of [{ ...gallery, gap: 'huge' }, { ...gallery, limit: 0 }, { ...album, limit: 500 }, { ...downloads, layout: 'table' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('gallery'), block: bad }] } }, 400, /./);
+	}
+});

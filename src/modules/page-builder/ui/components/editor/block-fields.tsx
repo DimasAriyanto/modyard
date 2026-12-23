@@ -3,7 +3,7 @@
 import { AlignCenter, ArrowDown, ArrowUp, Columns2, Image as ImageIcon, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, RectangleHorizontal, RectangleVertical, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { POST_VARIANTS, type TPageBlock } from '@/modules/page-builder/contracts';
+import { DOWNLOAD_LAYOUTS, GALLERY_GAPS, POST_VARIANTS, type TPageBlock } from '@/modules/page-builder/contracts';
 import { useCategories, useCollections } from '@/modules/page-builder/ui/hooks/use-content';
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { ChoiceField } from './choice-field';
@@ -58,6 +58,16 @@ function LatestPostsFields({ block, onChange }: { block: TBlockOf<'latest-posts'
 	);
 }
 
+/** The space between pictures and how many are shown; shared by the gallery and the album */
+function GapFields({ block, onChange }: { block: TBlockOf<'gallery' | 'album'>; onChange: (block: TPageBlock) => void }) {
+	return (
+		<>
+			<ChoiceField buttons label="Space between" value={block.gap ?? 'md'} options={[['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]} onChange={(v) => onChange({ ...block, gap: v as (typeof GALLERY_GAPS)[number] })} />
+			<ChoiceField label="Show at most" value={String(block.limit ?? 0)} options={[['0', 'All of them'], ...['3', '6', '9', '12', '24'].map((v): [string, string] => [v, `${v} pictures`])]} onChange={(v) => onChange({ ...block, limit: Number(v) || undefined })} />
+		</>
+	);
+}
+
 function CollectionFields({ block, onChange }: { block: TBlockOf<'album' | 'downloads'>; onChange: (block: TPageBlock) => void }) {
 	const isAlbum = block.type === 'album';
 	const { data } = useCollections(isAlbum ? 'albums' : 'downloads', { limit: 100, status: 'published' });
@@ -81,6 +91,15 @@ function CollectionFields({ block, onChange }: { block: TBlockOf<'album' | 'down
 				<>
 					<ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
 					<SwitchField label="Enlarge on click" checked={block.lightbox} onChange={(lightbox) => onChange({ ...block, lightbox })} />
+					<GapFields block={block} onChange={(next) => onChange(next)} />
+				</>
+			)}
+			{block.type === 'downloads' && (
+				<>
+					<ChoiceField buttons label="Layout" value={block.layout ?? 'list'} options={[['list', 'List'], ['grid', 'Boxes']]} onChange={(v) => onChange({ ...block, layout: v as (typeof DOWNLOAD_LAYOUTS)[number] })} />
+					<TextField label="Button words" value={block.buttonLabel ?? ''} onChange={(buttonLabel) => onChange({ ...block, buttonLabel })} hint="Left blank, the button says Download." />
+					<SwitchField label="Show the size" checked={block.showSize ?? true} onChange={(showSize) => onChange({ ...block, showSize })} />
+					<SwitchField label="Show the kind of file" checked={block.showType ?? false} onChange={(showType) => onChange({ ...block, showType })} />
 				</>
 			)}
 		</>
@@ -223,12 +242,14 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 					<ChoiceField buttons label="Columns" value={String(block.columns)} options={[['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]} onChange={(v) => patch(block, { columns: Number(v) })} />
 					<PreviewField label="Picture shape" value={block.aspect} options={PICTURE_SHAPES} onChange={(v) => patch(block, { aspect: v as typeof block.aspect })} />
 					<SwitchField label="Captions" checked={block.showCaptions} onChange={(showCaptions) => patch(block, { showCaptions })} />
+					<SwitchField label="Descriptions" checked={block.showDescriptions ?? false} onChange={(showDescriptions) => patch(block, { showDescriptions })} />
+					<GapFields block={block} onChange={onChange} />
 					<SwitchField label="Enlarge on click" checked={block.lightbox} onChange={(lightbox) => patch(block, { lightbox })} />
 					<ItemsField
 						noun="image"
-						items={block.items}
-						fields={[{ key: 'url', label: 'Image', kind: 'image' }, { key: 'alt', label: 'Description' }, { key: 'caption', label: 'Caption' }]}
-						blank={{ url: '', alt: '', caption: '' }}
+						items={block.items.map((item) => ({ ...item, description: item.description ?? '' }))}
+						fields={[{ key: 'url', label: 'Image', kind: 'image' }, { key: 'alt', label: 'Alternative text' }, { key: 'caption', label: 'Caption' }, { key: 'description', label: 'Description', kind: 'textarea' }]}
+						blank={{ url: '', alt: '', caption: '', description: '' }}
 						max={60}
 						onChange={(items) => patch(block, { items })}
 					/>

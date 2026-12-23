@@ -258,6 +258,10 @@ const block = <TType extends string, TShape extends z.ZodRawShape>(type: TType, 
 const height = z.number().int().min(200).max(900);
 
 export const POST_VARIANTS = ['grid', 'featured', 'list'] as const;
+export const GALLERY_GAPS = ['sm', 'md', 'lg'] as const;
+export const DOWNLOAD_LAYOUTS = ['list', 'grid'] as const;
+/** The most pictures a gallery or album can be cut to */
+export const MAX_GALLERY_LIMIT = 60;
 
 export const pageBlockSchema = z.discriminatedUnion('type', [
 	block('separator', { label: text(200), line: z.enum(['solid', 'dashed', 'dotted']), align: z.enum(ALIGNMENTS) }),
@@ -295,7 +299,13 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		aspect: z.enum(['square', 'landscape', 'portrait', 'original']),
 		showCaptions: z.boolean(),
 		lightbox: z.boolean(),
-		items: items({ url: sourceUrl, alt: text(300), caption: text(300) }, 60),
+		/** Room between the pictures; `md` when unset, as before */
+		gap: z.enum(GALLERY_GAPS).optional(),
+		/** Shows only the first pictures; the others stay in the document */
+		limit: z.number().int().min(1).max(MAX_GALLERY_LIMIT).optional(),
+		/** The longer text of each picture, under its caption */
+		showDescriptions: z.boolean().optional(),
+		items: items({ url: sourceUrl, alt: text(300), caption: text(300), description: text(500).optional() }, 60),
 	}),
 	// These three show content kept elsewhere; an empty ID means nothing is chosen yet
 	block('latest-posts', {
@@ -314,8 +324,26 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		moreLabel: text(100).optional(),
 		moreUrl: linkUrl.optional(),
 	}),
-	block('album', { heading: text(200), album_id: text(40), columns: z.number().int().min(2).max(4), lightbox: z.boolean() }),
-	block('downloads', { heading: text(200), collection_id: text(40) }),
+	block('album', {
+		heading: text(200),
+		album_id: text(40),
+		columns: z.number().int().min(2).max(4),
+		lightbox: z.boolean(),
+		gap: z.enum(GALLERY_GAPS).optional(),
+		limit: z.number().int().min(1).max(MAX_GALLERY_LIMIT).optional(),
+	}),
+	block('downloads', {
+		heading: text(200),
+		collection_id: text(40),
+		/** Rows, or boxes side by side */
+		layout: z.enum(DOWNLOAD_LAYOUTS).optional(),
+		/** The words of the button; "Download" when blank */
+		buttonLabel: text(60).optional(),
+		/** Shown unless turned off */
+		showSize: z.boolean().optional(),
+		/** The kind of file, such as PDF; hidden unless turned on */
+		showType: z.boolean().optional(),
+	}),
 	// Items another module offers, such as products; only the chosen ones are shown
 	block('catalog', {
 		heading: text(200),
