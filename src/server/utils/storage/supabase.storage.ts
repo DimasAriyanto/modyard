@@ -55,6 +55,20 @@ export class SupabaseStorageProvider implements StorageProvider {
 		}
 	}
 
+	async list(folder: string): Promise<string[]> {
+		const PAGE = 1000;
+		const paths: string[] = [];
+
+		for (let offset = 0; ; offset += PAGE) {
+			const { data, error } = await this.client.storage.from(this.bucket).list(folder, { limit: PAGE, offset });
+			if (error) throw new Error(`Supabase list failed: ${error.message}`);
+
+			// A folder entry has no id; the placeholder only keeps an empty folder alive
+			paths.push(...data.filter((entry) => entry.id && entry.name !== '.emptyFolderPlaceholder').map((entry) => `${folder}/${entry.name}`));
+			if (data.length < PAGE) return paths;
+		}
+	}
+
 	getUrl(storagePath: string): string {
 		return `${this.supabaseUrl}/storage/v1/object/public/${this.bucket}/${storagePath}`;
 	}

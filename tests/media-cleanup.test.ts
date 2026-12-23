@@ -54,3 +54,11 @@ test('only someone who may manage the library can delete unused files', async ()
 	assert.equal((await call('POST', '/media/delete-unused', { ids: [] })).status, 400);
 	assert.equal((await ok('GET', `/media/${old.id}/usage`)).length, 0);
 });
+
+test('a scan of the storage names the files the library has no record of, and only those', async () => {
+	const known = await upload('scan-known.jpg');
+	const { findUnlistedFiles } = await import('@/server/media-scan');
+
+	const result = await findUnlistedFiles(async (folder) => (folder === 'media' ? [known.path, 'media/never-recorded.jpg'] : folder === 'products' ? ['products/stray.png'] : []));
+	assert.deepEqual(result, { checked: 3, unlisted: ['media/never-recorded.jpg', 'products/stray.png'] });
+});

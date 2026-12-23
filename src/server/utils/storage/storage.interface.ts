@@ -14,4 +14,6 @@ export interface StorageProvider {
 	upload(file: File, folder: string, ext: string): Promise<UploadResult>;
 	delete(path: string): Promise<void>;
 	getUrl(path: string): string;
+	/** The storage paths of the files in an upload folder, for finding files the library does not know. A storage that cannot list leaves it out */
+	list?(folder: string): Promise<string[]>;
 }

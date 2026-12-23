@@ -31,6 +31,16 @@ export class LocalStorageProvider implements StorageProvider {
 		await fs.unlink(filePath);
 	}
 
+	async list(folder: string): Promise<string[]> {
+		const entries = await fs.readdir(path.join(UPLOAD_DIR, folder), { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+			// A folder nothing was ever uploaded to does not exist yet
+			if (error.code === 'ENOENT') return [];
+			throw error;
+		});
+
+		return entries.filter((entry) => entry.isFile()).map((entry) => `${folder}/${entry.name}`);
+	}
+
 	getUrl(storagePath: string): string {
 		return `/uploads/${storagePath}`;
 	}
