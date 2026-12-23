@@ -35,7 +35,7 @@ export function usePage(type: TEntryType, id: string) {
 export function useBlockData(document: TPageDocument, locale: string): TBlockData | undefined {
 	const listing = document.sections.filter(
 		({ block, columns }) =>
-			(block && ['latest-posts', 'album', 'downloads', 'catalog'].includes(block.type)) ||
+			(block && ['latest-posts', 'post-list', 'album', 'downloads', 'catalog'].includes(block.type)) ||
 			columns?.some((column) => flattenElements(column.elements).some((element) => element.type === 'form')),
 	);
 	const { data } = useQuery({

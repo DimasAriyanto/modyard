@@ -144,6 +144,13 @@ Every setting below is optional, so a page saved before it existed is drawn exac
 - **Card carousel** (`card-carousel`): `autoplay` in seconds (0 is still, and it is also the time between moves), `loop`, `showArrows` (on unless turned off), `showDots` and `gap`. Autoplay pauses under the pointer and with focus, and never runs in the editor or for visitors who ask for less motion. Without a loop the last stop returns to the first. The number of dots is known only in the browser, so they do not appear in the server's markup.
 - **Carousel** (`carousel`): `contentPosition` (left, middle, right or bottom), `textOrder` (small text above or under the title) and, on each slide, a second button (`secondaryLabel`, `secondaryUrl`). The order is set with CSS `order` on the words of the slide, so the markup inside a slide does not change.
 
+## Post blocks: Related posts and Post list
+
+Both are blocks that show posts, drawn by the same code as Latest posts (`PostCards`), and both need no migration.
+
+- **Related posts** (`related-posts`): up to six posts of the same category and language as the post it sits in, never the post itself. The server learns which post it is from `resolveBlocks`, which is given the post only by the public post route. On a page that is not a post, and on the editor canvas, it has no data: visitors see nothing, the editor a hint. When a post's document holds the block, the fixed list of related posts under the article is left out.
+- **Post list** (`post-list`): every published post a few at a time (`perPage`, 3 to 24), in a `view` of cards, rows or titles only. `showSearch` and `showCategories` are on unless turned off, `showSort` only when turned on. The first page and the categories that have readable posts come with the page (`listing` in the block data), so they are in the markup for search engines. The search, category, order and page are chosen in the browser: they are asked from `GET /posts/public` (`search`, `category`, `sort`, `page`, `per_page`) and kept in the address as `q`, `category`, `sort` and `page`, which is why a document can hold only one post list.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and

@@ -5,6 +5,7 @@ import { CardCarousel, SlideCarousel } from './carousels';
 import { CatalogCards } from './catalog';
 import { AlbumPictures, DownloadList, PostCards } from './content';
 import { Gallery } from './gallery';
+import { PostList } from './post-list';
 import type { TInlineEdit } from './elements';
 import { InlineText } from './inline-text';
 import { AddItem, focusOf, ItemTools } from './item-controls';
@@ -177,6 +178,29 @@ export function BlockView({ block, editing, data, inline }: { block: TPageBlock;
 							<ButtonLink label={block.moreLabel} url={block.moreUrl || '/posts'} variant="outline" />
 						</div>
 					)}
+				</>
+			);
+		}
+		case 'post-list': {
+			const listing = data && 'listing' in data ? data.listing : null;
+			if (!listing?.posts.length) return empty(editing, 'No published posts to list');
+
+			return (
+				<>
+					<Heading inline={inline}>{block.heading}</Heading>
+					<PostList block={block} data={listing} editing={editing} />
+				</>
+			);
+		}
+		case 'related-posts': {
+			const posts = data && 'posts' in data ? data.posts : [];
+			// Visitors of a page without a post get nothing; the editor says where it works
+			if (!posts.length) return empty(editing, 'Shows posts of the same category on a post page');
+
+			return (
+				<>
+					<Heading inline={inline}>{block.heading}</Heading>
+					<PostCards posts={posts} columns={block.columns} look={block} />
 				</>
 			);
 		}

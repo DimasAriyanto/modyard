@@ -1677,3 +1677,51 @@ test('the carousel can place its words, order them, and show a second button; an
 	}
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('carousel'), block: { ...base, items: [{ ...slide, secondaryUrl: 'javascript:alert(1)' }] } }] } }, 400, /./);
 });
+
+test('the related-posts block draws its posts, and says where it works on the canvas when it has none', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const block = createBlockSection('related-posts').block as TPageBlock;
+	const posts = [{ title: 'Alpha', slug: 'alpha', path: '/posts/alpha', locale: 'en', seo_description: 'About alpha', cover_url: null, published_at: null, category: { name: 'News', slug: 'news' } }];
+
+	const shown = renderToStaticMarkup(h(BlockView, { block, editing: false, data: { posts } }));
+	assert.ok(shown.includes('Related posts') && shown.includes('Alpha') && shown.includes('href="/posts/alpha"'));
+	// It follows the same look settings as the latest posts
+	assert.ok(renderToStaticMarkup(h(BlockView, { block: { ...block, variant: 'list', showSummary: false } as TPageBlock, editing: false, data: { posts } })).includes('flex-row'));
+
+	// Visitors get nothing without posts; the editor shows a hint
+	assert.equal(renderToStaticMarkup(h(BlockView, { block, editing: false })), '');
+	assert.ok(renderToStaticMarkup(h(BlockView, { block, editing: true })).includes('same category'));
+});
+
+test('the post-list block draws its first page with the controls, and only the posts on the canvas', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const block = createBlockSection('post-list').block as TPageBlock;
+	const posts = ['Alpha', 'Beta'].map((title) => ({ title, slug: title.toLowerCase(), path: `/posts/${title.toLowerCase()}`, locale: 'en', seo_description: `About ${title}`, cover_url: null, published_at: null, category: { name: 'News', slug: 'news' } }));
+	const listing = { posts, total: 2, pages: 1, locale: 'en', categories: [{ name: 'News', slug: 'news' }] };
+	const draw = (extra: object, editing = false, data: object | undefined = { listing }) => renderToStaticMarkup(h(BlockView, { block: { ...block, ...extra } as TPageBlock, editing, data: data as never }));
+
+	// The first page is in the markup for search engines, with the search box and the category filter
+	const first = draw({});
+	assert.ok(first.includes('Alpha') && first.includes('Beta') && first.includes('role="search"') && first.includes('Search posts') && first.includes('All categories'));
+	assert.ok(!first.includes('Newest first') && !first.includes('Pagination'));
+
+	// Each control can be left out, and a language that is not English gets its own words
+	assert.ok(!draw({ showSearch: false }).includes('role="search"'));
+	assert.ok(!draw({ showCategories: false }).includes('All categories'));
+	assert.ok(draw({ showSort: true }).includes('Newest first'));
+	assert.ok(renderToStaticMarkup(h(BlockView, { block, editing: false, data: { listing: { ...listing, locale: 'id' } } })).includes('Cari berita'));
+
+	// The views change how the posts are drawn
+	assert.ok(draw({ view: 'cards' }).includes('flex-row'));
+	assert.ok(!draw({ view: 'compact' }).includes('About Alpha'));
+
+	// More posts than a page gives page buttons; the canvas has neither them nor the controls
+	const many = { listing: { ...listing, total: 20, pages: 3 } };
+	assert.ok(draw({}, false, many).includes('Pagination') && draw({}, false, many).includes('1 / 3'));
+	const canvas = draw({}, true, many);
+	assert.ok(canvas.includes('Alpha') && !canvas.includes('role="search"') && !canvas.includes('Pagination'));
+
+	// Without posts visitors get nothing, and the editor a hint
+	assert.equal(draw({}, false, { listing: { ...listing, posts: [] } }), '');
+	assert.ok(draw({}, true, { listing: { ...listing, posts: [] } }).includes('No published posts'));
+});
