@@ -22,6 +22,7 @@ import {
 } from '../contracts';
 import { resolveBlocks, toPostCard } from './blocks';
 import { convertDocumentText } from '@/modules/page-builder/text-convert';
+import { searchTextOf } from '../search-text';
 import { addressesOf, entryPath, getDefaultLocale } from './addresses';
 import { categoryRepository } from './content-repository';
 import { pageRepository, type TEntryFilter } from './repository';
@@ -261,6 +262,7 @@ class EntryService {
 					title: current.title,
 					seo_description: current.seo_description,
 					document: current.document,
+					search_text: searchTextOf(current),
 					created_by: userId,
 				},
 				tx,
