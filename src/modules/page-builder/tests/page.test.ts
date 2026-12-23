@@ -198,9 +198,13 @@ test('video addresses', () => {
 test('every element and block starts out valid', () => {
 	const column = createSection(1);
 	column.columns[0].elements = (Object.keys(ELEMENT_LABELS) as TElementType[]).map(createElement);
-	const sections = [column, ...(Object.keys(BLOCK_LABELS) as TBlockType[]).map(createBlockSection)];
 
-	assert.equal(pageDocumentSchema.safeParse({ sections }).error, undefined);
+	assert.equal(pageDocumentSchema.safeParse({ sections: [column] }).error, undefined);
+
+	// One page each: the search box and the post list cannot share a page
+	for (const type of Object.keys(BLOCK_LABELS) as TBlockType[]) {
+		assert.equal(pageDocumentSchema.safeParse({ sections: [createBlockSection(type)] }).error, undefined, type);
+	}
 });
 
 test('an element that has its own folder is complete and keeps its place in the tool list', () => {
