@@ -123,6 +123,17 @@ so there is no raw HTML and no script from elsewhere. They add no table and need
   `success`, `warning` and `destructive`. An empty one is not drawn on the page.
 - **Progress bar** (`progress`): a percent from 0 to 100 and an optional label, with `role="progressbar"`.
 
+## Text elements: Heading, List, Quote, Accordion, Contents and Video
+
+Every setting below is optional, so a page saved before it existed is drawn exactly as it was. None needs a migration.
+
+- **Heading** (`heading`): `icon` (shown before the words), `highlight` (words of the text drawn in the main colour; the first match counts, and words that are not in the text change nothing) and `lineHeight`. The canvas edits the plain text, so the highlight shows on the page.
+- **List** (`list`): `marker` (dot, circle, square, 1 2 3, a b c, i ii iii) and `spacing`. A list without a `marker` follows `ordered`; choosing a marker in the editor sets `ordered` too, so the two never disagree. Numbered markers use `<ol>`.
+- **Quote** (`quote`): `variant` (a line or a card), `side` of the line, and `hideAuthor`, which keeps the author in the document but off the page.
+- **Accordion** (`accordion`): each item may carry `html`, the answer with formatting, which replaces its `text` when it has words. The server cleans it like a Text (`sanitizeDocument`), and the answers are written on the canvas with the same editor as a Text. Also `variant` (one frame, lines only, a box each), `mode` (`single` groups the `<details>` by the element's id, so the browser closes the others; no script) and `openFirst`.
+- **Contents** (`table-of-contents`): `fromLevel` and `toLevel` (H1 to H4, H2 to H4 when unset), `numbered` (1, 1.1, 1.1.1; each level restarts under a new parent), `collapsible` with `openByDefault` (a `<details>`), and `variant`. The headings are found by `outlineOf`.
+- **Video** (`video`): `poster` (for video files; YouTube and Vimeo players bring their own), `ratio`, and `title`, used as the player's title or the file's `aria-label`. A file picked from the library is an ordinary address, so the media usage scan finds it and its poster without anything added here.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and

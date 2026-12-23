@@ -1428,3 +1428,114 @@ test('the published 404 page reaches visitors in their language, and a draft doe
 	await ok('POST', `/pages/${indonesian.id}/unpublish`);
 	assert.equal(await ok('GET', '/pages/public/system/not-found?locale=id'), null);
 });
+
+test('a heading takes an icon, highlighted words and a line height; a list takes markers and spacing', () => {
+	const draw = (item: TPageElement) => renderToStaticMarkup(elementBody(item, { sections: [] }, undefined, false) as ReactElement);
+	const made = (type: TElementType, content: object) => ({ ...createElement(type), content }) as TPageElement;
+
+	// Without the new fields a heading looks as it did
+	const plainHeading = draw(made('heading', { text: 'Our work', level: 2 }));
+	assert.ok(plainHeading.startsWith('<h2') && !plainHeading.includes('text-primary') && !plainHeading.includes('<svg'));
+
+	const rich = draw(made('heading', { text: 'Our best work', level: 2, highlight: 'best', icon: 'Heart', lineHeight: 'tight' }));
+	assert.ok(rich.includes('<span class="text-primary">best</span>') && rich.includes('lucide-heart') && rich.includes('leading-tight'));
+	// Words that are not in the heading change nothing
+	assert.ok(!draw(made('heading', { text: 'Our work', level: 2, highlight: 'missing' })).includes('<span class="text-primary">'));
+
+	// A list saved before markers existed keeps its look
+	assert.ok(draw(made('list', { items: ['a'], ordered: false })).includes('<ul') && draw(made('list', { items: ['a'], ordered: false })).includes('list-disc'));
+	assert.ok(draw(made('list', { items: ['a'], ordered: true })).includes('<ol'));
+	const roman = draw(made('list', { items: ['a', 'b'], ordered: false, marker: 'roman', spacing: 'loose' }));
+	assert.ok(roman.includes('<ol') && roman.includes('list-[lower-roman]') && roman.includes('space-y-3'));
+	assert.ok(draw(made('list', { items: ['a'], ordered: true, marker: 'square' })).includes('<ul'));
+
+	// A quote is a line on the left until it is told otherwise
+	const quote = (extra: object) => draw(made('quote', { text: 'Said', author: 'Ann', ...extra }));
+	assert.ok(quote({}).includes('border-l-4') && quote({}).includes('Ann'));
+	assert.ok(quote({ side: 'right' }).includes('border-r-4') && quote({ side: 'right' }).includes('text-right'));
+	assert.ok(quote({ variant: 'card', side: 'right' }).includes('rounded-lg') && !quote({ variant: 'card' }).includes('border-l-4'));
+	assert.ok(!quote({ hideAuthor: true }).includes('Ann'));
+
+	// The server refuses values outside the lists
+	const bad = { ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [made('list', { items: ['a'], ordered: false, marker: 'star' })] }] };
+	assert.ok(pageDocumentSchema.safeParse({ sections: [bad] }).error);
+});
+
+test('accordion answers can be formatted, stay clean, and old plain answers still show', async () => {
+	const page = await create('Questions');
+	const saved = await save(
+		page,
+		section(element('accordion', { items: [{ title: 'Safe?', text: '', html: '<p onclick="x()">Yes <strong>very</strong></p><script>alert(1)</script>' }, { title: 'Old', text: 'Plain <b>answer</b>' }], mode: 'single', openFirst: true, variant: 'cards' })),
+	);
+	const [formatted, old] = saved.document.sections[0].columns[0].elements[0].content.items;
+	assert.doesNotMatch(formatted.html, /script|onclick/);
+	assert.match(formatted.html, /<strong>very<\/strong>/);
+	assert.equal(old.html, undefined);
+
+	const draw = (content: object) => renderToStaticMarkup(elementBody({ ...createElement('accordion'), id: 'acc', content } as TPageElement, { sections: [] }, undefined, false) as ReactElement);
+	const shown = draw(saved.document.sections[0].columns[0].elements[0].content);
+	// One open at a time is the browser's own grouping; the first item starts open
+	assert.ok(shown.includes('name="acc"') && /<details[^>]* open=""/.test(shown) && shown.includes('<strong>very</strong>') && shown.includes('rounded-lg border'));
+	// A plain answer is escaped, so its markup shows as words
+	assert.ok(shown.includes('Plain &lt;b&gt;answer&lt;/b&gt;'));
+	// Nothing new set: the first look, many open, none open at the start
+	const first = draw({ items: [{ title: 'Q', text: 'A' }] });
+	assert.ok(!first.includes('name=') && !first.includes(' open=') && first.includes('divide-y'));
+
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('accordion', { items: [], mode: 'all' }))] } }, 400, /./);
+});
+
+test('a contents list can pick its heading levels, number them, fold, and change its look', () => {
+	const head = (text: string, level: number) => ({ ...createElement('heading'), content: { text, level } }) as TPageElement;
+	const doc = (contents: TPageElement) => ({ sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [head('Title', 1), head('Part', 2), head('Step', 3), head('Detail', 4), head('Next part', 2), contents] }] }] });
+	const draw = (content: object) => {
+		const contents = { ...createElement('table-of-contents'), content } as TPageElement;
+
+		return renderToStaticMarkup(elementBody(contents, doc(contents)) as ReactElement);
+	};
+
+	// Unset: the headings of level 2 down, in a box, as before
+	const first = draw({ title: 'In this page' });
+	assert.ok(first.includes('Part') && first.includes('Detail') && !first.includes('>Title<') && first.includes('rounded-lg border') && !first.includes('<details'));
+
+	// The range, with the level 1 heading allowed in
+	const ranged = draw({ title: '', fromLevel: 1, toLevel: 2 });
+	assert.ok(ranged.includes('>Title<') && ranged.includes('Next part') && !ranged.includes('Step'));
+
+	// Numbers count up per level and restart under a new parent
+	const numbered = draw({ title: '', numbered: true });
+	assert.ok(numbered.includes('>1<') && numbered.includes('>1.1<') && numbered.includes('>1.1.1<') && numbered.includes('>2<'));
+
+	// Folding, closed or open at the start
+	const folded = draw({ title: 'Jump to', collapsible: true });
+	assert.ok(folded.includes('<details>') && folded.includes('<summary'));
+	assert.ok(draw({ title: 'Jump to', collapsible: true, openByDefault: true }).includes('<details open=""'));
+
+	// Other looks
+	assert.ok(!draw({ title: '', variant: 'plain' }).includes('rounded-lg') && draw({ title: '', variant: 'line' }).includes('border-l-2'));
+});
+
+test('a video takes a cover, a shape and a description, and its files count as used media', async () => {
+	const draw = (content: object) => renderToStaticMarkup(elementBody({ ...createElement('video'), content } as TPageElement, { sections: [] }, undefined, false) as ReactElement);
+
+	// A file with nothing else set looks as before
+	const old = draw({ url: '/media/abc/clip.mp4' });
+	assert.ok(old.includes('<video') && old.includes('preload="metadata"') && !old.includes('poster') && !old.includes('aspect-'));
+
+	const file = draw({ url: '/media/abc/clip.mp4', poster: '/media/def/cover.jpg', ratio: 'square', title: 'Our team' });
+	assert.ok(file.includes('poster="/media/def/cover.jpg"') && file.includes('aria-label="Our team"') && file.includes('aspect-square') && file.includes('preload="none"'));
+
+	// A player of another site gets the title and the shape
+	const embed = draw({ url: 'https://youtu.be/dQw4w9WgXcQ', ratio: 'wide', title: 'Intro' });
+	assert.ok(embed.includes('title="Intro"') && embed.includes('aspect-[21/9]'));
+	assert.ok(draw({ url: 'https://youtu.be/dQw4w9WgXcQ' }).includes('title="Video"'));
+
+	// The files of the library that the video names are found by the usage scan like any other address
+	const { addressesIn } = await import('../server/media-usage');
+	const document = { sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [{ ...createElement('video'), content: { url: '/media/abc/clip.mp4', poster: '/media/def/cover.jpg' } } as TPageElement] }] }] };
+	assert.deepEqual(addressesIn(document).map((item) => item.url).sort(), ['/media/abc/clip.mp4', '/media/def/cover.jpg']);
+
+	const page = await create('Video page');
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', ratio: 'cinema' }))] } }, 400, /./);
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', poster: 'javascript:alert(1)' }))] } }, 400, /./);
+});
