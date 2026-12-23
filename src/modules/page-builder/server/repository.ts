@@ -290,4 +290,40 @@ export const pageRepository = {
 
 		return { rows, total };
 	},
+
+	/** Published pages and posts of one language whose words begin with every one of the terms, the closest first */
+	async searchPublished({ locale, terms, limit, offset = 0 }: { locale: string; terms: string[]; limit: number; offset?: number }) {
+		if (terms.length === 0) return { rows: [], total: 0 };
+
+		// The terms are only letters and digits (`searchTerms`), and still go in as a value; `:*` makes the last typed letters a beginning
+		const query = sql`to_tsquery('simple', ${terms.map((term) => `${term}:*`).join(' & ')})`;
+		const vector = sql`to_tsvector('simple', ${PageVersionsTable.search_text})`;
+		const filter = and(
+			isNull(PagesTable.system_role),
+			eq(PagesTable.status, 'published'),
+			eq(PagesTable.locale, locale),
+			or(eq(PagesTable.type, 'page'), and(eq(PagesTable.type, 'post'), lte(PagesTable.published_at, new Date().toISOString()))),
+			sql`${vector} @@ ${query}`,
+		);
+		const [rows, [{ total }]] = await Promise.all([
+			db
+				.select({
+					title: PageVersionsTable.title,
+					type: PagesTable.type,
+					slug: PagesTable.slug,
+					is_home: PagesTable.is_home,
+					locale: PagesTable.locale,
+					search_text: PageVersionsTable.search_text,
+				})
+				.from(PagesTable)
+				.innerJoin(PageVersionsTable, publishedVersion)
+				.where(filter)
+				.orderBy(desc(sql`ts_rank(${vector}, ${query})`), desc(PagesTable.published_at), asc(PagesTable.slug))
+				.limit(limit)
+				.offset(offset),
+			db.select({ total: count() }).from(PagesTable).innerJoin(PageVersionsTable, publishedVersion).where(filter),
+		]);
+
+		return { rows, total };
+	},
 };

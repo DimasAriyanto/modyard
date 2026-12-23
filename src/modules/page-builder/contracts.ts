@@ -402,6 +402,12 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		showCategories: z.boolean().optional(),
 		showSort: z.boolean().optional(),
 	}),
+	// A box that searches the words of every published page and post; what was typed is kept in the address
+	block('search', {
+		heading: text(200),
+		perPage: z.number().int().min(3).max(20),
+		placeholder: text(100).optional(),
+	}),
 	// Items another module offers, such as products; only the chosen ones are shown
 	block('catalog', {
 		heading: text(200),
@@ -505,7 +511,10 @@ export const pageDocumentSchema = z
 		return new Set(ids).size === ids.length;
 	}, 'Every section, column and element needs its own ID')
 	// The search, the filter and the page of a list are kept in the address, which a second list would share
-	.refine((document) => document.sections.filter((section) => section.block?.type === 'post-list').length <= 1, 'A page can hold only one post list');
+	.refine((document) => document.sections.filter((section) => section.block?.type === 'post-list').length <= 1, 'A page can hold only one post list')
+	// The search box keeps what was typed in the same place of the address as the post list does
+	.refine((document) => document.sections.filter((section) => section.block?.type === 'search').length <= 1, 'A page can hold only one search box')
+	.refine((document) => !(document.sections.some((section) => section.block?.type === 'search') && document.sections.some((section) => section.block?.type === 'post-list')), 'A page cannot hold a search box and a post list together');
 
 export type TPageDocument = z.infer<typeof pageDocumentSchema>;
 
@@ -742,6 +751,9 @@ export type TPage = TPageSummary & {
 
 /** Where a content lives in one of its languages */
 export type TAddress = { locale: string; path: string };
+
+export type TSearchResult = { title: string; kind: 'page' | 'post'; path: string; snippet: string; locale: string };
+export type TSearchListing = { results: TSearchResult[]; total: number; pages: number };
 
 export type TPublicPage = {
 	title: string;

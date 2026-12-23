@@ -6,6 +6,7 @@ import type {
 	TCreateCategoryRequest,
 	TCreateCollectionRequest,
 	TPostCard,
+	TSearchListing,
 	TPublicCollection,
 	TPublicCollectionPage,
 	TUpdateCategoryRequest,
@@ -57,6 +58,12 @@ export async function getPublicPosts(params: { locale?: TContentLocale; category
 	const args = { query: query(params) } as unknown as { query: Record<string, string> };
 
 	return (await handleResponse<TPostListing>(client.api.v1.posts.public.$get(args))).data;
+}
+
+export async function getPublicSearch(params: { q: string; locale?: TContentLocale; page?: number; per_page?: number }) {
+	const args = { query: query(params) } as unknown as Record<string, never>;
+
+	return (await handleResponse<TSearchListing>(client.api.v1.pages.public.search.$get(args))).data;
 }
 
 export async function getPublicCollections(kind: TCollectionKind, locale: TContentLocale) {

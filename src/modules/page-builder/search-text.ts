@@ -55,3 +55,29 @@ export function searchTextOf(page: { title: string; seo_description?: string | n
 		.trim()
 		.slice(0, MAX_SEARCH_TEXT);
 }
+
+const MAX_TERMS = 6;
+const MAX_TERM_LENGTH = 40;
+export const MAX_QUERY_LENGTH = 100;
+
+/** The words a visitor typed, as the letters and digits the search can match; anything else (quotes, operators) is dropped */
+export function searchTerms(query: string): string[] {
+	return (query.slice(0, MAX_QUERY_LENGTH).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, MAX_TERMS).map((term) => term.slice(0, MAX_TERM_LENGTH));
+}
+
+const SNIPPET_BEFORE = 60;
+const SNIPPET_LENGTH = 170;
+
+/** A piece of the text around the first word that matches, cut at word edges */
+export function snippetOf(text: string, terms: string[]): string {
+	const lower = text.toLowerCase();
+	const found = terms.map((term) => lower.indexOf(term)).filter((index) => index >= 0);
+	const at = found.length ? Math.min(...found) : 0;
+
+	let start = Math.max(0, at - SNIPPET_BEFORE);
+	if (start > 0) start = text.indexOf(' ', start) + 1 || start;
+	let end = Math.min(text.length, start + SNIPPET_LENGTH);
+	if (end < text.length) end = text.lastIndexOf(' ', end) > start ? text.lastIndexOf(' ', end) : end;
+
+	return `${start > 0 ? '… ' : ''}${text.slice(start, end).trim()}${end < text.length ? ' …' : ''}`;
+}

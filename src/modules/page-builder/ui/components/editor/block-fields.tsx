@@ -77,6 +77,17 @@ function PostListFields({ block, onChange }: { block: TBlockOf<'post-list'>; onC
 	);
 }
 
+function SearchFields({ block, onChange }: { block: TBlockOf<'search'>; onChange: (block: TPageBlock) => void }) {
+	return (
+		<>
+			<TextField label="Heading" value={block.heading} onChange={(heading) => onChange({ ...block, heading })} />
+			<TextField label="Hint in the box" value={block.placeholder ?? ''} onChange={(placeholder) => onChange({ ...block, placeholder })} hint="Left blank, it says Search in the visitor's language." />
+			<ChoiceField label="Results on a page" value={String(block.perPage)} options={['5', '10', '15', '20'].map((v) => [v, v])} onChange={(v) => onChange({ ...block, perPage: Number(v) })} />
+			<p className="text-muted-foreground text-xs">Looks in the words of every published page and post in the visitor&apos;s language. What was typed is kept in the address, so a search can be shared. A page can hold one search box, and not together with a post list.</p>
+		</>
+	);
+}
+
 function LatestPostsFields({ block, onChange }: { block: TBlockOf<'latest-posts'>; onChange: (block: TPageBlock) => void }) {
 	const { data } = useCategories();
 	const options: [string, string][] = (data?.data ?? []).map((category) => [category.id, `${category.name} (${category.locale.toUpperCase()})`]);
@@ -303,6 +314,8 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 			return <LatestPostsFields block={block} onChange={onChange} />;
 		case 'post-list':
 			return <PostListFields block={block} onChange={onChange} />;
+		case 'search':
+			return <SearchFields block={block} onChange={onChange} />;
 		case 'related-posts':
 			return <RelatedPostsFields block={block} onChange={onChange} />;
 		case 'album':

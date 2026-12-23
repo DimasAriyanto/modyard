@@ -20,7 +20,7 @@ import {
 import { findCatalogSource, listCatalogSources } from '@/server/catalog';
 import { isId, resolveBlocks } from './blocks';
 import { albumService, categoryService, downloadService } from './content-service';
-import { listPublicPosts, pageService, postService } from './service';
+import { listPublicPosts, pageService, postService, searchPublic } from './service';
 import { listSystemPages } from './system-pages';
 import { sitePackageService } from './site-package-service';
 import { menuService } from './site-service';
@@ -132,6 +132,19 @@ export const pagesController = {
 	/** Answers `null` rather than 404: a site without a home page is a normal state */
 	async publicHome(c: Context) {
 		return response.ok(c, await pageService.getPublic({ home: true }, c.req.query('locale')));
+	},
+
+	/** The words of every published page and post, in the visitor's language */
+	async publicSearch(c: Context) {
+		return response.ok(
+			c,
+			await searchPublic({
+				locale: c.req.query('locale'),
+				query: c.req.query('q'),
+				page: Number(c.req.query('page')) || 1,
+				limit: Number(c.req.query('per_page')) || undefined,
+			}),
+		);
 	},
 
 	async publicSystem(c: Context) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { ok } from '../../../../tests/helpers';
+import { call, ok } from '../../../../tests/helpers';
 
 const section = (...elements: unknown[]) => ({
 	id: `s-${Math.random()}`,
@@ -46,4 +46,73 @@ test('the data upgrade fills the words of versions published before the search, 
 	assert.equal(await read(), 'Visit us Opening hours');
 	await db.transaction((tx) => upgrade(tx));
 	assert.equal(await read(), 'Visit us Opening hours');
+});
+
+const search = async (q: string, locale = 'id', extra = '') => (await call('GET', `/pages/public/search?q=${encodeURIComponent(q)}&locale=${locale}${extra}`)).data as { results: { title: string; kind: string; path: string; snippet: string }[]; total: number; pages: number };
+
+test('visitors find published pages and posts by the words inside them, in their own language, and nothing else', async () => {
+	const stamp = Math.random().toString(36).slice(2, 8);
+	const page = await publishedPage(`Terms ${stamp}`, `<p>The kiwifruit${stamp} guarantee covers repairs</p>`);
+	const english = await publishedPage(`Terms en ${stamp}`, `<p>The kiwifruit${stamp} guarantee in English</p>`, { locale: 'en' });
+	// A draft that was never published, and a published page whose draft has moved on, are not found by the new words
+	const draft = await ok('POST', '/pages', { title: `Draft ${stamp}`, locale: 'id', is_home: false });
+	await ok('PUT', `/pages/${draft.id}/document`, { revision: draft.revision, document: { sections: [section(element('text', { html: `<p>kiwifruit${stamp} secret</p>` }))] } });
+	await ok('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('text', { html: `<p>zucchini${stamp} only in the draft</p>` }))] } });
+
+	const found = await search(`kiwifruit${stamp}`);
+	assert.deepEqual(found.results.map((result) => result.title), [`Terms ${stamp}`]);
+	assert.equal(found.total, 1);
+	assert.ok(found.results[0].path.endsWith(page.slug) && found.results[0].kind === 'page' && found.results[0].snippet.includes(`kiwifruit${stamp}`));
+	assert.equal((await search(`zucchini${stamp}`)).total, 0);
+
+	// The beginning of a word is enough, every word must match, and capitals do not matter
+	assert.equal((await search(`KIWI`)).results.some((result) => result.title === `Terms ${stamp}`), true);
+	assert.equal((await search(`kiwifruit${stamp} guarantee repairs`)).total, 1);
+	assert.equal((await search(`kiwifruit${stamp} elephant`)).total, 0);
+
+	// The other language has its own results
+	const inEnglish = await search(`kiwifruit${stamp}`, 'en');
+	assert.deepEqual(inEnglish.results.map((result) => result.title), [`Terms en ${stamp}`]);
+	assert.ok(inEnglish.results[0].path.startsWith('/en/'));
+	assert.equal(english.locale, 'en');
+});
+
+test('a search with odd characters, nothing, or a huge page size is answered safely', async () => {
+	for (const q of ['', '   ', `"'; drop table pages; --`, '!!!', '& | ! ( ) : *', 'a'.repeat(500), '<script>alert(1)</script>']) {
+		const result = await search(q);
+		assert.ok(Array.isArray(result.results), q);
+	}
+	assert.equal((await search('')).total, 0);
+	const sized = await search('terms', 'id', '&per_page=100000&page=-4');
+	assert.ok(sized.results.length <= 20);
+});
+
+test('a page can hold one search box, and not together with a post list', async () => {
+	const page = await ok('POST', '/pages', { title: `Find ${Math.random()}`, locale: 'id', is_home: false });
+	const block = (type: string, extra: object) => ({ id: `s-${Math.random()}`, settings: { background: 'none', padding: 'md', width: 'contained' }, columns: [], block: { type, heading: '', ...extra } });
+	const body = (...sections: unknown[]) => ({ revision: page.revision, document: { sections } });
+	const one = await call('PUT', `/pages/${page.id}/document`, body(block('search', { perPage: 10, placeholder: 'Find it' })));
+	assert.equal(one.status, 200);
+	const twice = await call('PUT', `/pages/${page.id}/document`, { ...body(block('search', { perPage: 10 }), block('search', { perPage: 10 })), revision: one.data.revision });
+	assert.equal(twice.status, 400);
+	const mixed = await call('PUT', `/pages/${page.id}/document`, { ...body(block('search', { perPage: 10 }), block('post-list', { perPage: 9, columns: 3 })), revision: one.data.revision });
+	assert.equal(mixed.status, 400);
+	assert.equal((await call('PUT', `/pages/${page.id}/document`, { ...body(block('search', { perPage: 2 })), revision: one.data.revision })).status, 400);
+});
+
+test('a published post is found at its own address, and a post that is not published yet is not', async () => {
+	const stamp = Math.random().toString(36).slice(2, 8);
+	const category = await ok('POST', '/post-categories', { name: `Search ${stamp}`, locale: 'id', is_active: true });
+	const make = async (title: string, extra: object = {}) => {
+		const created = await ok('POST', '/posts', { title, category_id: category.id, locale: 'id', seo_description: `About ${title}`, ...extra });
+		await ok('PUT', `/posts/${created.id}/document`, { revision: created.revision, document: { sections: [section(element('text', { html: `<p>Pomelo${stamp} harvest notes</p>` }))] } });
+		await ok('POST', `/posts/${created.id}/publish`);
+
+		return created;
+	};
+	const live = await make(`Harvest ${stamp}`);
+	await make(`Later ${stamp}`, { published_at: '2999-01-01T00:00:00.000Z' });
+
+	const found = await search(`pomelo${stamp}`);
+	assert.deepEqual(found.results.map((result) => [result.title, result.kind, result.path]), [[`Harvest ${stamp}`, 'post', `/posts/${live.slug}`]]);
 });

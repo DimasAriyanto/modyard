@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { TPageDocument } from '@/modules/page-builder/contracts';
-import { MAX_SEARCH_TEXT, searchTextOf } from '@/modules/page-builder/search-text';
+import { MAX_SEARCH_TEXT, searchTerms, searchTextOf, snippetOf } from '@/modules/page-builder/search-text';
 
 const settings = { align: 'left' };
 const el = (id: string, type: string, content: object) => ({ id, type, settings, content });
@@ -49,5 +49,24 @@ describe('search text of a page', () => {
 		const text = searchTextOf({ title: 'About', document });
 		assert.ok(text.includes('Our story') && text.includes('Founded') && text.includes('2020'));
 		assert.equal(searchTextOf({ title: 'Long', document: doc(el('a', 'preformatted', { text: 'word '.repeat(60000) }), el('b', 'text', { html: 'x '.repeat(10) })) }).length <= MAX_SEARCH_TEXT, true);
+	});
+});
+
+describe('what a visitor types', () => {
+	it('is cut to words of letters and digits', () => {
+		assert.deepEqual(searchTerms('  Garansi  "2 tahun" & (servis)!  '), ['garansi', '2', 'tahun', 'servis']);
+		assert.deepEqual(searchTerms(`'; drop table pages; -- | ! : * <b>`), ['drop', 'table', 'pages', 'b']);
+		assert.deepEqual(searchTerms('café Ünïcode'), ['café', 'ünïcode']);
+		assert.deepEqual(searchTerms('!!! ??? :*'), []);
+		assert.equal(searchTerms('a b c d e f g h i j').length, 6);
+		assert.ok(searchTerms('x'.repeat(90))[0].length <= 40);
+	});
+
+	it('gets a piece of the text around the first match', () => {
+		const text = `${'Intro words here. '.repeat(20)}The warranty lasts two years. ${'More words follow. '.repeat(20)}`;
+		const snippet = snippetOf(text, ['warranty']);
+		assert.ok(snippet.includes('warranty') && snippet.startsWith('… ') && snippet.endsWith(' …') && snippet.length < 260);
+		assert.equal(snippetOf('Short text', ['text']), 'Short text');
+		assert.ok(snippetOf('Nothing to find here', ['zzz']).startsWith('Nothing'));
 	});
 });
