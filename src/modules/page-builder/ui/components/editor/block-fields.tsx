@@ -218,6 +218,11 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 				<>
 					<TextField label="Heading" value={block.heading} onChange={(heading) => patch(block, { heading })} />
 					<ChoiceField buttons label="Cards per view on desktop" value={String(block.perView)} options={[['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]} onChange={(v) => patch(block, { perView: Number(v) })} />
+					<ChoiceField buttons label="Space between" value={block.gap ?? 'md'} options={[['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]} onChange={(v) => patch(block, { gap: v as (typeof GALLERY_GAPS)[number] })} />
+					<ChoiceField label="Move on by itself" value={String(block.autoplay ?? 0)} options={[['0', 'Never'], ...['3', '5', '8', '10'].map((v): [string, string] => [v, `Every ${v} seconds`])]} onChange={(v) => patch(block, { autoplay: Number(v) })} />
+					<SwitchField label="Go round again after the last" checked={block.loop ?? false} onChange={(loop) => patch(block, { loop })} />
+					<SwitchField label="Arrows" checked={block.showArrows ?? true} onChange={(showArrows) => patch(block, { showArrows })} />
+					<SwitchField label="Dots" checked={block.showDots ?? false} onChange={(showDots) => patch(block, { showDots })} />
 					<ItemsField
 						noun="card"
 						items={block.items}

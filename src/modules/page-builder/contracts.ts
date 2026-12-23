@@ -290,6 +290,16 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 	block('card-carousel', {
 		heading: text(300),
 		perView: z.number().int().min(1).max(4),
+		/** Seconds before the cards move on by themselves, 0 to leave them still */
+		autoplay: z.number().int().min(0).max(60).optional(),
+		/** Goes from the last card back to the first instead of stopping */
+		loop: z.boolean().optional(),
+		/** Shown unless turned off */
+		showArrows: z.boolean().optional(),
+		/** The row of dots under the cards, one for each place the carousel can stop at */
+		showDots: z.boolean().optional(),
+		/** Room between the cards; `md` when unset, as before */
+		gap: z.enum(GALLERY_GAPS).optional(),
 		items: items({ imageUrl: sourceUrl, title: text(300), text: text(2000), linkUrl, linkLabel: text(100) }, 30),
 	}),
 	block('gallery', {

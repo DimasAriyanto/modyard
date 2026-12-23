@@ -109,18 +109,78 @@ export function SlideCarousel({ block, editing, inline }: { block: TBlockOf<'car
 	);
 }
 
+// Literal class names, so Tailwind finds them. The carousel starts with a 1rem edge that `gap` replaces
+const CARD_GAPS = { sm: { row: '-ml-2', card: 'pl-2' }, md: { row: '', card: '' }, lg: { row: '-ml-8', card: 'pl-8' } } as const;
+
 export function CardCarousel({ block, editing, inline }: { block: TBlockOf<'card-carousel'>; editing: boolean; inline?: TInlineEdit }) {
+	const [api, setApi] = useState<CarouselApi>();
+	const [selected, setSelected] = useState(0);
+	const [stops, setStops] = useState(0);
+	const [paused, setPaused] = useState(false);
+	const { autoplay = 0, loop = false, showArrows = true, showDots = false, gap = 'md' } = block;
+
+	useEffect(() => {
+		if (!api) return;
+		const update = () => {
+			setSelected(api.selectedScrollSnap());
+			setStops(api.scrollSnapList().length);
+		};
+		queueMicrotask(update);
+		api.on('select', update).on('reInit', update);
+		return () => {
+			api.off('select', update).off('reInit', update);
+		};
+	}, [api]);
+
+	useEffect(() => {
+		if (!api || editing || paused || !autoplay) return;
+		// Motion that starts by itself is what this preference asks to stop
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		// Without a loop the last stop goes back to the first, so the cards do not stay put for good
+		const timer = window.setInterval(() => (api.canScrollNext() ? api.scrollNext() : api.scrollTo(0)), autoplay * 1000);
+		return () => window.clearInterval(timer);
+	}, [api, editing, paused, autoplay]);
+
+	const several = stops > 1;
+
 	return (
-		<Carousel opts={{ align: 'start', watchDrag: !editing }} className="px-12">
-			<CarouselContent>
+		<Carousel
+			setApi={setApi}
+			opts={{ align: 'start', loop, watchDrag: !editing }}
+			className={cn(showArrows && 'px-12')}
+			onMouseEnter={() => setPaused(true)}
+			onMouseLeave={() => setPaused(false)}
+			onFocusCapture={() => setPaused(true)}
+			onBlurCapture={() => setPaused(false)}
+		>
+			<CarouselContent className={CARD_GAPS[gap].row}>
 				{block.items.map((item, index) => (
-					<CarouselItem key={index} className={PER_VIEW[block.perView]}>
+					<CarouselItem key={index} className={cn(PER_VIEW[block.perView], CARD_GAPS[gap].card)}>
 						<Card {...item} inline={inline && { active: inline.active, onText: (field, text) => inline.onText(`items.${index}.${field}`, text) }} />
 					</CarouselItem>
 				))}
 			</CarouselContent>
-			<CarouselPrevious className="left-0 text-foreground" />
-			<CarouselNext className="right-0 text-foreground" />
+			{showArrows && (
+				<>
+					<CarouselPrevious className="left-0 text-foreground" />
+					<CarouselNext className="right-0 text-foreground" />
+				</>
+			)}
+			{showDots && several && (
+				<div className="mt-4 flex justify-center gap-1.5">
+					{Array.from({ length: stops }, (_, index) => (
+						<button
+							key={index}
+							type="button"
+							aria-label={`Go to ${index + 1}`}
+							aria-current={selected === index}
+							onClick={() => api?.scrollTo(index)}
+							className={cn('h-2 rounded-full bg-foreground transition-all', selected === index ? 'w-6' : 'w-2 opacity-40')}
+						/>
+					))}
+				</div>
+			)}
 		</Carousel>
 	);
 }

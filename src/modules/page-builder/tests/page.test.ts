@@ -1610,3 +1610,32 @@ test('the gallery, album and downloads blocks take spacing, limits, descriptions
 		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('gallery'), block: bad }] } }, 400, /./);
 	}
 });
+
+test('the card carousel takes spacing, arrows and autoplay settings, and an old one looks the same', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const base = createBlockSection('card-carousel').block as Extract<TPageBlock, { type: 'card-carousel' }>;
+	const withCards = { ...base, items: [1, 2, 3].map((n) => ({ imageUrl: '', title: `Card ${n}`, text: '', linkUrl: '', linkLabel: '' })) };
+	const draw = (extra: object) => renderToStaticMarkup(h(BlockView, { block: { ...withCards, ...extra } as TPageBlock, editing: false }));
+
+	// Nothing set: the arrows, the usual edge between cards, nothing moving by itself
+	const first = draw({});
+	assert.ok(first.includes('px-12') && first.includes('Previous slide') && first.includes('Card 3'));
+	assert.ok(!first.includes('-ml-2') && !first.includes('-ml-8'));
+
+	// Spacing replaces the usual edge on the row and on each card
+	const tight = draw({ gap: 'sm' });
+	assert.ok(tight.includes('-ml-2') && tight.includes('pl-2') && !tight.includes('-ml-4'));
+	assert.ok(draw({ gap: 'lg' }).includes('-ml-8'));
+
+	// Arrows off: no buttons, and no room kept for them
+	const bare = draw({ showArrows: false });
+	assert.ok(!bare.includes('Previous slide') && !bare.includes('px-12'));
+
+	// Autoplay and loop only move the cards in the browser; the markup is the same, but the document must accept them
+	const page = await create('Cards page');
+	const saved = await save(page, { ...createBlockSection('card-carousel'), block: { ...withCards, autoplay: 5, loop: true, showDots: true } });
+	assert.equal(saved.document.sections[0].block.autoplay, 5);
+	for (const bad of [{ autoplay: 61 }, { autoplay: -1 }, { gap: 'huge' }, { loop: 'yes' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision, document: { sections: [{ ...createBlockSection('card-carousel'), block: { ...withCards, ...bad } }] } }, 400, /./);
+	}
+});
