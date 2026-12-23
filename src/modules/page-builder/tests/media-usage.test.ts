@@ -13,8 +13,11 @@ import { PageMediaUsageTable, PagesTable } from '../server/schema';
 import upgradeToThree from '../upgrades/3';
 import upgradeToFive from '../upgrades/5';
 import upgradeToSix from '../upgrades/6';
+import upgradeToSeven from '../upgrades/7';
+import { rewriteAddresses } from '../address-rewrite';
+import { mediaAddress } from '@/contracts/media';
 import { DEFAULT_INFORMATION } from '../site-contracts';
-import { CollectionsTable } from '../server/schema';
+import { CollectionsTable, PageVersionsTable } from '../server/schema';
 import { AssetUsage, mediaKeys } from '@/features/media';
 import { describeUsagePlace, usageEditorPath } from '../usage-places';
 
@@ -232,4 +235,101 @@ test('the data upgrade fills the usage of collections and the favicon saved befo
 	await db.transaction((tx) => upgradeToSix(tx));
 	assert.equal((await usage(inCollection.id)).length, 1);
 	assert.equal((await usage(icon.id)).length, 1);
+});
+
+test('an address that carries the id of a file counts as a use of it, wherever the file is kept', async () => {
+	const file = await asset('stable.jpg');
+	const inText = await asset('stable-text.jpg');
+	const address = mediaAddress(file);
+	const entry = await page('Stable');
+	await save(entry, section(picture(address), element('text', { html: `<p>x</p><img src="${mediaAddress(inText)}">` })));
+
+	const [use] = await usage(file.id);
+	assert.deepEqual([use.id, use.places], [entry.id, ['Section 1, column 1, element 1']]);
+	assert.equal((await usage(inText.id)).length, 1);
+	await fails('DELETE', `/media/${file.id}`, undefined, 400, /used in 1 place.*Stable/);
+
+	// The file moving to another storage changes its own address, not the one in the page
+	await db.update(MediaAssetsTable).set({ url: 'https://cdn.test/moved.jpg' }).where(eq(MediaAssetsTable.id, file.id));
+	const saved = await ok('GET', `/pages/${entry.id}`);
+	await save(saved, section(picture(address)), section(picture(address)));
+	assert.deepEqual((await usage(file.id))[0].places, ['Section 1, column 1, element 1', 'Section 2, column 1, element 1']);
+	assert.deepEqual(await usage(inText.id), []);
+});
+
+test('an address with the id of a file that is not in the library is not a use of anything', async () => {
+	const entry = await page('Unknown id');
+	await save(entry, section(picture('/media/3f0a8c1e-5b2d-4c6a-9e71-0d4b2a6c8f10/ghost.jpg')));
+
+	assert.deepEqual(await db.select().from(MediaUsageTable).where(eq(MediaUsageTable.source_id, entry.id)), []);
+});
+
+test('addresses are replaced wherever they sit, including inside text, and nothing else is touched', () => {
+	const known: Record<string, string> = { '/uploads/media/a.jpg': '/media/1/a.jpg', 'https://cdn.test/b.jpg': '/media/2/b.jpg' };
+	const addressOf = (url: string) => known[url];
+	const before = {
+		url: '/uploads/media/a.jpg',
+		list: [{ imageUrl: 'https://cdn.test/b.jpg' }, { imageUrl: 'https://elsewhere.test/c.jpg' }],
+		html: '<p>x</p><img src="/uploads/media/a.jpg"><a href="https://cdn.test/b.jpg">b</a><div style="background:url(\'https://cdn.test/b.jpg\')"></div><a href="/about">about</a>',
+		plain: 'a text that mentions /uploads/media/a.jpg but is not one',
+		count: 3,
+		nothing: null,
+	};
+	const after = rewriteAddresses(before, addressOf);
+
+	assert.equal(after.url, '/media/1/a.jpg');
+	assert.deepEqual(after.list, [{ imageUrl: '/media/2/b.jpg' }, { imageUrl: 'https://elsewhere.test/c.jpg' }]);
+	assert.equal(after.html, '<p>x</p><img src="/media/1/a.jpg"><a href="/media/2/b.jpg">b</a><div style="background:url(\'/media/2/b.jpg\')"></div><a href="/about">about</a>');
+	assert.deepEqual([after.plain, after.count, after.nothing], [before.plain, 3, null]);
+	assert.equal(before.url, '/uploads/media/a.jpg');
+	assert.deepEqual(rewriteAddresses(after, addressOf), after);
+});
+
+test('the data upgrade moves saved pages, versions, covers, collections and the favicon to id-carrying addresses, and a second run changes nothing', async () => {
+	const [onPage, inText, onCover, inVersion, inItems, icon] = await Promise.all(['seven-page.jpg', 'seven-text.jpg', 'seven-cover.jpg', 'seven-version.jpg', 'seven-item.jpg', 'seven-icon.png'].map((name) => asset(name)));
+	const outside = 'https://elsewhere.test/outside.jpg';
+	const doc = (...urls: string[]) => ({ sections: urls.map((url) => section(picture(url))) }) as unknown as TPageDocument;
+
+	const [saved] = await db
+		.insert(PagesTable)
+		.values({ locale: 'id', type: 'post', title: 'Saved with storage addresses', slug: 'seven-saved', cover_url: onCover.url, document: doc(onPage.url, outside) })
+		.returning();
+	const [html] = await db
+		.insert(PagesTable)
+		.values({ locale: 'id', title: 'Text', slug: 'seven-text', document: { sections: [section(element('text', { html: `<p>x</p><img src="${inText.url}">` }))] } as unknown as TPageDocument })
+		.returning();
+	await db.insert(PageVersionsTable).values({ page_id: saved.id, version: 1, title: 'v1', document: doc(inVersion.url) });
+	const [album] = await db.insert(CollectionsTable).values({ kind: 'album', locale: 'id', title: 'Seven album', slug: 'seven-album', items: [item(inItems.url)] }).returning();
+	await db.execute(sql`INSERT INTO site_settings (key, value) VALUES ('information', ${JSON.stringify({ ...DEFAULT_INFORMATION, faviconUrl: icon.url })}::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+
+	const snapshot = async () =>
+		JSON.stringify([
+			await db.select().from(PagesTable).where(eq(PagesTable.id, saved.id)),
+			await db.select().from(PagesTable).where(eq(PagesTable.id, html.id)),
+			await db.select().from(PageVersionsTable).where(eq(PageVersionsTable.page_id, saved.id)),
+			await db.select().from(CollectionsTable).where(eq(CollectionsTable.id, album.id)),
+			(await db.execute(sql`SELECT value FROM site_settings WHERE key = 'information'`))[0],
+		]);
+	const before = await snapshot();
+	assert.ok(before.includes(onPage.url) && before.includes(icon.url));
+
+	await db.transaction((tx) => upgradeToSeven(tx));
+	const after = await snapshot();
+	for (const file of [onPage, inText, onCover, inVersion, inItems, icon]) {
+		assert.ok(after.includes(mediaAddress(file)), file.name);
+		assert.ok(!after.includes(file.url), `${file.name} still at its storage address`);
+	}
+	// What is not in the library stays as it was
+	assert.ok(after.includes(outside));
+
+	// The usage is read from the new addresses
+	assert.deepEqual((await usage(onPage.id)).map((use) => use.id), [saved.id]);
+	assert.deepEqual((await usage(onCover.id)).map((use) => use.places), [['Cover']]);
+	assert.equal((await usage(inText.id))[0].id, html.id);
+	assert.equal((await usage(inVersion.id)).length, 0);
+	assert.equal((await usage(inItems.id))[0].id, album.id);
+	assert.equal((await usage(icon.id))[0].title, 'Website information');
+
+	await db.transaction((tx) => upgradeToSeven(tx));
+	assert.equal(await snapshot(), after);
 });

@@ -41,6 +41,10 @@ const nextConfig: NextConfig = {
 			{ source: '/articles/:slug', destination: '/posts/:slug', permanent: true },
 		];
 	},
+	async rewrites() {
+		// A file of the media library is reached at /media/<id>/<name>; the app finds where it is kept
+		return { beforeFiles: [{ source: '/media/:id/:name*', destination: '/api/v1/media/:id/file' }] };
+	},
 	async headers() {
 		return [
 			{

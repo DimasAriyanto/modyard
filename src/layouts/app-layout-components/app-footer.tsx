@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { isMediaAddress } from '@/contracts/media';
 import Link from 'next/link';
 import { Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -8,6 +9,7 @@ import { cn } from '@/libs/utils';
 import { useLocalePath } from '@/providers/locale-path-provider';
 import type { TSetting } from '@/contracts';
 import type { TSiteFooter, TSiteLink } from '@/types/site';
+
 
 interface AppFooterProps {
 	settings?: TSetting;
@@ -53,7 +55,7 @@ export const AppFooter = ({ settings, site }: AppFooterProps) => {
 	const identity = (tagline: boolean) => (
 		<div className={cn('space-y-2', centered && 'flex flex-col items-center')}>
 			<div className="flex items-center gap-2">
-				{settings?.logo_url && <Image src={settings.logo_url} alt={appName} width={28} height={28} className="rounded object-contain" />}
+				{settings?.logo_url && <Image src={settings.logo_url} unoptimized={isMediaAddress(settings.logo_url)} alt={appName} width={28} height={28} className="rounded object-contain" />}
 				<span className="font-bold text-lg tracking-tight">{appName}</span>
 			</div>
 			{tagline && site?.tagline && <p className="text-sm font-medium">{site.tagline}</p>}

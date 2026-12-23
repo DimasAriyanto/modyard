@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import { MediaAssetsTable, MediaUsageTable } from '@/server/databases/schemas';
-import type { TMediaUsage } from '@/contracts/media';
+import { mediaIdOf, type TMediaUsage } from '@/contracts/media';
 
 type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -29,13 +29,20 @@ export function registerMediaSource(type: string, describe: TDescribe) {
  * transaction that saves the record. An address that is not a file of the library is ignored.
  */
 export async function replaceMediaUsage(source: TMediaSource, found: { url: string; field: string }[], executor: TExecutor = db) {
-	const urls = [...new Set(found.map((item) => item.url))];
-	const assets = urls.length ? await executor.select({ id: MediaAssetsTable.id, url: MediaAssetsTable.url }).from(MediaAssetsTable).where(inArray(MediaAssetsTable.url, urls)) : [];
-	const idOf = new Map(assets.map((asset) => [asset.url, asset.id]));
+	// An address that carries a file's id names it directly; one from before ids is matched by where the file is kept
+	const ids = [...new Set(found.map((item) => mediaIdOf(item.url)).filter((id): id is string => Boolean(id)))];
+	const urls = [...new Set(found.filter((item) => !mediaIdOf(item.url)).map((item) => item.url))];
+	const [byId, byUrl] = await Promise.all([
+		ids.length ? executor.select({ id: MediaAssetsTable.id }).from(MediaAssetsTable).where(inArray(MediaAssetsTable.id, ids)) : [],
+		urls.length ? executor.select({ id: MediaAssetsTable.id, url: MediaAssetsTable.url }).from(MediaAssetsTable).where(inArray(MediaAssetsTable.url, urls)) : [],
+	]);
+	const known = new Set(byId.map((asset) => asset.id));
+	const idOfUrl = new Map(byUrl.map((asset) => [asset.url, asset.id]));
 	// A file used twice in one place is written once
 	const rows = new Map<string, typeof MediaUsageTable.$inferInsert>();
 	for (const { url, field } of found) {
-		const assetId = idOf.get(url);
+		const own = mediaIdOf(url);
+		const assetId = own ? (known.has(own) ? own : undefined) : idOfUrl.get(url);
 		if (assetId) rows.set(`${assetId}|${field}`, { source_type: source.type, source_id: source.id, asset_id: assetId, field });
 	}
 

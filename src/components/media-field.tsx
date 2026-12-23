@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MediaPicker } from '@/components/media-picker';
 import { useCan } from '@/contexts/auth-context';
+import { mediaAddress } from '@/contracts/media';
 import { uploadImage } from '@/features/upload/apis/upload.api';
 import { toastUploadError } from '@/libs/toast';
 import { cn } from '@/libs/utils';
@@ -42,7 +43,7 @@ export function MediaField({ label, description, value, onChange, disabled, fold
 		setBusy(true);
 		try {
 			const { data } = await uploadImage({ file, folder });
-			onChange(data.url);
+			onChange(data.address);
 		} catch (error) {
 			toastUploadError(error, 'image');
 		} finally {
@@ -68,7 +69,7 @@ export function MediaField({ label, description, value, onChange, disabled, fold
 				{!disabled && (
 					<div className="flex min-w-0 flex-wrap gap-2">
 						{hasLibrary && (
-							<MediaPicker images onPick={([asset]) => onChange(asset.url)}>
+							<MediaPicker images onPick={([asset]) => onChange(mediaAddress(asset))}>
 								<Button type="button" variant="outline" size="sm">
 									<Images />
 									Library

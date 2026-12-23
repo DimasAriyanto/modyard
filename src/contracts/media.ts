@@ -62,7 +62,36 @@ export type TMediaUsage = {
 export type TUploadResult = {
 	url: string;
 	path: string;
+	/** The address to keep in documents: it carries the file's id, so it stays right if the file moves to another storage */
+	address: string;
 	asset: TMediaAsset;
 	/** True when the same content was already in the library and no second copy was stored */
 	reused: boolean;
 };
+
+const MEDIA_ADDRESS = /^\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
+
+/** A name that is safe in an address: lower case letters, digits and hyphens, with the extension of the stored file */
+function addressName(name: string, path: string) {
+	const extension = /\.(\w{1,8})$/.exec(path)?.[1]?.toLowerCase() ?? /\.(\w{1,8})$/.exec(name)?.[1]?.toLowerCase();
+	const base = name
+		.replace(/\.\w{1,8}$/, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '')
+		.slice(0, 60);
+
+	return `${base || 'file'}${extension ? `.${extension}` : ''}`;
+}
+
+/**
+ * The address a document keeps for a file of the library: it carries the id, so it stays right when the file moves to another
+ * storage. The name after the id only makes the address readable and gives the download a name
+ */
+export const mediaAddress = (asset: Pick<TMediaAsset, 'id' | 'name' | 'path'>) => `/media/${asset.id}/${addressName(asset.name, asset.path)}`;
+
+/** The id of the file an address points to, or nothing for any other address */
+export const mediaIdOf = (address: string) => MEDIA_ADDRESS.exec(address)?.[1]?.toLowerCase();
+
+/** Whether an address is a file of the library. Such an address is a redirect, which the image optimizer of Next.js does not follow */
+export const isMediaAddress = (address: string) => mediaIdOf(address) !== undefined;
