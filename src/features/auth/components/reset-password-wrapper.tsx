@@ -1,17 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@/libs/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { resetPasswordSchema, type TResetPasswordRequest } from '@/contracts';
 import { useResetPassword } from '@/features/auth/hooks/use-auth';
 import { ApiError } from '@/libs/api';
@@ -22,8 +21,6 @@ interface ResetPasswordWrapperProps {
 }
 
 export const ResetPasswordWrapper = ({ token }: ResetPasswordWrapperProps) => {
-	const [showPassword, setShowPassword] = useState(false);
-	const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
 	const t = useTranslations('auth');
 	const tReset = useTranslations('auth.resetPassword');
 
@@ -89,45 +86,13 @@ export const ResetPasswordWrapper = ({ token }: ResetPasswordWrapperProps) => {
 
 							<Field>
 								<FieldLabel htmlFor="password">{tReset('newPassword')}</FieldLabel>
-								<div className="relative">
-									<Input
-										id="password"
-										type={showPassword ? 'text' : 'password'}
-										placeholder={tReset('passwordPlaceholder')}
-										className="pr-9"
-										{...register('password')}
-									/>
-									<button
-										type="button"
-										className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-										onClick={() => setShowPassword((v) => !v)}
-										tabIndex={-1}
-									>
-										{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-									</button>
-								</div>
+								<PasswordInput id="password" placeholder={tReset('passwordPlaceholder')} {...register('password')} />
 								<FieldError errors={[errors.password]} />
 							</Field>
 
 							<Field>
 								<FieldLabel htmlFor="password_confirmation">{tReset('confirmPassword')}</FieldLabel>
-								<div className="relative">
-									<Input
-										id="password_confirmation"
-										type={showPasswordConfirm ? 'text' : 'password'}
-										placeholder={tReset('confirmPlaceholder')}
-										className="pr-9"
-										{...register('password_confirmation')}
-									/>
-									<button
-										type="button"
-										className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-										onClick={() => setShowPasswordConfirm((v) => !v)}
-										tabIndex={-1}
-									>
-										{showPasswordConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-									</button>
-								</div>
+								<PasswordInput id="password_confirmation" placeholder={tReset('confirmPlaceholder')} {...register('password_confirmation')} />
 								<FieldError errors={[errors.password_confirmation]} />
 							</Field>
 

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { TurnstileWidget } from '@/components/ui/turnstile';
 import { registerSchema, type TRegisterRequest } from '@/contracts';
@@ -20,8 +21,6 @@ import { useRegister, useGoogleAuth } from '@/features/auth/hooks/use-auth';
 import { ApiError } from '@/libs/api';
 
 export const RegisterWrapper = () => {
-	const [showPassword, setShowPassword] = useState(false);
-	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 	const [turnstileToken, setTurnstileToken] = useState('');
 	const turnstileRef = useRef<{ reset: () => void } | null>(null);
 	const t = useTranslations('auth');
@@ -134,32 +133,12 @@ export const RegisterWrapper = () => {
 								<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 									<Field>
 										<FieldLabel htmlFor="password">{tRegister('password')}</FieldLabel>
-										<div className="relative">
-											<Input id="password" type={showPassword ? 'text' : 'password'} className="pr-10" {...register('password')} />
-											<button
-												type="button"
-												onClick={() => setShowPassword((prev) => !prev)}
-												className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground"
-												tabIndex={-1}
-											>
-												{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-											</button>
-										</div>
+										<PasswordInput id="password" {...register('password')} />
 										<FieldError errors={[errors.password]} />
 									</Field>
 									<Field>
 										<FieldLabel htmlFor="password_confirmation">{tRegister('confirmPassword')}</FieldLabel>
-										<div className="relative">
-											<Input id="password_confirmation" type={showConfirmPassword ? 'text' : 'password'} className="pr-10" {...register('password_confirmation')} />
-											<button
-												type="button"
-												onClick={() => setShowConfirmPassword((prev) => !prev)}
-												className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground"
-												tabIndex={-1}
-											>
-												{showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-											</button>
-										</div>
+										<PasswordInput id="password_confirmation" {...register('password_confirmation')} />
 										<FieldError errors={[errors.password_confirmation]} />
 									</Field>
 								</div>
