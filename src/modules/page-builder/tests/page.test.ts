@@ -1237,3 +1237,80 @@ test('a section can be narrow or stretch its columns, and a picture can fill its
 	await invalid({ align: 'fill' });
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(photo({ fill: 'yes' }))] } }, 400, /Validation failed/);
 });
+
+
+const drawTable = (content: object) => {
+	const body = elementBody({ ...createElement('table'), content } as TPageElement, { sections: [] });
+
+	return body === null ? '' : renderToStaticMarkup(body as ReactElement);
+};
+
+test('a table reads its columns: numbers, rich text, links, and a heading row that is only words', async () => {
+	const columns = [{ type: 'number' }, { type: 'rich-text' }, { type: 'action', action: 'link', label: 'Visit' }];
+	const content = { header: true, caption: '', columns, rows: [['#', 'Plan', 'Site'], ['', '<p>Basic<script>alert(1)</script></p>', 'https://example.test'], ['', 'Pro', 'javascript:alert(1)']] };
+
+	// What is saved: script is stripped, an unsafe link is dropped, the heading row is left as typed
+	const page = await create('Tabel kolom');
+	const saved = await ok('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ id: 's1', settings: { background: 'none', padding: 'md', width: 'contained' }, columns: [{ id: 'c1', width: { desktop: 12, tablet: 12, mobile: 12 }, elements: [{ id: 'e1', type: 'table', settings: { align: 'left' }, content }] }] }] } });
+	const [cleaned] = saved.document.sections[0].columns[0].elements;
+	assert.deepEqual(cleaned.content.rows[0], ['#', 'Plan', 'Site']);
+	assert.ok(!cleaned.content.rows[1][1].includes('script'));
+	assert.equal(cleaned.content.rows[1][2], 'https://example.test');
+	assert.equal(cleaned.content.rows[2][2], '');
+
+	// What is shown: rows numbered from 1, the link worded by the column
+	const html = drawTable(cleaned.content);
+	assert.ok(html.includes('>1<') && html.includes('>2<'));
+	assert.ok(html.includes('href="https://example.test"') && html.includes('>Visit<'));
+});
+
+test('a table without columns looks as it always did', async () => {
+	const html = drawTable({ rows: [['A', 'B'], ['1', '2']], header: true, caption: '' });
+	assert.ok(html.includes('<th') && html.includes('>1<') && !html.includes('href'));
+});
+
+test('a table a visitor can search, sort and page keeps every row in the page and hides the rest', async () => {
+	const { arrangeRows } = await import('../elements/table/arrange');
+	const rows = [['Pear', '3'], ['Apple', '10'], ['Fig', '2'], ['Plum', '7'], ['Kiwi', '1'], ['Lime', '5'], ['Date', '9']];
+	const view = { search: true, sortable: true, pagination: true, pageSize: 5 as const };
+
+	const html = drawTable({ header: true, caption: '', rows: [['Fruit', 'Count'], ...rows], view });
+	assert.ok(html.includes('type="search"') && html.includes('Page 1 of 2'));
+	// The seventh row is in the page, only hidden, so it can still be read without script
+	assert.ok(html.includes('Date') && /<tr hidden="">(?:(?!<\/tr>).)*Date/.test(html));
+
+	// Numbers sort as numbers, words as words, and the search looks at every cell
+	const byCount = arrangeRows(rows, [{ type: 'text' }, { type: 'text' }], { query: '', sort: { index: 1, descending: true }, page: 0, size: 5 });
+	assert.deepEqual(byCount.ordered.map((row) => row[0]), ['Apple', 'Date', 'Plum', 'Lime', 'Pear', 'Fig', 'Kiwi']);
+	assert.deepEqual(arrangeRows(rows, [], { query: 'IM', sort: null, page: 0, size: 5 }).matching.map((row) => row[0]), ['Lime']);
+	assert.equal(arrangeRows(rows, [], { query: '', sort: null, page: 9, size: 5 }).current, 1);
+});
+
+test('an action column that copies shows a button, and one that links shows the link', async () => {
+	const html = drawTable({ header: true, caption: '', columns: [{ type: 'text' }, { type: 'action', action: 'copy', label: 'Copy code' }], rows: [['Code', 'Action'], ['Promo', 'SAVE10']] });
+	assert.ok(html.includes('Copy code') && html.includes('<button'));
+});
+
+test('the table editor keeps every row as wide as the table when columns are added, moved and removed', async () => {
+	const { addColumn, canAddColumn, moveColumn, removeColumn, withColumnChange } = await import('../elements/table/edit');
+	const start = { rows: [['Name', 'Code'], ['Promo', 'SAVE10']], columns: [{ type: 'text' as const }, { type: 'action' as const, action: 'copy' as const, label: 'Copy code' }] };
+
+	const added = addColumn(start);
+	assert.deepEqual(added.rows, [['Name', 'Code', ''], ['Promo', 'SAVE10', '']]);
+	assert.equal(added.columns?.length, 3);
+
+	const moved = moveColumn(added, 1, -1);
+	assert.deepEqual(moved.rows[1], ['SAVE10', 'Promo', '']);
+	assert.equal(moved.columns?.[0].type, 'action');
+	assert.equal(moveColumn(added, 0, -1), added);
+
+	// A table described by its rows only gets columns of plain text; a short row is filled out
+	assert.deepEqual(removeColumn({ rows: [['A', 'B'], ['1']] }, 0), { rows: [['B'], ['']], columns: [{ type: 'text' }] });
+	assert.equal(removeColumn({ rows: [['A']] }, 0).rows[0].length, 1);
+	assert.equal(canAddColumn({ rows: [Array(12).fill('')] }), false);
+
+	// An action column keeps its action only while it is one, and a width of auto is not stored
+	assert.deepEqual(withColumnChange(start.columns[1], { type: 'text' }), { type: 'text' });
+	assert.deepEqual(withColumnChange({ type: 'text' }, { type: 'action' }), { type: 'action', action: 'link' });
+	assert.deepEqual(withColumnChange({ type: 'text', width: 'wide' }, { width: 'auto' }), { type: 'text' });
+});

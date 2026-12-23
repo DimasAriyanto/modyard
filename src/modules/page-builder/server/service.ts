@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '@/server/errors';
 import { db } from '@/server/databases/client';
 import { DEFAULT_CONTENT_LOCALE } from '@/i18n/config';
 import { sanitizeHtml } from '@/libs/sanitize-html';
+import { cleanTable } from '../elements/table/cells';
 import { blankToNull, slugify } from '@/libs/string';
 import {
 	baseSlugSchema,
@@ -45,7 +46,11 @@ function sanitizeDocument(input: TPageDocument): TPageDocument {
 			columns: section.columns.map((column) => ({
 				...column,
 				elements: mapElements(column.elements, (element) =>
-					element.type === 'text' ? { ...element, content: { html: dropTrailingEmptyParagraphs(sanitizeHtml(element.content.html)) } } : element,
+					element.type === 'text'
+						? { ...element, content: { html: dropTrailingEmptyParagraphs(sanitizeHtml(element.content.html)) } }
+						: element.type === 'table'
+							? { ...element, content: cleanTable(element.content) }
+							: element,
 				),
 			})),
 		})),
