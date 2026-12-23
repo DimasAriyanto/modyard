@@ -1449,6 +1449,13 @@ test('a heading takes an icon, highlighted words and a line height; a list takes
 	assert.ok(roman.includes('<ol') && roman.includes('list-[lower-roman]') && roman.includes('space-y-3'));
 	assert.ok(draw(made('list', { items: ['a'], ordered: true, marker: 'square' })).includes('<ul'));
 
+	// A quote is a line on the left until it is told otherwise
+	const quote = (extra: object) => draw(made('quote', { text: 'Said', author: 'Ann', ...extra }));
+	assert.ok(quote({}).includes('border-l-4') && quote({}).includes('Ann'));
+	assert.ok(quote({ side: 'right' }).includes('border-r-4') && quote({ side: 'right' }).includes('text-right'));
+	assert.ok(quote({ variant: 'card', side: 'right' }).includes('rounded-lg') && !quote({ variant: 'card' }).includes('border-l-4'));
+	assert.ok(!quote({ hideAuthor: true }).includes('Ann'));
+
 	// The server refuses values outside the lists
 	const bad = { ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [made('list', { items: ['a'], ordered: false, marker: 'star' })] }] };
 	assert.ok(pageDocumentSchema.safeParse({ sections: [bad] }).error);
