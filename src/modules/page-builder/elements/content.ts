@@ -16,14 +16,17 @@ import { imageCollageContent } from './image-collage/content';
 import { imageContent } from './image/content';
 import { infoGridContent } from './info-grid/content';
 import { listContent } from './list/content';
+import { logoStripContent } from './logo-strip/content';
 import { paragraphContent } from './paragraph/content';
 import { pipelineContent } from './pipeline/content';
+import { pricingTableContent } from './pricing-table/content';
 import { preformattedContent } from './preformatted/content';
 import { progressContent } from './progress/content';
 import { quoteContent } from './quote/content';
 import { richTextContent } from './rich-text/content';
 import { socialContent } from './social/content';
 import { tableOfContentsContent } from './table-of-contents/content';
+import { tabsContent } from './tabs/content';
 import { tableContent } from './table/content';
 import { testimonialsContent } from './testimonials/content';
 import { textContent } from './text/content';
@@ -37,6 +40,7 @@ export const ELEMENT_CONTENT = {
 	image: imageContent,
 	table: tableContent,
 	'card-grid': cardGridContent,
+	'pricing-table': pricingTableContent,
 	form: formContent,
 	badge: badgeContent,
 	counter: counterContent,
@@ -47,6 +51,7 @@ export const ELEMENT_CONTENT = {
 	list: listContent,
 	video: videoContent,
 	accordion: accordionContent,
+	tabs: tabsContent,
 	icon: iconContent,
 	social: socialContent,
 	preformatted: preformattedContent,
@@ -54,6 +59,7 @@ export const ELEMENT_CONTENT = {
 	pipeline: pipelineContent,
 	testimonials: testimonialsContent,
 	'image-collage': imageCollageContent,
+	'logo-strip': logoStripContent,
 	'table-of-contents': tableOfContentsContent,
 } as const;
 
@@ -75,6 +81,7 @@ const ORDER = [
 	'quote',
 	'video',
 	'accordion',
+	'tabs',
 	'badge',
 	'icon',
 	'social',
@@ -85,9 +92,11 @@ const ORDER = [
 	'table',
 	'info-grid',
 	'card-grid',
+	'pricing-table',
 	'pipeline',
 	'testimonials',
 	'image-collage',
+	'logo-strip',
 	'table-of-contents',
 	'form',
 	'group',

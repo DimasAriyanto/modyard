@@ -53,7 +53,9 @@ function sanitizeDocument(input: TPageDocument): TPageDocument {
 							? { ...element, content: cleanTable(element.content) }
 							: element.type === 'accordion'
 								? { ...element, content: { ...element.content, items: element.content.items.map((item) => (item.html === undefined ? item : { ...item, html: dropTrailingEmptyParagraphs(sanitizeHtml(item.html)) })) } }
-								: element,
+								: element.type === 'tabs'
+									? { ...element, content: { ...element.content, items: element.content.items.map((item) => ({ ...item, html: dropTrailingEmptyParagraphs(sanitizeHtml(item.html)) })) } }
+									: element,
 				),
 			})),
 		})),

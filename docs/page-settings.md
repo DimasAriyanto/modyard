@@ -134,6 +134,14 @@ Every setting below is optional, so a page saved before it existed is drawn exac
 - **Contents** (`table-of-contents`): `fromLevel` and `toLevel` (H1 to H4, H2 to H4 when unset), `numbered` (1, 1.1, 1.1.1; each level restarts under a new parent), `collapsible` with `openByDefault` (a `<details>`), and `variant`. The headings are found by `outlineOf`.
 - **Video** (`video`): `poster` (for video files; YouTube and Vimeo players bring their own), `ratio`, and `title`, used as the player's title or the file's `aria-label`. A file picked from the library is an ordinary address, so the media usage scan finds it and its poster without anything added here.
 
+## Tabs, Pricing table and Logo strip
+
+Like the elements above, every setting is optional and none needs a migration.
+
+- **Tabs** (`tabs`): up to 12 items, each a `title` and `html`, the content with formatting. The server cleans the `html` like a Text (`sanitizeDocument`). The shadcn `Tabs` draws it, so the arrow keys, Home, End and the `tablist`, `tab` and `tabpanel` roles come with it; the first tab is drawn on the server. A tab without a title is left out of the page. `variant` is `pills` (a strip) or `underline`. On the canvas every tab is open one under the other, to be typed into.
+- **Pricing table** (`pricing-table`): up to 6 plans in 1 to 4 `columns`. A plan has `name`, `price` (free text, not a sum), `period`, `text`, `features` (up to 20 lines), one button (`buttonLabel`, `buttonUrl`), `highlighted` and `badge`. A plan with neither a name nor a price is left out, and one without a `buttonLabel` has no button. Only theme tokens are used (`primary`), so the look follows the theme. A plan added on the canvas starts empty: lists and switches of the one before it are not copied (`changeList`).
+- **Logo strip** (`logo-strip`): up to 30 logos (`url`, `alt`, `linkUrl`), `grayscale` (grey until the pointer is over one) and `scroll`. Scrolling is CSS only (`animate-logo-scroll` in `globals.css`): the logos are held twice, the copy is `aria-hidden`, and it pauses on hover. With `prefers-reduced-motion` the animation and the copy are gone and the logos wrap. On the canvas nothing moves. It has no canvas item controls yet: logos are added in the panel.
+
 ## Dynamic blocks: Latest posts, Gallery, Album, Downloads and the two carousels
 
 Every setting below is optional, so a page saved before it existed is drawn exactly as it was. None needs a migration.

@@ -901,7 +901,7 @@ test('items are added after another and taken out on the canvas, and the last on
 	// Other elements are left alone
 	const heading = createElement('heading');
 	assert.equal(changeItems(heading, { kind: 'add', after: 0 }), heading);
-	for (const type of ['accordion', 'info-grid', 'pipeline', 'testimonials'] as const) {
+	for (const type of ['accordion', 'tabs', 'pricing-table', 'info-grid', 'pipeline', 'testimonials'] as const) {
 		const element = createElement(type);
 		const count = (element.content as { items: unknown[] }).items.length;
 		assert.equal((changeItems(element, { kind: 'add', after: count - 1 }).content as { items: unknown[] }).items.length, count + 1);
@@ -1483,6 +1483,66 @@ test('accordion answers can be formatted, stay clean, and old plain answers stil
 	assert.ok(!first.includes('name=') && !first.includes(' open=') && first.includes('divide-y'));
 
 	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('accordion', { items: [], mode: 'all' }))] } }, 400, /./);
+});
+
+test('tabs stay clean, draw the first tab on the server, and refuse too many', async () => {
+	const page = await create('Tabbed');
+	const saved = await save(page, section(element('tabs', { items: [{ title: 'One', html: '<p onclick="x()">First <strong>tab</strong></p><script>alert(1)</script>' }, { title: 'Two', html: '<p>Second</p>' }], variant: 'underline' })));
+	const content = saved.document.sections[0].columns[0].elements[0].content;
+	assert.doesNotMatch(content.items[0].html, /script|onclick/);
+
+	const draw = (value: object) => renderToStaticMarkup(elementBody({ ...createElement('tabs'), id: 'tabs', content: value } as TPageElement, { sections: [] }, undefined, false) as ReactElement);
+	const shown = draw(content);
+	// Both titles are buttons of a tab list, and only the open tab has its content
+	assert.ok(shown.includes('role="tablist"') && shown.includes('One') && shown.includes('Two') && shown.includes('<strong>tab</strong>') && !shown.includes('Second'));
+	assert.ok(shown.includes('border-b-2'));
+	// A tab without a title is not drawn
+	assert.ok(!draw({ items: [{ title: '', html: '<p>Hidden</p>' }] }).includes('Hidden'));
+
+	const many = Array.from({ length: 13 }, () => ({ title: 'T', html: '' }));
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('tabs', { items: many }))] } }, 400, /./);
+});
+
+test('a pricing table keeps its plans, draws the one that stands out, and refuses unsafe links', async () => {
+	const page = await create('Prices');
+	const plan = { name: 'Pro', price: '$19', period: 'per month', text: 'For teams', features: ['Ten seats', 'Support'], buttonLabel: 'Buy', buttonUrl: '/buy', highlighted: true, badge: 'Popular' };
+	const saved = await save(page, section(element('pricing-table', { columns: 2, items: [{ ...plan, name: 'Free', price: 'Free', highlighted: false, badge: '' }, plan] })));
+	const content = saved.document.sections[0].columns[0].elements[0].content;
+	assert.equal(content.items.length, 2);
+
+	const draw = (value: object) => renderToStaticMarkup(elementBody({ ...createElement('pricing-table'), id: 'price', content: value } as TPageElement, { sections: [] }, undefined, false) as ReactElement);
+	const shown = draw(content);
+	assert.ok(shown.includes('$19') && shown.includes('Ten seats') && shown.includes('Popular') && shown.includes('href="/buy"') && shown.includes('border-primary'));
+	// A plan without a name or price is not drawn, and a plan with no button has none
+	assert.ok(!draw({ columns: 1, items: [{ ...plan, name: '', price: '', badge: 'Hidden' }] }).includes('Hidden'));
+	assert.ok(!draw({ columns: 1, items: [{ ...plan, buttonLabel: '' }] }).includes('href='));
+
+	// A new plan on the canvas starts empty, without the features or the highlight of the one it follows
+	const added = changeItems({ ...createElement('pricing-table'), content } as TPageElement, { kind: 'add', after: 1 });
+	const fresh = (added.content as { items: { features: string[]; highlighted?: boolean; name: string }[] }).items[2];
+	assert.deepEqual([fresh.name, fresh.features, fresh.highlighted], ['', [], false]);
+
+	const bad = { ...plan, buttonUrl: 'javascript:alert(1)' };
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('pricing-table', { columns: 1, items: [bad] }))] } }, 400, /./);
+});
+
+test('a logo strip draws its logos with links and grey, and repeats them only when it scrolls', async () => {
+	const page = await create('Clients');
+	const logos = [{ url: '/media/a.png', alt: 'Alpha', linkUrl: 'https://alpha.example' }, { url: '/media/b.png', alt: 'Beta', linkUrl: '' }, { url: '', alt: 'Nothing', linkUrl: '' }];
+	const saved = await save(page, section(element('logo-strip', { items: logos, grayscale: true, scroll: true })));
+	const content = saved.document.sections[0].columns[0].elements[0].content;
+
+	const draw = (value: object, editing = false) => renderToStaticMarkup(elementBody({ ...createElement('logo-strip'), id: 'logos', content: value } as TPageElement, { sections: [] }, undefined, editing) as ReactElement);
+	const still = draw({ ...content, scroll: false });
+	assert.ok(still.includes('alt="Alpha"') && still.includes('href="https://alpha.example"') && still.includes('grayscale') && !still.includes('animate-logo-scroll'));
+	assert.ok(!still.includes('Nothing') && still.split('<img').length === 3);
+	// Scrolling holds a hidden copy to close the loop; on the canvas nothing moves
+	const moving = draw(content);
+	assert.ok(moving.includes('animate-logo-scroll') && moving.split('<img').length === 5 && moving.includes('aria-hidden="true"'));
+	assert.ok(!draw(content, true).includes('animate-logo-scroll'));
+	assert.equal(draw({ items: [] }), '');
+
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('logo-strip', { items: [{ url: '/a.png', alt: '', linkUrl: 'javascript:alert(1)' }] }))] } }, 400, /./);
 });
 
 test('a contents list can pick its heading levels, number them, fold, and change its look', () => {

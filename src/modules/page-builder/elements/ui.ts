@@ -13,14 +13,17 @@ import { imageCollageUi } from './image-collage/ui';
 import { imageUi } from './image/ui';
 import { infoGridUi } from './info-grid/ui';
 import { listUi } from './list/ui';
+import { logoStripUi } from './logo-strip/ui';
 import { paragraphUi } from './paragraph/ui';
 import { pipelineUi } from './pipeline/ui';
+import { pricingTableUi } from './pricing-table/ui';
 import { preformattedUi } from './preformatted/ui';
 import { progressUi } from './progress/ui';
 import { quoteUi } from './quote/ui';
 import { richTextUi } from './rich-text/ui';
 import { socialUi } from './social/ui';
 import { tableOfContentsUi } from './table-of-contents/ui';
+import { tabsUi } from './tabs/ui';
 import { tableUi } from './table/ui';
 import { testimonialsUi } from './testimonials/ui';
 import { textUi } from './text/ui';
@@ -36,6 +39,7 @@ const ELEMENT_UI = {
 	image: imageUi,
 	table: tableUi,
 	'card-grid': cardGridUi,
+	'pricing-table': pricingTableUi,
 	form: formUi,
 	badge: badgeUi,
 	counter: counterUi,
@@ -46,6 +50,7 @@ const ELEMENT_UI = {
 	list: listUi,
 	video: videoUi,
 	accordion: accordionUi,
+	tabs: tabsUi,
 	icon: iconUi,
 	social: socialUi,
 	preformatted: preformattedUi,
@@ -53,6 +58,7 @@ const ELEMENT_UI = {
 	pipeline: pipelineUi,
 	testimonials: testimonialsUi,
 	'image-collage': imageCollageUi,
+	'logo-strip': logoStripUi,
 	'table-of-contents': tableOfContentsUi,
 } satisfies { [T in TFolderType]: TElementUi<T> };
 
