@@ -15,6 +15,7 @@ import { infoGridUi } from './info-grid/ui';
 import { listUi } from './list/ui';
 import { paragraphUi } from './paragraph/ui';
 import { pipelineUi } from './pipeline/ui';
+import { pricingTableUi } from './pricing-table/ui';
 import { preformattedUi } from './preformatted/ui';
 import { progressUi } from './progress/ui';
 import { quoteUi } from './quote/ui';
@@ -37,6 +38,7 @@ const ELEMENT_UI = {
 	image: imageUi,
 	table: tableUi,
 	'card-grid': cardGridUi,
+	'pricing-table': pricingTableUi,
 	form: formUi,
 	badge: badgeUi,
 	counter: counterUi,

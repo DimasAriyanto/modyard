@@ -345,7 +345,7 @@ function setTextAt<T>(root: T, path: string, value: string): T {
 export const setContentText = (element: TPageElement, path: string, value: string): TPageElement => ({ ...element, content: setTextAt(element.content, path, value) }) as TPageElement;
 
 /** Elements made of items that can be added and removed on the canvas */
-export const ITEM_TYPES = ['list', 'accordion', 'tabs', 'info-grid', 'card-grid', 'pipeline', 'testimonials'] as const;
+export const ITEM_TYPES = ['list', 'accordion', 'tabs', 'info-grid', 'card-grid', 'pricing-table', 'pipeline', 'testimonials'] as const;
 export const MAX_ITEMS = 50;
 
 export type TItemOp = { kind: 'add'; after: number } | { kind: 'remove'; index: number };
@@ -362,7 +362,7 @@ function changeList<T extends { items: unknown[] }>(content: T, op: TItemOp, fal
 	if (items.length >= MAX_ITEMS) return content;
 	// An item has the shape of the one it follows, with its texts cleared
 	const sample = items[Math.min(Math.max(op.after, 0), items.length - 1)] ?? fallback;
-	const blank = typeof sample === 'string' ? '' : Object.fromEntries(Object.entries(sample as Record<string, unknown>).map(([key, value]) => [key, typeof value === 'string' ? '' : value]));
+	const blank = typeof sample === 'string' ? '' : Object.fromEntries(Object.entries(sample as Record<string, unknown>).map(([key, value]) => [key, typeof value === 'string' ? '' : Array.isArray(value) ? [] : typeof value === 'boolean' ? false : value]));
 	const at = Math.min(Math.max(op.after + 1, 0), items.length);
 
 	return { ...content, items: [...items.slice(0, at), blank, ...items.slice(at)] };

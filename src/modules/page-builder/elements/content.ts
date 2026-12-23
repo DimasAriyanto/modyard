@@ -18,6 +18,7 @@ import { infoGridContent } from './info-grid/content';
 import { listContent } from './list/content';
 import { paragraphContent } from './paragraph/content';
 import { pipelineContent } from './pipeline/content';
+import { pricingTableContent } from './pricing-table/content';
 import { preformattedContent } from './preformatted/content';
 import { progressContent } from './progress/content';
 import { quoteContent } from './quote/content';
@@ -38,6 +39,7 @@ export const ELEMENT_CONTENT = {
 	image: imageContent,
 	table: tableContent,
 	'card-grid': cardGridContent,
+	'pricing-table': pricingTableContent,
 	form: formContent,
 	badge: badgeContent,
 	counter: counterContent,
@@ -88,6 +90,7 @@ const ORDER = [
 	'table',
 	'info-grid',
 	'card-grid',
+	'pricing-table',
 	'pipeline',
 	'testimonials',
 	'image-collage',
