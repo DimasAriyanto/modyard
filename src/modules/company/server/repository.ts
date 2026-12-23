@@ -1,7 +1,9 @@
 import { asc, count, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
 import { recordAudit } from '@/server/audit';
 import { db } from '@/server/databases/client';
+import { clearMediaUsage, replaceMediaUsage } from '@/server/media-usage';
 import { RolesTable, RoleUserTable, UsersTable } from '../../../server/databases/schemas/users.schema';
+import { COMPANY_SOURCE, logoUsage } from './media-usage';
 import { CompaniesTable, UserCompaniesTable, type TInsertCompany } from './schema';
 
 function buildFilter(search?: string) {
@@ -58,6 +60,7 @@ export const companyRepository = {
 		return db.transaction(async (tx) => {
 			const [row] = await tx.insert(CompaniesTable).values(data).returning();
 			await recordAudit(tx, { entity: 'company', entityId: row.id, action: 'create', companyId: row.id, after: row });
+			await replaceMediaUsage({ type: COMPANY_SOURCE, id: row.id }, logoUsage(row.logo_url), tx);
 
 			return row;
 		});
@@ -72,6 +75,8 @@ export const companyRepository = {
 				.where(eq(CompaniesTable.id, id))
 				.returning();
 			if (before && row) await recordAudit(tx, { entity: 'company', entityId: id, action: 'update', companyId: id, before, after: row });
+			// Left out means unchanged, so the logo is only looked at when it was part of the change
+			if (row && data.logo_url !== undefined) await replaceMediaUsage({ type: COMPANY_SOURCE, id }, logoUsage(row.logo_url), tx);
 
 			return row;
 		});
@@ -81,6 +86,7 @@ export const companyRepository = {
 		await db.transaction(async (tx) => {
 			// Role links have no foreign key to companies, so they go with the company
 			await tx.delete(RoleUserTable).where(eq(RoleUserTable.company_id, id));
+			await clearMediaUsage({ type: COMPANY_SOURCE, id }, tx);
 			const [row] = await tx.delete(CompaniesTable).where(eq(CompaniesTable.id, id)).returning();
 			if (row) await recordAudit(tx, { entity: 'company', entityId: id, action: 'delete', companyId: id, before: row });
 		});

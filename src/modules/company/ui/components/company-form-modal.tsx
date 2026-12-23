@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { MediaField } from '@/components/media-field';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,6 +36,7 @@ export function CompanyFormModal({ record, onClose }: { record: TCompany | null;
 		address: record?.address ?? '',
 		phone: record?.phone ?? '',
 		email: record?.email ?? '',
+		logo_url: record?.logo_url ?? '',
 		currency: record?.currency ?? '',
 		timezone: record?.timezone ?? '',
 		is_active: record?.is_active ?? true,
@@ -101,6 +103,7 @@ export function CompanyFormModal({ record, onClose }: { record: TCompany | null;
 							</SelectContent>
 						</Select>
 					</div>
+					<MediaField label="Logo" folder="uploads" value={values.logo_url} onChange={(address) => setField('logo_url', address)} disabled={busy} compact />
 					<div className="grid gap-4 sm:grid-cols-[140px_1fr]">
 						<div className="grid gap-2">
 							<Label htmlFor="code">Code</Label>
