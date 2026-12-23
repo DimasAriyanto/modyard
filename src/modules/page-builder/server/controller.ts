@@ -20,6 +20,7 @@ import { findCatalogSource, listCatalogSources } from '@/server/catalog';
 import { isId, resolveBlocks } from './blocks';
 import { albumService, categoryService, downloadService } from './content-service';
 import { listPublicPosts, pageService, postService } from './service';
+import { listSystemPages } from './system-pages';
 import { sitePackageService } from './site-package-service';
 import { menuService } from './site-service';
 import { applySitePackageSchema } from '../site-contracts';
@@ -91,6 +92,11 @@ const entryController = <TCreate extends { title: string; locale: 'id' | 'en' },
 
 export const pagesController = {
 	...entryController(pageService, 'Page', createPageSchema, updatePageSchema),
+
+	/** The pages the website itself needs, one per language */
+	async systemPages(c: Context) {
+		return response.ok(c, await listSystemPages());
+	},
 
 	/** What the catalog block can list, from whichever modules offer something */
 	async catalogSources(c: Context) {

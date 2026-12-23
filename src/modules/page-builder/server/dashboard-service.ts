@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import type { TWebsiteSummary } from '../site-contracts';
 import { formRepository } from './form-repository';
@@ -19,14 +19,14 @@ const entry = {
 /** What the website holds and what is unfinished, limited to the kinds of content the user may see */
 export async function websiteSummary(can: { page: boolean; post: boolean; media: boolean; form: boolean }): Promise<TWebsiteSummary> {
 	const types = (['page', 'post'] as const).filter((type) => can[type]);
-	const visible = (status: 'draft' | 'published') => and(inArray(PagesTable.type, types), eq(PagesTable.status, status));
+	const visible = (status: 'draft' | 'published') => and(isNull(PagesTable.system_role), inArray(PagesTable.type, types), eq(PagesTable.status, status));
 
 	const [counts, media, drafts, published, unread] = await Promise.all([
 		types.length
 			? db
 					.select({ type: PagesTable.type, status: PagesTable.status, total: count() })
 					.from(PagesTable)
-					.where(inArray(PagesTable.type, types))
+					.where(and(isNull(PagesTable.system_role), inArray(PagesTable.type, types)))
 					.groupBy(PagesTable.type, PagesTable.status)
 			: [],
 		can.media ? db.select({ total: count() }).from(MediaAssetsTable) : [],

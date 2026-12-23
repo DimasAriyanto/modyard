@@ -8,6 +8,7 @@ import type {
 	TPage,
 	TPageSummary,
 	TPublicPage,
+	TSystemPage,
 	TPublicPost,
 	TSavePageDocumentRequest,
 	TUpdatePageRequest,
@@ -131,3 +132,5 @@ export async function getPublicCatalogItem(source: string, id: string): Promise<
 
 	return orNull(handleResponse<TCatalogItem>(pages().public.catalog[':source'][':id'].$get(args)));
 }
+
+export const getSystemPages = () => handleResponse<TSystemPage[]>(pages().system.$get());

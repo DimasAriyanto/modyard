@@ -6,7 +6,9 @@ import { parseAsInteger, useQueryState } from 'nuqs';
 import { Info, LayoutTemplate, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { DataTable } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
 import {
@@ -22,11 +24,13 @@ import {
 import { useAuthContext } from '@/contexts/auth-context';
 import { toastDeleteError, toastMutationError } from '@/libs/toast';
 import type { TPageEntry } from '@/modules/page-builder/contracts';
-import { useDeletePage, usePages, useUnpublishPage } from '@/modules/page-builder/ui/hooks/use-page';
+import { useDeletePage, usePages, useSystemPages, useUnpublishPage } from '@/modules/page-builder/ui/hooks/use-page';
 import { createPageColumns } from './page-columns';
 import { PageFormModal } from './page-form-modal';
 import { PageTemplateDialog } from './editor/template-dialog';
 import { SitePackageDialog } from './site-package-dialog';
+
+const SYSTEM_PAGE_LABELS: Record<string, string> = { 'not-found': 'Page not found (404)' };
 
 export function PageListWrapper() {
 	const router = useRouter();
@@ -49,6 +53,7 @@ export function PageListWrapper() {
 	const canPackage = role === 'admin' || ['menu.page.manage', 'menu.navigation.manage', 'menu.form.manage'].every((key) => (permissions ?? []).includes(key));
 
 	const { data, isLoading, isError } = usePages('page', { page, limit, search: keywords ?? undefined });
+	const { data: systemPages } = useSystemPages();
 	const deleteMutation = useDeletePage('page');
 	const unpublishMutation = useUnpublishPage('page');
 
@@ -128,6 +133,28 @@ export function PageListWrapper() {
 				isError={isError}
 				isLoading={isLoading}
 			/>
+
+			{canManage && !!systemPages?.data?.length && (
+				<div className="mt-6 rounded-lg border p-4">
+					<h2 className="text-sm font-semibold">System pages</h2>
+					<p className="mb-3 text-sm text-muted-foreground">Pages the website shows by itself. While one is a draft, the website keeps its built-in version.</p>
+					<ul className="divide-y">
+						{systemPages.data.map((item) => (
+							<li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+								<span>
+									{(item.role && SYSTEM_PAGE_LABELS[item.role]) ?? item.role} <span className="text-muted-foreground">({item.locale.toUpperCase()})</span>
+								</span>
+								<span className="flex items-center gap-3">
+									<StatusBadge status={item.status}>{item.status === 'published' ? 'Published' : 'Draft'}</StatusBadge>
+									<Link href={`/gundala-admin/d/page-builder/${item.id}`} className="text-primary hover:underline">
+										Edit
+									</Link>
+								</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
 
 			<SitePackageDialog open={packaging} onClose={() => setPackaging(false)} />
 

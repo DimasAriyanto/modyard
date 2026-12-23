@@ -592,6 +592,13 @@ export const publicListQuerySchema = z.object({
 export type TPageStatus = TContentStatus;
 export type TEntryType = 'page' | 'post';
 
+/** The pages the website itself needs, each with a fixed role and one version per language */
+export const SYSTEM_PAGE_ROLES = ['not-found'] as const;
+export type TSystemPageRole = (typeof SYSTEM_PAGE_ROLES)[number];
+
+/** One language of a system page, as the admin lists it */
+export type TSystemPage = { id: string; role: string | null; locale: string; title: string; status: TPageStatus; updated_at: string };
+
 /** One language of a page or post */
 export type TPageEntry = {
 	id: string;

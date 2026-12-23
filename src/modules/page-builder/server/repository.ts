@@ -12,6 +12,8 @@ function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 	const keyword = `%${search}%`;
 
 	return and(
+		// A system page is edited from its own list, not found among the pages
+		isNull(PagesTable.system_role),
 		type ? eq(PagesTable.type, type) : undefined,
 		search ? or(ilike(PagesTable.title, keyword), ilike(PagesTable.slug, keyword)) : undefined,
 		status ? eq(PagesTable.status, status) : undefined,
@@ -22,6 +24,7 @@ function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 /** Published, and for posts, not scheduled for later */
 const isLive = (type: TEntryType) =>
 	and(
+		isNull(PagesTable.system_role),
 		eq(PagesTable.type, type),
 		eq(PagesTable.status, 'published'),
 		type === 'post' ? lte(PagesTable.published_at, new Date().toISOString()) : undefined,
