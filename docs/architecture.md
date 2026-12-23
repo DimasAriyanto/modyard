@@ -72,6 +72,11 @@ in `src/features/media`, the picker in `src/components/media-picker.tsx` and the
   ship a module upgrade that runs `adoptStoredFile` over the existing addresses (see `src/modules/product/upgrades/3.ts`).
   `npm run media:index` does the same for the core pictures, and `npm run media:hash` fills in missing hashes. Both can be
   run again safely.
+- **Cleaning up.** The Media screen has an "Unused files" view: files older than a week (`UNUSED_AFTER_DAYS`) that no record
+  uses. They are deleted only when someone picks them, and the server checks each again, so a file used or uploaded since
+  the list was shown is skipped. Every deleted file is written to the audit log. A file used by an address the library does
+  not track (not registered by its module) looks unused, so register every module that keeps file addresses.
+  `npm run media:scan` only reads: it lists files in the upload folders (local or Supabase) that have no library record.
 - **User photos** keep the plain upload form; they are only indexed, and a photo from another site is ignored.
 
 ## Companies and branches
