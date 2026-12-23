@@ -3,7 +3,7 @@
 import { AlignCenter, ArrowDown, ArrowUp, Columns2, Image as ImageIcon, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, RectangleHorizontal, RectangleVertical, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { DOWNLOAD_LAYOUTS, GALLERY_GAPS, POST_VARIANTS, type TPageBlock } from '@/modules/page-builder/contracts';
+import { DOWNLOAD_LAYOUTS, GALLERY_GAPS, POST_VARIANTS, SLIDE_POSITIONS, SLIDE_TEXT_ORDERS, type TPageBlock } from '@/modules/page-builder/contracts';
 import { useCategories, useCollections } from '@/modules/page-builder/ui/hooks/use-content';
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { ChoiceField } from './choice-field';
@@ -195,9 +195,11 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 					<ChoiceField buttons label="Autoplay (seconds per slide)" value={String(block.autoplay)} options={[['0', 'Off'], ['3', '3'], ['5', '5'], ['8', '8']]} onChange={(v) => patch(block, { autoplay: Number(v) })} />
 					<SwitchField label="Arrows" checked={block.showArrows} onChange={(showArrows) => patch(block, { showArrows })} />
 					<SwitchField label="Dots" checked={block.showDots} onChange={(showDots) => patch(block, { showDots })} />
+					<ChoiceField buttons label="Words on the slide" value={block.contentPosition ?? 'center'} options={[['left', 'Left'], ['center', 'Middle'], ['right', 'Right'], ['bottom', 'Bottom']]} onChange={(v) => patch(block, { contentPosition: v as (typeof SLIDE_POSITIONS)[number] })} />
+					<ChoiceField buttons label="Small text" value={block.textOrder ?? 'subtitle-first'} options={[['subtitle-first', 'Above the title'], ['title-first', 'Under the title']]} onChange={(v) => patch(block, { textOrder: v as (typeof SLIDE_TEXT_ORDERS)[number] })} />
 					<ItemsField
 						noun="slide"
-						items={block.items}
+						items={block.items.map((item) => ({ ...item, secondaryLabel: item.secondaryLabel ?? '', secondaryUrl: item.secondaryUrl ?? '' }))}
 						fields={[
 							{ key: 'imageUrl', label: 'Image', kind: 'image' },
 							{ key: 'imageAlt', label: 'Image description' },
@@ -206,8 +208,10 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 							{ key: 'text', label: 'Text', kind: 'textarea' },
 							{ key: 'linkLabel', label: 'Button label' },
 							{ key: 'linkUrl', label: 'Button link' },
+							{ key: 'secondaryLabel', label: 'Second button label' },
+							{ key: 'secondaryUrl', label: 'Second button link' },
 						]}
-						blank={{ imageUrl: '', imageAlt: '', subtitle: '', title: '', text: '', linkLabel: '', linkUrl: '' }}
+						blank={{ imageUrl: '', imageAlt: '', subtitle: '', title: '', text: '', linkLabel: '', linkUrl: '', secondaryLabel: '', secondaryUrl: '' }}
 						max={20}
 						onChange={(items) => patch(block, { items })}
 					/>

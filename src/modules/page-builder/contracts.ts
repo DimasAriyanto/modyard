@@ -259,6 +259,8 @@ const height = z.number().int().min(200).max(900);
 
 export const POST_VARIANTS = ['grid', 'featured', 'list'] as const;
 export const GALLERY_GAPS = ['sm', 'md', 'lg'] as const;
+export const SLIDE_POSITIONS = ['center', 'left', 'right', 'bottom'] as const;
+export const SLIDE_TEXT_ORDERS = ['subtitle-first', 'title-first'] as const;
 export const DOWNLOAD_LAYOUTS = ['list', 'grid'] as const;
 /** The most pictures a gallery or album can be cut to */
 export const MAX_GALLERY_LIMIT = 60;
@@ -285,7 +287,25 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		autoplay: z.number().int().min(0).max(60),
 		showArrows: z.boolean(),
 		showDots: z.boolean(),
-		items: items({ imageUrl: sourceUrl, imageAlt: text(300), subtitle: text(150), title: text(300), text: text(2000), linkLabel: text(100), linkUrl }, 20),
+		/** Where the words sit on the slide; the middle when unset */
+		contentPosition: z.enum(SLIDE_POSITIONS).optional(),
+		/** Whether the small text comes above the title or under it */
+		textOrder: z.enum(SLIDE_TEXT_ORDERS).optional(),
+		items: items(
+			{
+				imageUrl: sourceUrl,
+				imageAlt: text(300),
+				subtitle: text(150),
+				title: text(300),
+				text: text(2000),
+				linkLabel: text(100),
+				linkUrl,
+				/** A second, quieter button beside the first */
+				secondaryLabel: text(100).optional(),
+				secondaryUrl: linkUrl.optional(),
+			},
+			20,
+		),
 	}),
 	block('card-carousel', {
 		heading: text(300),

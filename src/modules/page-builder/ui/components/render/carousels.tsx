@@ -11,6 +11,15 @@ import { ButtonLink, Card, Picture } from './parts';
 
 type TBlockOf<T extends TPageBlock['type']> = Extract<TPageBlock, { type: T }>;
 
+// Literal class names, so Tailwind finds them
+const SLIDE_POSITION = {
+	center: { box: 'justify-center text-center', inner: 'items-center' },
+	left: { box: 'justify-start text-left', inner: 'items-start' },
+	right: { box: 'justify-end text-right', inner: 'items-end' },
+	bottom: { box: 'items-end justify-center text-center pb-12', inner: 'items-center' },
+} as const;
+const BUTTON_ROW = { center: 'justify-center', left: 'justify-start', right: 'justify-end', bottom: 'justify-center' } as const;
+
 const PER_VIEW = ['', '', '@2xl:basis-1/2', '@2xl:basis-1/2 @5xl:basis-1/3', '@2xl:basis-1/2 @5xl:basis-1/4'];
 
 /** In the editor a carousel must not move by itself, nor fight the drag that reorders sections */
@@ -39,6 +48,11 @@ export function SlideCarousel({ block, editing, inline }: { block: TBlockOf<'car
 	}, [api, editing, paused, block.autoplay]);
 
 	const several = block.items.length > 1;
+	const position = block.contentPosition ?? 'center';
+	// A slide is a column, so the order of its words is the order of its boxes
+	const titleFirst = block.textOrder === 'title-first';
+	const above = titleFirst ? 'order-2' : 'order-1';
+	const below = titleFirst ? 'order-1' : 'order-2';
 
 	return (
 		<Carousel
@@ -52,31 +66,45 @@ export function SlideCarousel({ block, editing, inline }: { block: TBlockOf<'car
 			<CarouselContent className="ml-0">
 				{block.items.map((slide, index) => (
 					<CarouselItem key={index} className="pl-0">
-						<div className={cn('relative flex items-center justify-center overflow-hidden px-14 py-10 text-center', slide.imageUrl ? 'text-white' : 'bg-muted text-foreground')} style={{ minHeight: block.minHeight }}>
+						<div className={cn('relative flex overflow-hidden px-14 py-10', position === 'bottom' ? '' : 'items-center', SLIDE_POSITION[position].box, slide.imageUrl ? 'text-white' : 'bg-muted text-foreground')} style={{ minHeight: block.minHeight }}>
 							{slide.imageUrl && (
 								<>
 									<Picture src={slide.imageUrl} alt={slide.imageAlt} className="absolute inset-0 h-full w-full object-cover" />
 									<div className="absolute inset-0 bg-black/40" />
 								</>
 							)}
-							<div className="relative flex max-w-2xl flex-col items-center gap-3">
+							<div className={cn('relative flex max-w-2xl flex-col gap-3', SLIDE_POSITION[position].inner)}>
 								{inline ? (
 									<>
-										{(slide.subtitle || inline.active) && <InlineText as="p" single value={slide.subtitle} placeholder="Subtitle" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.subtitle`, text)} className="text-sm font-semibold uppercase opacity-80" />}
-										<InlineText as="h2" single value={slide.title} placeholder="Title" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className="text-3xl font-bold tracking-tight @2xl:text-5xl" />
-										{(slide.text || inline.active) && <InlineText as="p" value={slide.text} placeholder="Description" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="whitespace-pre-line opacity-90" />}
-										{(slide.linkLabel || inline.active) && (
-											<ButtonLink label={slide.linkLabel} url={slide.linkUrl}>
-												<InlineText as="span" single value={slide.linkLabel} placeholder="Button" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.linkLabel`, text)} />
-											</ButtonLink>
+										{(slide.subtitle || inline.active) && <InlineText as="p" single value={slide.subtitle} placeholder="Subtitle" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.subtitle`, text)} className={cn('text-sm font-semibold uppercase opacity-80', above)} />}
+										<InlineText as="h2" single value={slide.title} placeholder="Title" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.title`, text)} className={cn('text-3xl font-bold tracking-tight @2xl:text-5xl', below)} />
+										{(slide.text || inline.active) && <InlineText as="p" value={slide.text} placeholder="Description" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.text`, text)} className="order-3 whitespace-pre-line opacity-90" />}
+										{(slide.linkLabel || slide.secondaryLabel || inline.active) && (
+											<div className={cn('order-4 flex flex-wrap gap-3', BUTTON_ROW[position])}>
+												{(slide.linkLabel || inline.active) && (
+													<ButtonLink label={slide.linkLabel} url={slide.linkUrl}>
+														<InlineText as="span" single value={slide.linkLabel} placeholder="Button" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.linkLabel`, text)} />
+													</ButtonLink>
+												)}
+												{(slide.secondaryLabel || inline.active) && (
+													<ButtonLink label={slide.secondaryLabel ?? ''} url={slide.secondaryUrl ?? ''} variant="outline">
+														<InlineText as="span" single value={slide.secondaryLabel ?? ''} placeholder="Second button" active={inline.active} onCommit={(text) => inline.onText(`items.${index}.secondaryLabel`, text)} />
+													</ButtonLink>
+												)}
+											</div>
 										)}
 									</>
 								) : (
 									<>
-										{slide.subtitle && <p className="text-sm font-semibold uppercase opacity-80">{plain(slide.subtitle)}</p>}
-										{slide.title && <h2 className="text-3xl font-bold tracking-tight @2xl:text-5xl">{plain(slide.title)}</h2>}
-										{slide.text && <p className="whitespace-pre-line opacity-90">{plain(slide.text)}</p>}
-										{slide.linkLabel && <ButtonLink label={slide.linkLabel} url={slide.linkUrl} />}
+										{slide.subtitle && <p className={cn('text-sm font-semibold uppercase opacity-80', above)}>{plain(slide.subtitle)}</p>}
+										{slide.title && <h2 className={cn('text-3xl font-bold tracking-tight @2xl:text-5xl', below)}>{plain(slide.title)}</h2>}
+										{slide.text && <p className="order-3 whitespace-pre-line opacity-90">{plain(slide.text)}</p>}
+										{(slide.linkLabel || slide.secondaryLabel) && (
+											<div className={cn('order-4 flex flex-wrap gap-3', BUTTON_ROW[position])}>
+												{slide.linkLabel && <ButtonLink label={slide.linkLabel} url={slide.linkUrl} />}
+												{slide.secondaryLabel && <ButtonLink label={slide.secondaryLabel} url={slide.secondaryUrl ?? ''} variant="outline" />}
+											</div>
+										)}
 									</>
 								)}
 							</div>

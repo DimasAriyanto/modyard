@@ -1639,3 +1639,41 @@ test('the card carousel takes spacing, arrows and autoplay settings, and an old 
 		await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision, document: { sections: [{ ...createBlockSection('card-carousel'), block: { ...withCards, ...bad } }] } }, 400, /./);
 	}
 });
+
+test('the carousel can place its words, order them, and show a second button; an old slide looks the same', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const base = createBlockSection('carousel').block as Extract<TPageBlock, { type: 'carousel' }>;
+	const slide = { imageUrl: '', imageAlt: '', subtitle: 'Small', title: 'Big', text: 'Words', linkLabel: 'Go', linkUrl: '/a' };
+	const draw = (extra: object, item: object = {}) => renderToStaticMarkup(h(BlockView, { block: { ...base, items: [{ ...slide, ...item }], ...extra } as TPageBlock, editing: false }));
+
+	// Nothing set: in the middle, the small text above, a single button
+	const first = draw({});
+	assert.ok(first.includes('justify-center text-center') && first.includes('items-center') && first.includes('href="/a"'));
+	assert.ok(first.includes('order-1">Small') && first.includes('order-2">Big') && !first.includes('variant') && first.split('data-slot="button"').length - 1 === 1);
+
+	assert.ok(draw({ contentPosition: 'left' }).includes('justify-start text-left'));
+	assert.ok(draw({ contentPosition: 'right' }).includes('justify-end text-right'));
+	const bottom = draw({ contentPosition: 'bottom' });
+	assert.ok(bottom.includes('items-end justify-center') && bottom.includes('pb-12'));
+
+	// The small text can go under the title
+	const swapped = draw({ textOrder: 'title-first' });
+	assert.ok(swapped.includes('order-2">Small') && swapped.includes('order-1">Big'));
+
+	// A second, outlined button beside the first, or on its own
+	const two = draw({}, { secondaryLabel: 'More', secondaryUrl: '/b' });
+	assert.equal(two.split('data-slot="button"').length - 1, 2);
+	assert.ok(two.includes('href="/b"') && two.includes('border border-current'));
+	assert.equal(draw({}, { linkLabel: '', secondaryLabel: 'More', secondaryUrl: '/b' }).split('data-slot="button"').length - 1, 1);
+
+	// Its address follows the language of the page like the first one
+	const { localizeLinks } = await import('@/modules/page-builder/ui/localize-links');
+	const doc = { sections: [{ ...createSection(1), block: { ...base, items: [{ ...slide, secondaryLabel: 'More', secondaryUrl: '/b' }] } }] } as unknown as TPageDocument;
+	assert.equal(((localizeLinks(doc, (href) => `/id${href}`).sections[0].block as { items: { secondaryUrl: string }[] }).items[0]).secondaryUrl, '/id/b');
+
+	const page = await create('Slides page');
+	for (const bad of [{ contentPosition: 'top' }, { textOrder: 'random' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('carousel'), block: { ...base, ...bad } }] } }, 400, /./);
+	}
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('carousel'), block: { ...base, items: [{ ...slide, secondaryUrl: 'javascript:alert(1)' }] } }] } }, 400, /./);
+});
