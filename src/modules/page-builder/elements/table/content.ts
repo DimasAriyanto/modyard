@@ -32,6 +32,9 @@ const tableView = z.object({
 	pageSize: z.union([z.literal(5), z.literal(10), z.literal(25), z.literal(50)]).optional(),
 });
 
+export type TTableColumn = z.infer<typeof tableColumn>;
+export type TTableView = z.infer<typeof tableView>;
+
 export const tableContent = defineContent({
 	label: 'Table',
 	shape: {

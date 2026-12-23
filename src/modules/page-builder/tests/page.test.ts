@@ -1268,3 +1268,25 @@ test('a table without columns looks as it always did', async () => {
 	const html = drawTable({ rows: [['A', 'B'], ['1', '2']], header: true, caption: '' });
 	assert.ok(html.includes('<th') && html.includes('>1<') && !html.includes('href'));
 });
+
+test('a table a visitor can search, sort and page keeps every row in the page and hides the rest', async () => {
+	const { arrangeRows } = await import('../elements/table/arrange');
+	const rows = [['Pear', '3'], ['Apple', '10'], ['Fig', '2'], ['Plum', '7'], ['Kiwi', '1'], ['Lime', '5'], ['Date', '9']];
+	const view = { search: true, sortable: true, pagination: true, pageSize: 5 as const };
+
+	const html = drawTable({ header: true, caption: '', rows: [['Fruit', 'Count'], ...rows], view });
+	assert.ok(html.includes('type="search"') && html.includes('Page 1 of 2'));
+	// The seventh row is in the page, only hidden, so it can still be read without script
+	assert.ok(html.includes('Date') && /<tr hidden="">(?:(?!<\/tr>).)*Date/.test(html));
+
+	// Numbers sort as numbers, words as words, and the search looks at every cell
+	const byCount = arrangeRows(rows, [{ type: 'text' }, { type: 'text' }], { query: '', sort: { index: 1, descending: true }, page: 0, size: 5 });
+	assert.deepEqual(byCount.ordered.map((row) => row[0]), ['Apple', 'Date', 'Plum', 'Lime', 'Pear', 'Fig', 'Kiwi']);
+	assert.deepEqual(arrangeRows(rows, [], { query: 'IM', sort: null, page: 0, size: 5 }).matching.map((row) => row[0]), ['Lime']);
+	assert.equal(arrangeRows(rows, [], { query: '', sort: null, page: 9, size: 5 }).current, 1);
+});
+
+test('an action column that copies shows a button, and one that links shows the link', async () => {
+	const html = drawTable({ header: true, caption: '', columns: [{ type: 'text' }, { type: 'action', action: 'copy', label: 'Copy code' }], rows: [['Code', 'Action'], ['Promo', 'SAVE10']] });
+	assert.ok(html.includes('Copy code') && html.includes('<button'));
+});

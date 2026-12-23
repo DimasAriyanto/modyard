@@ -1,49 +1,49 @@
 import { Table2 } from 'lucide-react';
-import { sanitizeHtml } from '@/libs/sanitize-html';
 import { InlineText } from '@/modules/page-builder/ui/components/render/inline-text';
 import { plain } from '@/modules/page-builder/ui/components/render/plain-text';
 import { SwitchField, TextField } from '@/modules/page-builder/ui/components/editor/fields';
 import { defineUi } from '../ui-types';
 import { patchOf } from '../patch';
-import { safeLink } from './cells';
-import type { TTableColumnType } from './content';
+import { cellContent, PLAIN_COLUMN } from './cell';
+import type { TTableColumn } from './content';
+import { TableView } from './table-view';
 
 const WIDTH_CLASS = { auto: '', narrow: 'w-16', wide: 'w-1/2' } as const;
-
-type TColumn = { type: TTableColumnType; width?: keyof typeof WIDTH_CLASS; action?: 'copy' | 'link'; label?: string };
-const PLAIN_COLUMN: TColumn = { type: 'text' };
 
 export const tableUi = defineUi('table', {
 	icon: Table2,
 	inline: true,
-	body: ({ element, inline }) => {
+	body: ({ element, editing, inline }) => {
 		// On the canvas every row is shown, so a cell is found by the position it has in the content
 		const all = element.content.rows.map((row, rowIndex) => ({ row, rowIndex }));
 		const rows = inline ? all : all.filter(({ row }) => row.some((cell) => cell.trim()));
 		if (!rows.length) return null;
 		const head = element.content.header ? rows[0] : null;
-		const columns: TColumn[] = element.content.columns ?? [];
+		const columns: TTableColumn[] = element.content.columns ?? [];
 		const columnAt = (index: number) => columns[index] ?? PLAIN_COLUMN;
 		const widthOf = (index: number) => WIDTH_CLASS[columnAt(index).width ?? 'auto'];
 
 		const headCell = (value: string, rowIndex: number, index: number) =>
 			inline ? <InlineText as="span" single value={value} placeholder="Cell" active={inline.active} onCommit={(text) => inline.onText(`rows.${rowIndex}.${index}`, text)} /> : plain(value);
 
-		// `number` is the place of the row among the data rows, so it follows the rows however they are listed
 		const cell = (value: string, rowIndex: number, index: number, number: number) => {
 			const column = columnAt(index);
-			if (column.type === 'number') return number;
-			if (column.type === 'rich-text') return value.replace(/<p[^>]*><\/p>/g, '') ? <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }} /> : null;
-			if (column.type === 'action' && column.action === 'link') {
-				const href = safeLink(value);
-				return href ? <a href={href} className="underline underline-offset-2">{column.label || 'Open'}</a> : null;
+			// Text that can be typed over where it stands; the other kinds are shown as they will be
+			if (inline && (column.type === 'text' || column.type === 'long-text')) {
+				return <InlineText as="span" single={column.type !== 'long-text'} value={value} placeholder="Cell" active={inline.active} onCommit={(text) => inline.onText(`rows.${rowIndex}.${index}`, text)} />;
 			}
-			if (inline) return <InlineText as="span" single={column.type !== 'long-text'} value={value} placeholder="Cell" active={inline.active} onCommit={(text) => inline.onText(`rows.${rowIndex}.${index}`, text)} />;
 
-			return column.type === 'long-text' ? <span className="whitespace-pre-line">{plain(value)}</span> : plain(value);
+			return cellContent(value, column, number);
 		};
 
 		const body = rows.slice(head ? 1 : 0);
+
+		// Search, sorting, paging and copying need script; a table that uses none of them stays plain markup
+		const { view } = element.content;
+		const live = !editing && !inline && (view?.search || view?.sortable || view?.pagination || columns.some((column) => column.action === 'copy'));
+		if (live) {
+			return <TableView caption={element.content.caption} head={head?.row ?? null} rows={body.map(({ row }) => row)} columns={columns} view={view ?? {}} />;
+		}
 
 		return (
 			<div className="overflow-x-auto">
