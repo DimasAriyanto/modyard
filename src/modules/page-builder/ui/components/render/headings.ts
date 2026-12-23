@@ -13,14 +13,14 @@ export function withHeadingIds(html: string, elementId: string) {
 	return html.replace(/<h([1-4])>/g, (_, level: string) => `<h${level} id="${headingAnchor(elementId, index++)}">`);
 }
 
-/** The h2 to h4 headings of a Text, for the contents list. Same order and count as `withHeadingIds` */
-export function textHeadings(html: string, elementId: string) {
+/** The headings of a Text from level `from` down, for the contents list. Same order and count as `withHeadingIds` */
+export function textHeadings(html: string, elementId: string, from = 2) {
 	const found: { anchor: string; level: number; label: string }[] = [];
 	let index = 0;
 	for (const [, level, inner] of sanitizeHtml(html).matchAll(/<h([1-4])>([\s\S]*?)<\/h\1>/g)) {
 		const anchor = headingAnchor(elementId, index++);
 		const label = inner.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
-		if (Number(level) > 1 && label) found.push({ anchor, level: Number(level), label });
+		if (Number(level) >= from && label) found.push({ anchor, level: Number(level), label });
 	}
 
 	return found;

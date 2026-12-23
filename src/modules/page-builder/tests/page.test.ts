@@ -1484,3 +1484,33 @@ test('accordion answers can be formatted, stay clean, and old plain answers stil
 
 	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('accordion', { items: [], mode: 'all' }))] } }, 400, /./);
 });
+
+test('a contents list can pick its heading levels, number them, fold, and change its look', () => {
+	const head = (text: string, level: number) => ({ ...createElement('heading'), content: { text, level } }) as TPageElement;
+	const doc = (contents: TPageElement) => ({ sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [head('Title', 1), head('Part', 2), head('Step', 3), head('Detail', 4), head('Next part', 2), contents] }] }] });
+	const draw = (content: object) => {
+		const contents = { ...createElement('table-of-contents'), content } as TPageElement;
+
+		return renderToStaticMarkup(elementBody(contents, doc(contents)) as ReactElement);
+	};
+
+	// Unset: the headings of level 2 down, in a box, as before
+	const first = draw({ title: 'In this page' });
+	assert.ok(first.includes('Part') && first.includes('Detail') && !first.includes('>Title<') && first.includes('rounded-lg border') && !first.includes('<details'));
+
+	// The range, with the level 1 heading allowed in
+	const ranged = draw({ title: '', fromLevel: 1, toLevel: 2 });
+	assert.ok(ranged.includes('>Title<') && ranged.includes('Next part') && !ranged.includes('Step'));
+
+	// Numbers count up per level and restart under a new parent
+	const numbered = draw({ title: '', numbered: true });
+	assert.ok(numbered.includes('>1<') && numbered.includes('>1.1<') && numbered.includes('>1.1.1<') && numbered.includes('>2<'));
+
+	// Folding, closed or open at the start
+	const folded = draw({ title: 'Jump to', collapsible: true });
+	assert.ok(folded.includes('<details>') && folded.includes('<summary'));
+	assert.ok(draw({ title: 'Jump to', collapsible: true, openByDefault: true }).includes('<details open=""'));
+
+	// Other looks
+	assert.ok(!draw({ title: '', variant: 'plain' }).includes('rounded-lg') && draw({ title: '', variant: 'line' }).includes('border-l-2'));
+});
