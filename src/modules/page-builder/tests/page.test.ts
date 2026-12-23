@@ -1344,3 +1344,29 @@ test('a button element holds several buttons, each with a style, and can save a 
 	assert.equal((await save({ label: 'A', url: '', variant: 'rainbow', newTab: false })).status, 400);
 	assert.ok((await save({ label: 'A', url: '', variant: 'primary', newTab: false, moreButtons: [extra] })).status < 300);
 });
+
+test('cards can be features with an icon and a badge, in another shape, with a button, and in a colour of the theme', async () => {
+	const draw = (content: object) => {
+		const body = elementBody({ ...createElement('card-grid'), content } as TPageElement, { sections: [] });
+
+		return body === null ? '' : renderToStaticMarkup(body as ReactElement);
+	};
+	const card = { imageUrl: '/a.png', title: 'Fast', text: 'Quick', linkUrl: '/go', linkLabel: 'Go' };
+
+	// As before: a 16:9 picture, a text link, a light line, no icon or badge
+	const plainHtml = draw({ columns: 3, items: [{ ...card, icon: 'Star', badge: 'New', tone: 'primary' }] });
+	assert.ok(plainHtml.includes('aspect-video') && plainHtml.includes('Go →') && !plainHtml.includes('>New<') && !plainHtml.includes('data-slot="button"'));
+
+	const rich = draw({ columns: 2, variant: 'feature', cardStyle: 'filled', ratio: 'portrait', linkStyle: 'button', items: [{ ...card, icon: 'Star', badge: 'New', tone: 'primary' }, { ...card, tone: 'muted' }, card] });
+	assert.ok(rich.includes('>New<') && rich.includes('<svg') && rich.includes('aspect-[4/5]') && rich.includes('data-slot="button"'));
+	assert.ok(rich.includes('bg-primary text-primary-foreground') && rich.includes('bg-muted'));
+	// A card with no colour of its own keeps the tint of the look; one with a colour is not tinted twice
+	assert.equal((rich.match(/bg-current\/5/g) ?? []).length, 1);
+
+	// The saved page refuses a shape or a colour the theme does not have
+	const page = await create('Kartu kaya');
+	const save = (content: object) => call('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ id: 's1', settings: { background: 'none', padding: 'md', width: 'contained' }, columns: [{ id: 'c1', width: { desktop: 12, tablet: 12, mobile: 12 }, elements: [{ id: 'e1', type: 'card-grid', settings: { align: 'left' }, content }] }] }] } });
+	assert.equal((await save({ columns: 2, ratio: 'circle', items: [card] })).status, 400);
+	assert.equal((await save({ columns: 2, items: [{ ...card, tone: '#ff0000' }] })).status, 400);
+	assert.ok((await save({ columns: 2, variant: 'feature', items: [{ ...card, tone: 'muted', icon: 'Star' }] })).status < 300);
+});

@@ -1,5 +1,6 @@
 /** Small pieces shared by elements and blocks */
 import { cn } from '@/libs/utils';
+import { Icon, type IconName } from '@/components/icon';
 import { InlineText } from './inline-text';
 import { plain } from './plain-text';
 
@@ -62,18 +63,41 @@ interface CardProps {
 	text: string;
 	linkUrl: string;
 	linkLabel: string;
+	icon?: string;
+	badge?: string;
+	tone?: 'default' | 'muted' | 'primary';
 }
 
-/** On the editor canvas the texts of a card are typed in place; `onText` gets `title`, `text` or `linkLabel` */
-type TCardInline = { active: boolean; onText: (field: 'title' | 'text' | 'linkLabel', text: string) => void };
+/** How the cards of one element look. Left out, a card is as it was before these existed */
+export type TCardLook = { variant?: 'standard' | 'feature'; cardStyle?: 'default' | 'outline' | 'filled'; ratio?: 'video' | 'square' | 'portrait' | 'wide'; linkStyle?: 'link' | 'button' };
 
-export function Card({ imageUrl, title, text, linkUrl, linkLabel, inline }: CardProps & { inline?: TCardInline }) {
+// Literal class names, so Tailwind finds them
+const CARD_STYLE_CLASS = { default: 'border border-current/15', outline: 'border-2 border-current/40', filled: 'border border-transparent bg-current/5' } as const;
+const CARD_RATIO_CLASS = { video: 'aspect-video', square: 'aspect-square', portrait: 'aspect-[4/5]', wide: 'aspect-[21/9]' } as const;
+// A tone replaces the background of the card with a colour of the theme
+const CARD_TONE_CLASS = { default: '', muted: 'bg-muted text-foreground border-transparent', primary: 'bg-primary text-primary-foreground border-transparent' } as const;
+
+/** On the editor canvas the texts of a card are typed in place; `onText` gets `title`, `text`, `badge` or `linkLabel` */
+type TCardInline = { active: boolean; onText: (field: 'title' | 'text' | 'badge' | 'linkLabel', text: string) => void };
+
+export function Card({ imageUrl, title, text, linkUrl, linkLabel, icon, badge, tone = 'default', look = {}, inline }: CardProps & { look?: TCardLook; inline?: TCardInline }) {
+	const { variant = 'standard', cardStyle = 'default', ratio = 'video', linkStyle = 'link' } = look;
+	const feature = variant === 'feature';
+
 	return (
-		<article className="flex h-full flex-col overflow-hidden rounded-lg border border-current/15 text-left">
-			{imageUrl && <Picture src={imageUrl} alt="" className="aspect-video w-full object-cover" />}
+		<article className={cn('flex h-full flex-col overflow-hidden rounded-lg text-left', CARD_STYLE_CLASS[cardStyle], CARD_TONE_CLASS[tone])}>
+			{imageUrl && <Picture src={imageUrl} alt="" className={cn('w-full object-cover', CARD_RATIO_CLASS[ratio])} />}
 			<div className="flex flex-1 flex-col gap-2 p-4">
+				{feature && icon && (
+					<span className="inline-flex size-10 items-center justify-center rounded-full bg-current/10">
+						<Icon name={icon as IconName} className="size-5" aria-hidden />
+					</span>
+				)}
 				{inline ? (
 					<>
+						{feature && (badge || inline.active) && (
+							<InlineText as="span" single value={badge ?? ''} placeholder="Badge" active={inline.active} onCommit={(value) => inline.onText('badge', value)} className="w-fit rounded-full border border-current/30 px-2 py-0.5 text-xs font-medium" />
+						)}
 						<InlineText as="h3" single value={title} placeholder="Title" active={inline.active} onCommit={(value) => inline.onText('title', value)} className="font-semibold" />
 						{(text || inline.active) && <InlineText as="p" value={text} placeholder="Description" active={inline.active} onCommit={(value) => inline.onText('text', value)} className="text-sm whitespace-pre-line opacity-80" />}
 						{linkUrl && (
@@ -85,15 +109,20 @@ export function Card({ imageUrl, title, text, linkUrl, linkLabel, inline }: Card
 					</>
 				) : (
 					<>
+						{feature && badge && <span className="w-fit rounded-full border border-current/30 px-2 py-0.5 text-xs font-medium">{plain(badge)}</span>}
 						{title && <h3 className="font-semibold">{plain(title)}</h3>}
 						{text && <p className="text-sm whitespace-pre-line opacity-80">{plain(text)}</p>}
 					</>
 				)}
-				{!inline && linkUrl && (
+				{!inline && linkUrl && (linkStyle === 'button' ? (
+					<div className="mt-auto pt-2">
+						<ButtonLink label={linkLabel || 'Read more'} url={linkUrl} variant="outline" size="sm" />
+					</div>
+				) : (
 					<a href={linkUrl} className="mt-auto pt-2 text-sm font-medium underline-offset-4 hover:underline">
 						{linkLabel ? plain(linkLabel) : 'Read more'} →
 					</a>
-				)}
+				))}
 			</div>
 		</article>
 	);
