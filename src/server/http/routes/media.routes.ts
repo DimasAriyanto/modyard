@@ -11,6 +11,8 @@ const manage = checkPermission('menu.media.manage');
 const idParam = validateParam(idParamSchema);
 
 export const mediaRoutes = new Hono()
+	// Open to visitors: it is what the pictures of public pages point to
+	.get('/:id/file', idParam, mediaController.file)
 	.get('/', auth, view, mediaController.index)
 	.get('/folders', auth, view, mediaController.folders)
 	.get('/:id/usage', auth, view, idParam, mediaController.usage)

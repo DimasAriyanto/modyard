@@ -27,6 +27,7 @@ export const RESERVED_SLUGS = [
 	'galleries',
 	'gundala-admin',
 	'login',
+	'media',
 	'posts',
 	'preview',
 	'register',

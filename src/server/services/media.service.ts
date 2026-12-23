@@ -44,6 +44,13 @@ export const mediaService = {
 
 	assets: mediaRepository.assets,
 
+	/** Where the file is kept now, for the address a document holds. The file itself is never changed, so the answer may be remembered */
+	async fileLocation(id: string) {
+		const asset = await findAsset(id);
+
+		return asset.url;
+	},
+
 	/** The pages and posts that use a file */
 	async assetUsage(id: string) {
 		await findAsset(id);

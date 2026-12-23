@@ -23,6 +23,18 @@ export const mediaController = {
 		return response.paginated(c, rows, { page, limit, total, totalPages: Math.ceil(total / limit) }, 'OK');
 	},
 
+	/**
+	 * GET /media/:id/file, reached as /media/<id>/<name>
+	 * Sends the visitor to where the file is kept now. Nothing in the library is ever changed in place, so the answer
+	 * may be remembered; it is kept for a day only because the file can move to another storage
+	 */
+	async file(c: Context) {
+		const location = await mediaService.fileLocation(paramId(c));
+		c.header('Cache-Control', 'public, max-age=86400');
+
+		return c.redirect(location, 302);
+	},
+
 	async usage(c: Context) {
 		return response.ok(c, await mediaService.assetUsage(paramId(c)));
 	},
