@@ -1460,3 +1460,27 @@ test('a heading takes an icon, highlighted words and a line height; a list takes
 	const bad = { ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [made('list', { items: ['a'], ordered: false, marker: 'star' })] }] };
 	assert.ok(pageDocumentSchema.safeParse({ sections: [bad] }).error);
 });
+
+test('accordion answers can be formatted, stay clean, and old plain answers still show', async () => {
+	const page = await create('Questions');
+	const saved = await save(
+		page,
+		section(element('accordion', { items: [{ title: 'Safe?', text: '', html: '<p onclick="x()">Yes <strong>very</strong></p><script>alert(1)</script>' }, { title: 'Old', text: 'Plain <b>answer</b>' }], mode: 'single', openFirst: true, variant: 'cards' })),
+	);
+	const [formatted, old] = saved.document.sections[0].columns[0].elements[0].content.items;
+	assert.doesNotMatch(formatted.html, /script|onclick/);
+	assert.match(formatted.html, /<strong>very<\/strong>/);
+	assert.equal(old.html, undefined);
+
+	const draw = (content: object) => renderToStaticMarkup(elementBody({ ...createElement('accordion'), id: 'acc', content } as TPageElement, { sections: [] }, undefined, false) as ReactElement);
+	const shown = draw(saved.document.sections[0].columns[0].elements[0].content);
+	// One open at a time is the browser's own grouping; the first item starts open
+	assert.ok(shown.includes('name="acc"') && /<details[^>]* open=""/.test(shown) && shown.includes('<strong>very</strong>') && shown.includes('rounded-lg border'));
+	// A plain answer is escaped, so its markup shows as words
+	assert.ok(shown.includes('Plain &lt;b&gt;answer&lt;/b&gt;'));
+	// Nothing new set: the first look, many open, none open at the start
+	const first = draw({ items: [{ title: 'Q', text: 'A' }] });
+	assert.ok(!first.includes('name=') && !first.includes(' open=') && first.includes('divide-y'));
+
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('accordion', { items: [], mode: 'all' }))] } }, 400, /./);
+});
