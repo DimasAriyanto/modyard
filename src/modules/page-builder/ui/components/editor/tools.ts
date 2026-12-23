@@ -33,6 +33,7 @@ const BLOCK_ICONS: Record<TBlockType, LucideIcon> = {
 	milestones: Trophy,
 	'latest-posts': Newspaper,
 	'related-posts': Newspaper,
+	'post-list': Newspaper,
 	album: GalleryVerticalEnd,
 	downloads: Download,
 	separator: SeparatorHorizontal,

@@ -57,6 +57,12 @@ export async function resolveBlocks(document: TPageDocument, locale: string, pos
 				return;
 			}
 
+			if (block?.type === 'post-list') {
+				const [first, categories] = await Promise.all([pageRepository.findPublishedPosts({ locale, limit: block.perPage }), pageRepository.findCategoriesWithPosts(locale)]);
+				data[id] = { listing: { posts: first.rows.map((row) => toPostCard(row, defaultLocale)), total: first.total, pages: Math.ceil(first.total / block.perPage), locale, categories } };
+				return;
+			}
+
 			if (block?.type === 'related-posts') {
 				// Without a post, or one without a category, there is nothing it is related to
 				if (!post?.category_id) return;

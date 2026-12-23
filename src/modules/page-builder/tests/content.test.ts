@@ -284,3 +284,36 @@ test('a related-posts block lists the other posts of the category of the post it
 	// Only up to six posts can be asked for
 	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [{ ...section, block: { ...section.block, limit: 9 } }] } }, 400, /./);
 });
+
+test('a post-list block carries the first page of posts and the categories that have some, and a page holds one', async () => {
+	const withPosts = await category('Daftar Ada');
+	await category('Daftar Kosong');
+	const inactive = await category('Daftar Mati', { is_active: false });
+	for (const title of ['Daftar Satu', 'Daftar Dua', 'Daftar Tiga', 'Daftar Empat']) await publish(await post(title, withPosts.id));
+	await publish(await post('Daftar Tersembunyi', inactive.id));
+
+	const page = await ok('POST', '/pages', { title: 'Halaman Daftar', locale: 'id', is_home: false });
+	const section = { ...createBlockSection('post-list'), id: 'list-section' } as TPageSection;
+	const block = { ...section.block, perPage: 3 };
+	const saved = await ok('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...section, block }] } });
+	await ok('POST', `/pages/${page.id}/publish`);
+
+	const shown = (await ok('GET', '/pages/public/slug/halaman-daftar?locale=id')) as {
+		blocks: Record<string, { listing: { posts: { title: string }[]; total: number; pages: number; categories: { slug: string }[] } }>;
+	};
+	const { listing } = shown.blocks['list-section'];
+	// The first page is as long as asked, the total is for all posts, and only categories with readable posts are offered
+	assert.equal(listing.posts.length, 3);
+	assert.ok(listing.total >= 4 && listing.pages === Math.ceil(listing.total / 3));
+	assert.ok(listing.categories.some((item) => item.slug === 'daftar-ada'));
+	assert.ok(!listing.categories.some((item) => item.slug === 'daftar-kosong' || item.slug === 'daftar-mati'));
+
+	// The same list is reachable by the public API with the choices a visitor makes
+	assert.deepEqual(await publicTitles('&search=Daftar&category=daftar-ada&per_page=3&page=2'), ['Daftar Satu']);
+
+	// A page can hold one list, and the list must stay within its limits
+	const second = { ...section, id: 'second-section', block };
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [{ ...section, block }, second] } }, 400, /only one post list/);
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [{ ...section, block: { ...block, perPage: 100 } }] } }, 400, /./);
+	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [{ ...section, block: { ...block, view: 'table' } }] } }, 400, /./);
+});

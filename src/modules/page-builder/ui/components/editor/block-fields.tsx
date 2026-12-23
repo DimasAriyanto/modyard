@@ -3,7 +3,7 @@
 import { AlignCenter, ArrowDown, ArrowUp, Columns2, Image as ImageIcon, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, RectangleHorizontal, RectangleVertical, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { DOWNLOAD_LAYOUTS, GALLERY_GAPS, POST_VARIANTS, SLIDE_POSITIONS, SLIDE_TEXT_ORDERS, type TPageBlock } from '@/modules/page-builder/contracts';
+import { DOWNLOAD_LAYOUTS, GALLERY_GAPS, POST_LIST_VIEWS, POST_VARIANTS, SLIDE_POSITIONS, SLIDE_TEXT_ORDERS, type TPageBlock } from '@/modules/page-builder/contracts';
 import { useCategories, useCollections } from '@/modules/page-builder/ui/hooks/use-content';
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { ChoiceField } from './choice-field';
@@ -58,6 +58,21 @@ function RelatedPostsFields({ block, onChange }: { block: TBlockOf<'related-post
 			<p className="text-muted-foreground text-xs">Shows posts of the same category as the post it is on. On other pages it shows nothing.</p>
 			<ChoiceField label="Number of posts" value={String(block.limit)} options={['1', '2', '3', '4', '6'].map((v) => [v, v])} onChange={(v) => onChange({ ...block, limit: Number(v) })} />
 			<PostLookFields block={block} onChange={onChange} />
+		</>
+	);
+}
+
+function PostListFields({ block, onChange }: { block: TBlockOf<'post-list'>; onChange: (block: TPageBlock) => void }) {
+	return (
+		<>
+			<TextField label="Heading" value={block.heading} onChange={(heading) => onChange({ ...block, heading })} />
+			<ChoiceField buttons label="Look" value={block.view ?? 'grid'} options={[['grid', 'Cards'], ['cards', 'Rows'], ['compact', 'Titles']]} onChange={(v) => onChange({ ...block, view: v as (typeof POST_LIST_VIEWS)[number] })} />
+			{(block.view ?? 'grid') === 'grid' && <ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />}
+			<ChoiceField label="Posts on a page" value={String(block.perPage)} options={['3', '6', '9', '12', '18', '24'].map((v) => [v, v])} onChange={(v) => onChange({ ...block, perPage: Number(v) })} />
+			<SwitchField label="Search box" checked={block.showSearch ?? true} onChange={(showSearch) => onChange({ ...block, showSearch })} />
+			<SwitchField label="Category filter" checked={block.showCategories ?? true} onChange={(showCategories) => onChange({ ...block, showCategories })} />
+			<SwitchField label="Choice of order" checked={block.showSort ?? false} onChange={(showSort) => onChange({ ...block, showSort })} />
+			<p className="text-muted-foreground text-xs">A page can hold one post list. The search and the page are kept in the address, so they can be shared.</p>
 		</>
 	);
 }
@@ -286,6 +301,8 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 			);
 		case 'latest-posts':
 			return <LatestPostsFields block={block} onChange={onChange} />;
+		case 'post-list':
+			return <PostListFields block={block} onChange={onChange} />;
 		case 'related-posts':
 			return <RelatedPostsFields block={block} onChange={onChange} />;
 		case 'album':

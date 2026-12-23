@@ -244,6 +244,16 @@ export const pageRepository = {
 			.where(and(eq(PagesTable.type, 'post'), eq(PagesTable.locale, locale), isNull(PagesTable.category_id), inArray(PagesTable.translation_group, groups)));
 	},
 
+	/** The categories of a language that have at least one post visitors can read */
+	async findCategoriesWithPosts(locale: string) {
+		return db
+			.selectDistinct({ name: CategoriesTable.name, slug: CategoriesTable.slug })
+			.from(PagesTable)
+			.innerJoin(CategoriesTable, eq(CategoriesTable.id, PagesTable.category_id))
+			.where(and(isLive('post'), eq(PagesTable.locale, locale), eq(CategoriesTable.is_active, true)))
+			.orderBy(CategoriesTable.name);
+	},
+
 	async findPublishedPosts({ locale, category_id, excludeId, search, sort = 'newest', limit, offset = 0 }: { locale: string; category_id?: string; excludeId?: string; search?: string; sort?: (typeof POST_SORTS)[number]; limit: number; offset?: number }) {
 		// A percent sign or underscore typed by a visitor is a letter to look for, not a wildcard
 		const keyword = search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : undefined;

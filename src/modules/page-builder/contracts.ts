@@ -259,6 +259,11 @@ const height = z.number().int().min(200).max(900);
 
 
 export const POST_VARIANTS = ['grid', 'featured', 'list'] as const;
+export const POST_SORTS = ['newest', 'oldest', 'title'] as const;
+/** The most posts one page of a listing may hold */
+export const MAX_POSTS_PER_PAGE = 24;
+/** Cards in a grid, rows with a picture, or short rows with only the title */
+export const POST_LIST_VIEWS = ['grid', 'cards', 'compact'] as const;
 export const GALLERY_GAPS = ['sm', 'md', 'lg'] as const;
 export const SLIDE_POSITIONS = ['center', 'left', 'right', 'bottom'] as const;
 export const SLIDE_TEXT_ORDERS = ['subtitle-first', 'title-first'] as const;
@@ -382,6 +387,17 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 	}),
 	// The posts of the same category as the post that shows it; nothing on a page that is not a post
 	block('related-posts', { heading: text(200), limit: z.number().int().min(1).max(6), columns: z.number().int().min(2).max(4), ...postLook }),
+	// Every published post, a few at a time, which a visitor can search, filter by category and sort
+	block('post-list', {
+		heading: text(200),
+		perPage: z.number().int().min(3).max(MAX_POSTS_PER_PAGE),
+		view: z.enum(POST_LIST_VIEWS).optional(),
+		columns: z.number().int().min(2).max(4),
+		/** The search box and the category filter are shown unless turned off, the sort choice only when turned on */
+		showSearch: z.boolean().optional(),
+		showCategories: z.boolean().optional(),
+		showSort: z.boolean().optional(),
+	}),
 	// Items another module offers, such as products; only the chosen ones are shown
 	block('catalog', {
 		heading: text(200),
@@ -483,7 +499,9 @@ export const pageDocumentSchema = z
 		]);
 
 		return new Set(ids).size === ids.length;
-	}, 'Every section, column and element needs its own ID');
+	}, 'Every section, column and element needs its own ID')
+	// The search, the filter and the page of a list are kept in the address, which a second list would share
+	.refine((document) => document.sections.filter((section) => section.block?.type === 'post-list').length <= 1, 'A page can hold only one post list');
 
 export type TPageDocument = z.infer<typeof pageDocumentSchema>;
 
@@ -657,14 +675,13 @@ export type TPublicCollectionPage = TPublicCollection & { path: string; alternat
 
 /** What each such block of a document shows, by section ID */
 /** Keyed by the ID of the block's section, or of the form element */
-export type TBlockData = Record<string, { posts: TPostCard[] } | { collection: TPublicCollection } | { form: TPublicForm } | { items: TCatalogItem[] }>;
+/** The first page of a post list, with what its filter offers */
+export type TPostList = { posts: TPostCard[]; total: number; pages: number; locale: string; categories: { name: string; slug: string }[] };
+
+export type TBlockData = Record<string, { posts: TPostCard[] } | { listing: TPostList } | { collection: TPublicCollection } | { form: TPublicForm } | { items: TCatalogItem[] }>;
 
 export const blockDataSchema = z.object({ locale: z.enum(CONTENT_LOCALES), document: pageDocumentSchema });
 export type TBlockDataRequest = z.infer<typeof blockDataSchema>;
-
-export const POST_SORTS = ['newest', 'oldest', 'title'] as const;
-/** The most posts one page of a listing may hold */
-export const MAX_POSTS_PER_PAGE = 24;
 
 export const publicListQuerySchema = z.object({
 	locale: z.enum(CONTENT_LOCALES).optional(),
