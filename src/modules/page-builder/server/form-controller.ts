@@ -67,6 +67,22 @@ export const formsController = {
 		return response.paginated(c, rows, { page, limit, total, totalPages: Math.ceil(total / limit) }, 'OK');
 	},
 
+	/** The submissions of one form as a CSV file, narrowed by the same filters as the list */
+	async exportSubmissions(c: Context) {
+		const id = paramId(c);
+		const { name, csv } = await formService.exportSubmissions(id, submissionFilter(c, c.req.query('search') || undefined));
+		const day = new Date().toISOString().slice(0, 10);
+		const file = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'form'}-submissions-${day}.csv`;
+
+		return c.body(csv, 200, {
+			'Content-Type': 'text/csv; charset=utf-8',
+			'Content-Disposition': `attachment; filename="${file}"`,
+			// Answers are personal data: no copy is kept by a cache
+			'Cache-Control': 'no-store',
+			'X-Content-Type-Options': 'nosniff',
+		});
+	},
+
 	async setRead(c: Context) {
 		await formService.setRead(paramId(c), readStateSchema.parse(await c.req.json()).read);
 

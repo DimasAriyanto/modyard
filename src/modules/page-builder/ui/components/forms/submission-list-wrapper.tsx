@@ -22,6 +22,7 @@ import * as formApi from '@/modules/page-builder/ui/apis/form.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
 import { useForms, useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
 import { DeleteDialog } from '../shared';
+import { ExportSubmissionsButton } from './export-submissions-button';
 
 const DAY_FORMAT = 'yyyy-MM-dd';
 /** The status choice that means no narrowing */
@@ -42,8 +43,10 @@ export function SubmissionListWrapper() {
 	const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1));
 	const [limit] = useQueryState('limit', parseAsInteger.withDefault(10));
 	const canManage = useCan('menu.form.manage');
+	const canExport = useCan('menu.form.export');
+	const filter = { ...(status && { status }), ...(from && { from }), ...(to && { to }), ...(keywords && { search: keywords }) };
 	const formName = useForms().data?.data?.find((form) => form.id === formId)?.name;
-	const { data, isLoading, isError } = useSubmissions({ page, limit, form_id: formId, ...(status && { status }), ...(from && { from }), ...(to && { to }), ...(keywords && { search: keywords }) });
+	const { data, isLoading, isError } = useSubmissions({ page, limit, form_id: formId, ...filter });
 	const markRead = useContentMutation('forms', (input: { id: string; read: boolean }) => formApi.setSubmissionRead(input.id, input.read));
 	const remove = useContentMutation('forms', formApi.deleteSubmission);
 
@@ -136,6 +139,7 @@ export function SubmissionListWrapper() {
 				data={data?.data ?? []}
 				meta={{ limit, total: data?.meta?.pagination?.total ?? 0 }}
 				FilterComp={Filters}
+				ExportComp={canExport ? () => <ExportSubmissionsButton formId={formId} filter={filter} /> : undefined}
 				isError={isError}
 				isLoading={isLoading}
 			/>

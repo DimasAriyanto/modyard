@@ -17,4 +17,5 @@ export default [
 	{ key: 'menu.appearance.manage', menu: 'Appearance', action: 'manage' },
 	{ key: 'menu.form.view', menu: 'Form', action: 'view' },
 	{ key: 'menu.form.manage', menu: 'Form', action: 'manage' },
+	{ key: 'menu.form.export', menu: 'Form', action: 'export' },
 ] as const;

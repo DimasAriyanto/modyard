@@ -20,3 +20,14 @@ export const getSubmissions = (query: { page: number; limit: number; form_id?: s
 export const setSubmissionRead = (id: string, read: boolean) =>
 	handleResponse<null>(forms().submissions[':id'].$put({ param: { id }, json: { read } } as TWithJson<{ read: boolean }>));
 export const deleteSubmission = (id: string) => handleResponse<null>(forms().submissions[':id'].$delete({ param: { id } }));
+
+/** The submissions of a form as a CSV file, narrowed like the list; the file name is the one the server chose */
+export async function exportSubmissions(id: string, query: { status?: string; from?: string; to?: string; search?: string }) {
+	const response = await forms()[':id'].export.$get({ param: { id }, query } as { param: { id: string } });
+	if (!response.ok) {
+		const failure = (await response.json().catch(() => null)) as { message?: string } | null;
+		throw new Error(failure?.message ?? 'The export failed');
+	}
+
+	return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'submissions.csv' };
+}

@@ -1,8 +1,11 @@
+import { recordAudit } from '@/server/audit';
+import { db } from '@/server/databases/client';
 import { ConflictError, NotFoundError, ValidationError } from '@/server/errors';
 import { emailService } from '@/server/services/email.service';
 import { escapeHtml } from '@/libs/escape-html';
 import { checkAnswers, type TFormRequest, type TPublicForm, type TSubmissionRequest } from '../form-contracts';
-import { formRepository } from './form-repository';
+import { MAX_EXPORT_ROWS, submissionsCsv } from '../submission-csv';
+import { formRepository, type TSubmissionFilter } from './form-repository';
 
 type TFormRow = NonNullable<Awaited<ReturnType<typeof formRepository.findById>>>;
 
@@ -63,6 +66,25 @@ export const formService = {
 	},
 
 	getSubmissions: (options: Parameters<typeof formRepository.findSubmissions>[0]) => formRepository.findSubmissions(options),
+
+	/** The submissions of a form, narrowed like the list, as CSV; who took them out is kept in the audit log */
+	async exportSubmissions(id: string, filter: Omit<TSubmissionFilter, 'formId'>) {
+		const form = await this.require(id);
+		const batch = 500;
+		const { total } = await formRepository.findSubmissions({ page: 1, limit: 1, ...filter, formId: id });
+		if (total > MAX_EXPORT_ROWS) throw new ConflictError(`That is ${total} submissions and an export holds ${MAX_EXPORT_ROWS} at most. Narrow it down by period first.`);
+
+		const rows = [];
+		for (let page = 1; rows.length < total; page++) {
+			const { rows: part } = await formRepository.findSubmissions({ page, limit: batch, ...filter, formId: id });
+			if (part.length === 0) break;
+			rows.push(...part);
+		}
+
+		await db.transaction((tx) => recordAudit(tx, { entity: 'form', entityId: id, action: 'export', after: { name: form.name, rows: rows.length, ...filter } }));
+
+		return { name: form.name, csv: submissionsCsv(form.fields, rows) };
+	},
 
 	async setRead(id: string, read: boolean) {
 		if (!(await formRepository.setRead(id, read))) throw new NotFoundError('Submission');
