@@ -16,6 +16,7 @@ import { CONTENT_STATUSES, createCollectionSchema, type TCollectionEntry, type T
 import * as contentApi from '@/modules/page-builder/ui/apis/content.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
 import { MediaPicker } from '@/components/media-picker';
+import { mediaAddress } from '@/contracts/media';
 import { LOCALE_LABELS, LocaleField } from '../shared';
 
 interface CollectionFormProps {
@@ -148,7 +149,7 @@ export function CollectionForm({ kind, collection, translation, onClose }: Colle
 									onPick={(assets) =>
 										set('items', [
 											...values.items,
-											...assets.map((asset) => ({ url: asset.url, name: asset.name, caption: '', mime_type: asset.mime_type, size: asset.size })),
+											...assets.map((asset) => ({ url: mediaAddress(asset), name: asset.name, caption: '', mime_type: asset.mime_type, size: asset.size })),
 										])
 									}
 								>

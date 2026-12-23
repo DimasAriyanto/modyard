@@ -3,6 +3,7 @@
 import { useState, useEffect, forwardRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { isMediaAddress } from '@/contracts/media';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Menu, X, User, LogOut, ChevronDown, LayoutDashboard, Mail, Phone } from 'lucide-react';
@@ -24,6 +25,7 @@ import type { TSetting } from '@/contracts';
 import type { TSiteHeader, TSiteLink } from '@/types/site';
 import { cn } from '@/libs/utils';
 import { SiteButtons, SiteNav, SiteNavList } from './header/site-nav';
+
 
 // ── Avatar trigger ─────────────────────────────────────────────────────────────
 
@@ -141,7 +143,7 @@ function Brand({ appName, logoUrl, tagline }: { appName: string; logoUrl?: strin
 	return (
 		<span className="flex items-center gap-2">
 			{logoUrl && (
-				<Image src={logoUrl} alt={appName} width={tagline ? 40 : 28} height={tagline ? 40 : 28} className="rounded object-contain" />
+				<Image src={logoUrl} unoptimized={isMediaAddress(logoUrl)} alt={appName} width={tagline ? 40 : 28} height={tagline ? 40 : 28} className="rounded object-contain" />
 			)}
 			<span className="grid">
 				<span className="font-bold text-lg leading-tight tracking-tight">{appName}</span>

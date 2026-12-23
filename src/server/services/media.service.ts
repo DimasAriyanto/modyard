@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { ConflictError, NotFoundError } from '@/server/errors';
 import { activeStorageDriver, getStorage, isStorageConfigured, isStorageDriver } from '@/server/utils/storage';
 import { blankToNull } from '@/libs/string';
-import type { TCreateAssetRequest, TFolderRequest, TUpdateAssetRequest, TUploadResult } from '@/contracts/media';
+import { mediaAddress, type TCreateAssetRequest, type TFolderRequest, type TUpdateAssetRequest, type TUploadResult } from '@/contracts/media';
 import { mediaUsageOf } from '@/server/media-usage';
 import { isUploadPath, LIBRARY_UPLOAD_FOLDER, libraryFolderName, type TUploadFolder } from '@/server/utils/storage/upload-policy';
 import { mediaRepository } from '@/server/repositories/media.repository';
@@ -73,7 +73,7 @@ export const mediaService = {
 		const hash = createHash('sha256').update(Buffer.from(await file.arrayBuffer())).digest('hex');
 		const existing = await mediaRepository.findAssetByHash(hash);
 		if (existing && isStorageConfigured(existing.driver && isStorageDriver(existing.driver) ? existing.driver : activeStorageDriver())) {
-			return { url: existing.url, path: existing.path, asset: existing, reused: true };
+			return { url: existing.url, path: existing.path, address: mediaAddress(existing), asset: existing, reused: true };
 		}
 
 		const result = await getStorage().upload(file, folder, ext);
@@ -90,7 +90,7 @@ export const mediaService = {
 			updated_by: userId,
 		});
 
-		return { url: result.url, path: result.path, asset, reused: false };
+		return { url: result.url, path: result.path, address: mediaAddress(asset), asset, reused: false };
 	},
 
 	/** The Media screen says where its file goes; any other upload goes to the folder of its origin, made when it is first needed */

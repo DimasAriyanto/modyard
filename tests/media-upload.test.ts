@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
 import { MediaField } from '@/components/media-field';
+import { mediaAddress } from '@/contracts/media';
 import { backfillMediaHashes } from '@/server/media-hash';
 import { getStorage } from '@/server/utils/storage';
 import { AuthContext } from '@/contexts/auth-context';
@@ -37,6 +38,8 @@ test('an upload from anywhere is recorded in the library, in a folder named afte
 
 	const { asset, url } = result.data;
 	assert.equal(result.data.reused, false);
+	assert.equal(result.data.address, mediaAddress(asset));
+	assert.match(result.data.address, new RegExp(`^/media/${asset.id}/logo\\.png$`));
 	assert.deepEqual([asset.name, asset.url, asset.mime_type, asset.driver], ['logo.png', url, 'image/png', 'local']);
 	assert.match(asset.hash, /^[0-9a-f]{64}$/);
 	const [folder] = await db.select().from(MediaFoldersTable).where(eq(MediaFoldersTable.id, asset.folder_id));
@@ -57,6 +60,7 @@ test('the same content is stored once, whoever sends it and wherever from', asyn
 	assert.match(again.message, /already in the library/);
 	assert.equal(again.data.asset.id, first.data.asset.id);
 	assert.equal(again.data.url, first.data.url);
+	assert.equal(again.data.address, first.data.address);
 	const same = await db.select().from(MediaAssetsTable).where(eq(MediaAssetsTable.hash, first.data.asset.hash));
 	assert.equal(same.length, 1);
 	await clean([first.data.asset.id]);

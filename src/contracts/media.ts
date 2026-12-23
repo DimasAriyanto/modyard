@@ -62,6 +62,8 @@ export type TMediaUsage = {
 export type TUploadResult = {
 	url: string;
 	path: string;
+	/** The address to keep in documents: it carries the file's id, so it stays right if the file moves to another storage */
+	address: string;
 	asset: TMediaAsset;
 	/** True when the same content was already in the library and no second copy was stored */
 	reused: boolean;
@@ -90,3 +92,6 @@ export const mediaAddress = (asset: Pick<TMediaAsset, 'id' | 'name' | 'path'>) =
 
 /** The id of the file an address points to, or nothing for any other address */
 export const mediaIdOf = (address: string) => MEDIA_ADDRESS.exec(address)?.[1]?.toLowerCase();
+
+/** Whether an address is a file of the library. Such an address is a redirect, which the image optimizer of Next.js does not follow */
+export const isMediaAddress = (address: string) => mediaIdOf(address) !== undefined;

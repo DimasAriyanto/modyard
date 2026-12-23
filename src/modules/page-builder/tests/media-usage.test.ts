@@ -13,6 +13,7 @@ import { PageMediaUsageTable, PagesTable } from '../server/schema';
 import upgradeToThree from '../upgrades/3';
 import upgradeToFive from '../upgrades/5';
 import upgradeToSix from '../upgrades/6';
+import { mediaAddress } from '@/contracts/media';
 import { DEFAULT_INFORMATION } from '../site-contracts';
 import { CollectionsTable } from '../server/schema';
 import { AssetUsage, mediaKeys } from '@/features/media';
@@ -232,4 +233,31 @@ test('the data upgrade fills the usage of collections and the favicon saved befo
 	await db.transaction((tx) => upgradeToSix(tx));
 	assert.equal((await usage(inCollection.id)).length, 1);
 	assert.equal((await usage(icon.id)).length, 1);
+});
+
+test('an address that carries the id of a file counts as a use of it, wherever the file is kept', async () => {
+	const file = await asset('stable.jpg');
+	const inText = await asset('stable-text.jpg');
+	const address = mediaAddress(file);
+	const entry = await page('Stable');
+	await save(entry, section(picture(address), element('text', { html: `<p>x</p><img src="${mediaAddress(inText)}">` })));
+
+	const [use] = await usage(file.id);
+	assert.deepEqual([use.id, use.places], [entry.id, ['Section 1, column 1, element 1']]);
+	assert.equal((await usage(inText.id)).length, 1);
+	await fails('DELETE', `/media/${file.id}`, undefined, 400, /used in 1 place.*Stable/);
+
+	// The file moving to another storage changes its own address, not the one in the page
+	await db.update(MediaAssetsTable).set({ url: 'https://cdn.test/moved.jpg' }).where(eq(MediaAssetsTable.id, file.id));
+	const saved = await ok('GET', `/pages/${entry.id}`);
+	await save(saved, section(picture(address)), section(picture(address)));
+	assert.deepEqual((await usage(file.id))[0].places, ['Section 1, column 1, element 1', 'Section 2, column 1, element 1']);
+	assert.deepEqual(await usage(inText.id), []);
+});
+
+test('an address with the id of a file that is not in the library is not a use of anything', async () => {
+	const entry = await page('Unknown id');
+	await save(entry, section(picture('/media/3f0a8c1e-5b2d-4c6a-9e71-0d4b2a6c8f10/ghost.jpg')));
+
+	assert.deepEqual(await db.select().from(MediaUsageTable).where(eq(MediaUsageTable.source_id, entry.id)), []);
 });
