@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { ConflictError, NotFoundError } from '@/server/errors';
 import { activeStorageDriver, getStorage, isStorageConfigured, isStorageDriver } from '@/server/utils/storage';
 import { blankToNull } from '@/libs/string';
-import { mediaAddress, type TCreateAssetRequest, type TFolderRequest, type TUpdateAssetRequest, type TUploadResult } from '@/contracts/media';
+import { mediaAddress, type TCreateAssetRequest, type TDeleteUnusedResult, type TFolderRequest, type TUpdateAssetRequest, type TUploadResult } from '@/contracts/media';
 import { mediaUsageOf } from '@/server/media-usage';
 import { isUploadPath, LIBRARY_UPLOAD_FOLDER, libraryFolderName, type TUploadFolder } from '@/server/utils/storage/upload-policy';
 import { mediaRepository } from '@/server/repositories/media.repository';
@@ -139,5 +139,29 @@ export const mediaService = {
 			}
 		}
 		await mediaRepository.deleteAsset(id);
+	},
+
+	/**
+	 * Deletes files chosen from the list of unused ones. Each is checked again here: a file that has been used or has been
+	 * uploaded in the last days since the list was shown is skipped, never deleted. Nothing is forced.
+	 */
+	async removeUnused(ids: string[]): Promise<TDeleteUnusedResult> {
+		let deleted = 0;
+		const unique = [...new Set(ids)];
+		const allowed = await mediaRepository.findUnusedIds(unique);
+
+		for (const id of unique) {
+			if (!allowed.has(id)) continue;
+
+			try {
+				await this.removeAsset(id);
+				deleted += 1;
+			} catch (error) {
+				// A file kept in a storage that is not set up here stays; the others go on
+				if (!(error instanceof ConflictError)) throw error;
+			}
+		}
+
+		return { deleted, skipped: unique.length - deleted };
 	},
 };

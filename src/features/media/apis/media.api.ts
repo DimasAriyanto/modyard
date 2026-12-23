@@ -1,6 +1,6 @@
 import { client, handleResponse } from '@/libs/api';
 import { upload, uploadKindOf } from '@/features/upload/apis/upload.api';
-import type { TFolderRequest, TMediaAsset, TMediaFolder, TMediaUsage, TUpdateAssetRequest } from '@/contracts/media';
+import type { TDeleteUnusedResult, TFolderRequest, TMediaAsset, TMediaFolder, TMediaUsage, TUpdateAssetRequest } from '@/contracts/media';
 import type { ApiSuccessResponse } from '@/types/api-response';
 
 const media = () => client.api.v1.media;
@@ -12,13 +12,15 @@ const query = (params: object) =>
 // The client types path parameters only, so bodies and queries are cast
 type TWithJson<T> = { param: { id: string }; json: T };
 
-export const getAssets = (params: { page?: number; limit?: number; search?: string; folder_id?: string; images?: boolean }): Promise<ApiSuccessResponse<TMediaAsset[]>> =>
+export const getAssets = (params: { page?: number; limit?: number; search?: string; folder_id?: string; images?: boolean; unused?: boolean }): Promise<ApiSuccessResponse<TMediaAsset[]>> =>
 	handleResponse<TMediaAsset[]>(media().$get({ query: query(params) }));
 export const updateAsset = (id: string, json: TUpdateAssetRequest) =>
 	handleResponse<TMediaAsset>(media()[':id'].$put({ param: { id }, json } as TWithJson<TUpdateAssetRequest>));
 /** `force` deletes a file that something still uses; without it the server refuses and says what */
 export const deleteAsset = (id: string, force = false) =>
 	handleResponse<null>(media()[':id'].$delete({ param: { id }, query: force ? { force: 'true' } : {} } as unknown as { param: { id: string } }));
+/** Deletes files from the list of unused ones; the server skips any that has been used or is too recent since the list was shown */
+export const deleteUnusedAssets = (ids: string[]) => handleResponse<TDeleteUnusedResult>(media()['delete-unused'].$post({ json: { ids } }));
 export const getAssetUsage = (id: string) => handleResponse<TMediaUsage[]>(media()[':id'].usage.$get({ param: { id } }));
 export const getFolders = () => handleResponse<TMediaFolder[]>(media().folders.$get());
 export const createFolder = (json: TFolderRequest) => handleResponse<TMediaFolder>(media().folders.$post({ json }));

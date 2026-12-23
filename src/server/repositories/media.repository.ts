@@ -1,6 +1,14 @@
-import { and, asc, count, desc, eq, ilike, isNull, like } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, like, lt, notExists } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import { MediaAssetsTable, MediaFoldersTable } from '@/server/databases/schemas';
+import { UNUSED_AFTER_DAYS } from '@/contracts/media';
+import { recordAudit } from '@/server/audit';
+import { MediaAssetsTable, MediaFoldersTable, MediaUsageTable } from '@/server/databases/schemas';
+
+/** Files made before this are old enough to be offered for cleanup */
+export const unusedBefore = () => new Date(Date.now() - UNUSED_AFTER_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+/** Not used by any record: the file has no row in the usage table */
+const isUnused = () => notExists(db.select({ one: MediaUsageTable.asset_id }).from(MediaUsageTable).where(eq(MediaUsageTable.asset_id, MediaAssetsTable.id)));
 
 const touch = <T extends object>(data: T) => ({ ...data, updated_at: new Date().toISOString() });
 
@@ -38,10 +46,13 @@ export const mediaRepository = {
 	},
 
 	/** A search looks through every folder, otherwise only the given one is listed */
-	async assets({ page, limit, search, folder_id, images }: { page: number; limit: number; search?: string; folder_id?: string; images?: boolean }) {
+	async assets({ page, limit, search, folder_id, images, unused }: { page: number; limit: number; search?: string; folder_id?: string; images?: boolean; unused?: boolean }) {
+		// Unused files are listed from every folder, the way a search is
+		const where = search ? ilike(MediaAssetsTable.name, `%${search}%`) : unused ? undefined : folder_id ? eq(MediaAssetsTable.folder_id, folder_id) : isNull(MediaAssetsTable.folder_id);
 		const filter = and(
-			search ? ilike(MediaAssetsTable.name, `%${search}%`) : folder_id ? eq(MediaAssetsTable.folder_id, folder_id) : isNull(MediaAssetsTable.folder_id),
+			where,
 			images ? like(MediaAssetsTable.mime_type, 'image/%') : undefined,
+			unused ? and(lt(MediaAssetsTable.created_at, unusedBefore()), isUnused()) : undefined,
 		);
 		const [rows, [{ total }]] = await Promise.all([
 			db.select().from(MediaAssetsTable).where(filter).orderBy(desc(MediaAssetsTable.created_at)).limit(limit).offset((page - 1) * limit),
@@ -49,6 +60,13 @@ export const mediaRepository = {
 		]);
 
 		return { rows, total };
+	},
+
+	/** Of these files, the ones that nothing uses and that are old enough to be offered for cleanup */
+	async findUnusedIds(ids: string[]) {
+		const rows = await db.select({ id: MediaAssetsTable.id }).from(MediaAssetsTable).where(and(inArray(MediaAssetsTable.id, ids), lt(MediaAssetsTable.created_at, unusedBefore()), isUnused()));
+
+		return new Set(rows.map((row) => row.id));
 	},
 
 	async findAsset(id: string) {
@@ -78,6 +96,9 @@ export const mediaRepository = {
 	},
 
 	async deleteAsset(id: string) {
-		await db.delete(MediaAssetsTable).where(eq(MediaAssetsTable.id, id));
+		await db.transaction(async (tx) => {
+			const [asset] = await tx.delete(MediaAssetsTable).where(eq(MediaAssetsTable.id, id)).returning();
+			if (asset) await recordAudit(tx, { entity: 'media', entityId: id, action: 'delete', before: asset, fields: ['name', 'path', 'driver', 'mime_type', 'size'] });
+		});
 	},
 };
