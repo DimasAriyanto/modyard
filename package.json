@@ -11,6 +11,7 @@
     "secret:generate": "npx tsx src/server/scripts/generate-secret.ts",
     "db:generate": "npx drizzle-kit generate",
     "media:hash": "npx tsx src/server/scripts/media-hash.ts",
+    "media:index": "npx tsx src/server/scripts/media-index.ts",
     "db:baseline": "npx tsx src/server/scripts/baseline.ts",
     "db:migrate": "npx tsx src/server/databases/migrate.ts",
     "db:upgrade": "npx tsx src/server/scripts/upgrade.ts",

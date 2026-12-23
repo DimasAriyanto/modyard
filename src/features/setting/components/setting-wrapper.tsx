@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Building2, Contact, Globe2, Loader2 } from 'lucide-react';
@@ -11,8 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Form } from '@/components/ui/form';
 import { PageHeader } from '@/components/page-header';
 import { useSettings, useUpdateSettings } from '@/features/setting/hooks/use-setting';
-import { useUploadImage } from '@/features/upload/hooks/use-upload';
-import { toastUploadError } from '@/libs/toast';
 import { setAppCurrency, setAppCurrencyDisplay, setAppLocale, setAppTimezone } from '@/libs/dayjs';
 import { updateSettingSchema, type TUpdateSettingRequest } from '@/contracts';
 import { ContactTab } from './tabs/contact-tab';
@@ -25,10 +23,7 @@ export function SettingWrapper() {
 	const { data: settingsRes, isLoading } = useSettings();
 	const settings = settingsRes?.data;
 
-	const [logoFiles, setLogoFiles] = useState<File[]>([]);
-	const [replacingLogo, setReplacingLogo] = useState(false);
 	const updateMutation = useUpdateSettings();
-	const uploadImageMutation = useUploadImage();
 
 	const form = useForm<TUpdateSettingRequest>({
 		resolver: zodResolver(updateSettingSchema),
@@ -73,32 +68,13 @@ export function SettingWrapper() {
 	}, [settings?.timezone, settings?.locale, settings?.currency, settings?.currency_display]);
 
 	const onSubmit = async (values: TUpdateSettingRequest) => {
-		let logoUrl = values.logo_url;
-
-		if (logoFiles[0]) {
-			try {
-				const res = await uploadImageMutation.mutateAsync({ file: logoFiles[0], folder: 'settings' });
-				logoUrl = res.data.url;
-			} catch (err) {
-				toastUploadError(err, 'logo');
-				return;
-			}
-		}
-
-		updateMutation.mutate(
-			{ ...values, logo_url: logoUrl },
-			{
-				onSuccess: () => {
-					setLogoFiles([]);
-					setReplacingLogo(false);
-					toast.success('Settings updated', { description: 'Your settings have been updated successfully.' });
-				},
-				onError: (err) => toast.error('Failed to update settings', { description: err.message }),
-			},
-		);
+		updateMutation.mutate(values, {
+			onSuccess: () => toast.success('Settings updated', { description: 'Your settings have been updated successfully.' }),
+			onError: (err) => toast.error('Failed to update settings', { description: err.message }),
+		});
 	};
 
-	const isSaving = updateMutation.isPending || uploadImageMutation.isPending;
+	const isSaving = updateMutation.isPending;
 
 	if (isLoading) {
 		return (
@@ -148,10 +124,6 @@ export function SettingWrapper() {
 								form={form}
 								isSaving={isSaving}
 								settings={settings}
-								logoFiles={logoFiles}
-								onLogoFilesChange={setLogoFiles}
-								replacingLogo={replacingLogo}
-								onReplacingLogoChange={setReplacingLogo}
 							/>
 						</TabsContent>
 
@@ -167,7 +139,7 @@ export function SettingWrapper() {
 					<div className="flex justify-end">
 						<Button type="submit" size="sm" disabled={isSaving}>
 							{isSaving
-								? <><Loader2 className="size-4 mr-1.5 animate-spin" />{uploadImageMutation.isPending ? 'Uploading...' : 'Saving...'}</>
+								? <><Loader2 className="size-4 mr-1.5 animate-spin" />Saving...</>
 								: 'Save Changes'
 							}
 						</Button>

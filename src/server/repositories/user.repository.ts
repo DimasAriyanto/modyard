@@ -1,5 +1,7 @@
 import { eq, and, ilike, or, isNull, isNotNull, inArray } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
+import { avatarUsage, USER_SOURCE } from '@/server/media-sources';
+import { clearMediaUsage, replaceMediaUsage } from '@/server/media-usage';
 import { UsersTable, RoleUserTable, type TSelectUser, type TInsertUser } from '@/server/databases/schemas/users.schema';
 
 interface OAuthUserData {
@@ -91,31 +93,42 @@ export class UserRepository {
 	 * Create new user
 	 */
 	async create(data: TInsertUser): Promise<TSelectUser> {
-		const [user] = await db.insert(UsersTable).values(data).returning();
+		return db.transaction(async (tx) => {
+			const [user] = await tx.insert(UsersTable).values(data).returning();
+			await replaceMediaUsage({ type: USER_SOURCE, id: user.id }, avatarUsage(user.avatar_url), tx);
 
-		return user;
+			return user;
+		});
 	}
 
 	/**
 	 * Update user by ID
 	 */
 	async update(id: string, data: Partial<TInsertUser>): Promise<TSelectUser | undefined> {
-		const [user] = await db
-			.update(UsersTable)
-			.set({ ...data, updated_at: new Date().toISOString() })
-			.where(eq(UsersTable.id, id))
-			.returning();
+		return db.transaction(async (tx) => {
+			const [user] = await tx
+				.update(UsersTable)
+				.set({ ...data, updated_at: new Date().toISOString() })
+				.where(eq(UsersTable.id, id))
+				.returning();
+			// Only a change of the photo can change which file is used
+			if (user && data.avatar_url !== undefined) await replaceMediaUsage({ type: USER_SOURCE, id }, avatarUsage(user.avatar_url), tx);
 
-		return user;
+			return user;
+		});
 	}
 
 	/**
 	 * Delete user by ID
 	 */
 	async delete(id: string): Promise<boolean> {
-		const result = await db.delete(UsersTable).where(eq(UsersTable.id, id)).returning({ id: UsersTable.id });
+		// The usage rows have no foreign key to the user, so they are cleared with it
+		return db.transaction(async (tx) => {
+			await clearMediaUsage({ type: USER_SOURCE, id }, tx);
+			const result = await tx.delete(UsersTable).where(eq(UsersTable.id, id)).returning({ id: UsersTable.id });
 
-		return result.length > 0;
+			return result.length > 0;
+		});
 	}
 
 	/**
