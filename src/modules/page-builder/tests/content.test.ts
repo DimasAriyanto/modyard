@@ -216,3 +216,40 @@ test('an album and its other language are one entry, with an address each', asyn
 	const shown = (await call('GET', `/pages/public/slug/${page.slug}?locale=en`)).data.blocks;
 	assert.equal(Object.values(shown as Record<string, { collection: { slug: string } }>)[0].collection.slug, 'show');
 });
+
+test('the public post list can be searched, sorted and cut to a page size', async () => {
+	const travel = await category('Perjalanan Cari');
+	const food = await category('Kuliner Cari');
+	const titles = ['Cari Pantai', 'Cari Gunung', 'Cari Danau'];
+	for (const [index, title] of titles.entries()) {
+		const entry = await post(title, index === 2 ? food.id : travel.id, { published_at: new Date(Date.now() - (index + 1) * 86_400_000).toISOString() });
+		await publish(entry);
+	}
+	const draft = await post('Cari Draft', travel.id);
+	assert.equal(draft.status, 'draft');
+
+	// Newest first unless told otherwise
+	assert.deepEqual(await publicTitles('&search=Cari'), ['Cari Pantai', 'Cari Gunung', 'Cari Danau']);
+	assert.deepEqual(await publicTitles('&search=Cari&sort=oldest'), ['Cari Danau', 'Cari Gunung', 'Cari Pantai']);
+	assert.deepEqual(await publicTitles('&search=Cari&sort=title'), ['Cari Danau', 'Cari Gunung', 'Cari Pantai']);
+
+	// The words are looked for in the title and in the summary, whatever the case
+	assert.deepEqual(await publicTitles('&search=gunung'), ['Cari Gunung']);
+	assert.deepEqual(await publicTitles('&search=tentang%20cari%20danau'), ['Cari Danau']);
+	assert.deepEqual(await publicTitles('&search=tidak-ada-ini'), []);
+	// A percent sign is a letter to find, not "anything"
+	assert.deepEqual(await publicTitles('&search=%25'), []);
+
+	// A page size, and the total and number of pages follow the search
+	const first = (await call('GET', '/posts/public?locale=id&search=Cari&per_page=2')).data;
+	assert.deepEqual([first.posts.length, first.total, first.pages], [2, 3, 2]);
+	const second = (await call('GET', '/posts/public?locale=id&search=Cari&per_page=2&page=2')).data;
+	assert.deepEqual(second.posts.map((item: { title: string }) => item.title), ['Cari Danau']);
+	const found = (await call('GET', '/posts/public?locale=id&search=gunung&per_page=2')).data;
+	assert.deepEqual([found.total, found.pages], [1, 1]);
+
+	// Search and a category work together, and nothing outside the limits is accepted
+	assert.deepEqual(await publicTitles(`&search=Cari&category=${travel.slug}`), ['Cari Pantai', 'Cari Gunung']);
+	assert.equal((await call('GET', '/posts/public?locale=id&per_page=500')).status, 400);
+	assert.equal((await call('GET', '/posts/public?locale=id&sort=random')).status, 400);
+});

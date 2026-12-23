@@ -654,10 +654,18 @@ export type TBlockData = Record<string, { posts: TPostCard[] } | { collection: T
 export const blockDataSchema = z.object({ locale: z.enum(CONTENT_LOCALES), document: pageDocumentSchema });
 export type TBlockDataRequest = z.infer<typeof blockDataSchema>;
 
+export const POST_SORTS = ['newest', 'oldest', 'title'] as const;
+/** The most posts one page of a listing may hold */
+export const MAX_POSTS_PER_PAGE = 24;
+
 export const publicListQuerySchema = z.object({
 	locale: z.enum(CONTENT_LOCALES).optional(),
 	category: z.string().max(200).optional(),
 	page: z.coerce.number().int().min(1).optional(),
+	/** Words looked for in the title and the summary */
+	search: z.string().trim().max(100).optional(),
+	sort: z.enum(POST_SORTS).optional(),
+	per_page: z.coerce.number().int().min(1).max(MAX_POSTS_PER_PAGE).optional(),
 });
 
 // ============================================

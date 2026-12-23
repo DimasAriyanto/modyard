@@ -1,6 +1,6 @@
 import { and, asc, count, countDistinct, desc, eq, ilike, inArray, lte, ne, or, sql, isNull } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
-import type { TContentStatus, TEntryType } from '../contracts';
+import type { POST_SORTS, TContentStatus, TEntryType } from '../contracts';
 import { mediaUsageRepository } from './media-usage';
 import { CategoriesTable, PagesTable, PageVersionsTable, type TInsertPage } from './schema';
 
@@ -244,13 +244,17 @@ export const pageRepository = {
 			.where(and(eq(PagesTable.type, 'post'), eq(PagesTable.locale, locale), isNull(PagesTable.category_id), inArray(PagesTable.translation_group, groups)));
 	},
 
-	async findPublishedPosts({ locale, category_id, excludeId, limit, offset = 0 }: { locale: string; category_id?: string; excludeId?: string; limit: number; offset?: number }) {
+	async findPublishedPosts({ locale, category_id, excludeId, search, sort = 'newest', limit, offset = 0 }: { locale: string; category_id?: string; excludeId?: string; search?: string; sort?: (typeof POST_SORTS)[number]; limit: number; offset?: number }) {
+		// A percent sign or underscore typed by a visitor is a letter to look for, not a wildcard
+		const keyword = search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : undefined;
 		const filter = and(
 			isLive('post'),
 			eq(PagesTable.locale, locale),
 			category_id ? eq(PagesTable.category_id, category_id) : undefined,
 			excludeId ? ne(PagesTable.id, excludeId) : undefined,
+			keyword ? or(ilike(PageVersionsTable.title, keyword), ilike(PageVersionsTable.seo_description, keyword)) : undefined,
 		);
+		const order = sort === 'oldest' ? asc(PagesTable.published_at) : sort === 'title' ? asc(PageVersionsTable.title) : desc(PagesTable.published_at);
 		const [rows, [{ total }]] = await Promise.all([
 			db
 				.select({
@@ -267,10 +271,11 @@ export const pageRepository = {
 				.innerJoin(PageVersionsTable, publishedVersion)
 				.leftJoin(CategoriesTable, eq(CategoriesTable.id, PagesTable.category_id))
 				.where(filter)
-				.orderBy(desc(PagesTable.published_at))
+				.orderBy(order, asc(PagesTable.slug))
 				.limit(limit)
 				.offset(offset),
-			db.select({ total: count() }).from(PagesTable).where(filter),
+			// The words are looked for in the published version, so the count joins it too
+			db.select({ total: count() }).from(PagesTable).innerJoin(PageVersionsTable, publishedVersion).where(filter),
 		]);
 
 		return { rows, total };

@@ -8,6 +8,7 @@ import { blankToNull, slugify } from '@/libs/string';
 import {
 	baseSlugSchema,
 	mapElements,
+	type POST_SORTS,
 	slugSchema,
 	type TContentStatus,
 	type TCreatePageRequest,
@@ -420,12 +421,12 @@ async function findListedCategory(slug: string, locale?: string) {
 	return categoryRepository.findInLocale(other.id, locale);
 }
 
-export async function listPublicPosts({ locale, category, page = 1, limit = 9 }: { locale?: string; category?: string; page?: number; limit?: number }) {
+export async function listPublicPosts({ locale, category, page = 1, limit = 9, search, sort }: { locale?: string; category?: string; page?: number; limit?: number; search?: string; sort?: (typeof POST_SORTS)[number] }) {
 	const chosen = category ? await findListedCategory(category, locale) : undefined;
 	if (category && !chosen) return { posts: [] as TPostCard[], total: 0, pages: 0, category: null, category_slug: null };
 
 	const language = chosen?.locale ?? locale ?? DEFAULT_CONTENT_LOCALE;
-	const { rows, total } = await pageRepository.findPublishedPosts({ locale: language, category_id: chosen?.id, limit, offset: (page - 1) * limit });
+	const { rows, total } = await pageRepository.findPublishedPosts({ locale: language, category_id: chosen?.id, search: search || undefined, sort, limit, offset: (page - 1) * limit });
 
 	const defaultLocale = await getDefaultLocale();
 

@@ -14,6 +14,7 @@ import {
 	updateCollectionSchema,
 	updatePageSchema,
 	updatePostSchema,
+	type POST_SORTS,
 	type TContentStatus,
 } from '../contracts';
 import { findCatalogSource, listCatalogSources } from '@/server/catalog';
@@ -151,7 +152,14 @@ export const postsController = {
 	async publicList(c: Context) {
 		return response.ok(
 			c,
-			await listPublicPosts({ locale: c.req.query('locale'), category: c.req.query('category'), page: Number(c.req.query('page')) || 1 }),
+			await listPublicPosts({
+				locale: c.req.query('locale'),
+				category: c.req.query('category'),
+				page: Number(c.req.query('page')) || 1,
+				limit: Number(c.req.query('per_page')) || undefined,
+				search: c.req.query('search'),
+				sort: c.req.query('sort') as (typeof POST_SORTS)[number] | undefined,
+			}),
 		);
 	},
 
