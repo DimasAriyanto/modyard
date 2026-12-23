@@ -149,6 +149,7 @@ The public pages ask the site's own API for their data on every visit. To avoid 
 
 - **One tag.** Everything shares the tag `public-content`. The middleware `expirePublicContentOnChange` expires it after any successful write (anything but GET, HEAD and OPTIONS) made by a signed-in user, so a published, archived or deleted page, a menu or a setting shows on the next visit. Requests from visitors, such as a form sent, do not expire it.
 - **Lifetime.** An answer is also dropped after 60 seconds (`PUBLIC_CONTENT_LIFETIME`), for what changes by the clock, such as a post scheduled for later.
+- **Asked by the browser.** The search, category, order and page of a post list block are asked from the public API by the visitor's browser, past this cache. Only the first page, which comes with the page, is cached.
 - **Not cached.** The editor, the draft preview and the admin use the plain reads (`getPublicPage`, `getSettings` and so on), so they always show the draft and the latest state. Add the cached read only to server components of the public site, never to client code.
 - **Several servers.** `unstable_cache` keeps its entries in the server's own cache, so each instance expires its own. Behind a load balancer, expire through a shared cache handler, or accept up to 60 seconds of difference.
 - **New public read.** Wrap the loader with `cachePublic('name', load)`. The arguments, such as the slug and language, become part of the key, and must be plain values.
