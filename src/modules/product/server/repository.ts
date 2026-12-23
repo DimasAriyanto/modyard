@@ -2,7 +2,9 @@ import { and, count, eq, ilike, or } from 'drizzle-orm';
 import { recordAudit } from '@/server/audit';
 import { companyScope } from '@/modules/company/server/public';
 import { db } from '@/server/databases/client';
+import { clearMediaUsage, replaceMediaUsage } from '@/server/media-usage';
 import type { TProductType } from '../contracts';
+import { PRODUCT_SOURCE, photoUsage } from './media-usage';
 import { ProductsTable, type TSelectProduct, type TInsertProduct } from './schema';
 
 // Products of the company being worked in, plus the shared ones (no company)
@@ -48,6 +50,7 @@ export class ProductRepository {
 		return db.transaction(async (tx) => {
 			const [product] = await tx.insert(ProductsTable).values(data).returning();
 			await recordAudit(tx, { entity: 'product', entityId: product.id, action: 'create', companyId: product.company_id, after: product });
+			await replaceMediaUsage({ type: PRODUCT_SOURCE, id: product.id }, photoUsage(product.image_url), tx);
 
 			return product;
 		});
@@ -62,6 +65,8 @@ export class ProductRepository {
 				.where(eq(ProductsTable.id, id))
 				.returning();
 			if (before && product) await recordAudit(tx, { entity: 'product', entityId: id, action: 'update', companyId: product.company_id, before, after: product });
+			// Left out means unchanged, so the photo is only looked at when it was part of the change
+			if (product && data.image_url !== undefined) await replaceMediaUsage({ type: PRODUCT_SOURCE, id }, photoUsage(product.image_url), tx);
 
 			return product;
 		});
@@ -69,6 +74,7 @@ export class ProductRepository {
 
 	async delete(id: string): Promise<boolean> {
 		return db.transaction(async (tx) => {
+			await clearMediaUsage({ type: PRODUCT_SOURCE, id }, tx);
 			const [product] = await tx.delete(ProductsTable).where(eq(ProductsTable.id, id)).returning();
 			if (product) await recordAudit(tx, { entity: 'product', entityId: id, action: 'delete', companyId: product.company_id, before: product });
 

@@ -1,6 +1,6 @@
 {
 	"name": "product",
-	"version": 2,
+	"version": 3,
 	"description": "Products and services, with categories",
 	"dependsOn": [
 		"company",
