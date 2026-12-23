@@ -63,6 +63,29 @@ export const submissionSchema = z.object({
 
 export type TSubmissionRequest = z.infer<typeof submissionSchema>;
 
+/** What is kept of a person who sent a form: the admin checks it before it becomes a contact */
+export const leadSchema = z.object({
+	name: z.string().trim().min(1, 'Name is required').max(255),
+	email: z.union([z.literal(''), z.email('Invalid email address').max(255)]).default(''),
+	phone: z.string().trim().max(30).default(''),
+});
+
+export type TLeadRequest = z.input<typeof leadSchema>;
+
+const NAME_LABEL = /\bname\b|\bnama\b/i;
+
+/** The name, email and phone a submission holds, for the admin to check before saving it as a contact */
+export function leadFromAnswers(answers: TAnswer[]): { name: string; email: string; phone: string } {
+	const filled = answers.filter((answer) => answer.value.trim());
+	const text = filled.filter((answer) => answer.type === 'text');
+
+	return {
+		name: (text.find((answer) => NAME_LABEL.test(answer.label)) ?? text[0])?.value.trim() ?? '',
+		email: filled.find((answer) => answer.type === 'email')?.value.trim() ?? '',
+		phone: filled.find((answer) => answer.type === 'phone')?.value.trim() ?? '',
+	};
+}
+
 export const readStateSchema = z.object({ read: z.boolean() });
 
 export type TFieldError = 'required' | 'email' | 'number' | 'date' | 'option' | 'too_long';

@@ -20,9 +20,10 @@ import { toastMutationError } from '@/libs/toast';
 import { SUBMISSION_STATUSES, type TSubmission } from '@/modules/page-builder/form-contracts';
 import * as formApi from '@/modules/page-builder/ui/apis/form.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
-import { useForms, useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
+import { useForms, useLeadTarget, useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
 import { DeleteDialog } from '../shared';
 import { ExportSubmissionsButton } from './export-submissions-button';
+import { SaveAsContact } from './save-as-contact';
 
 const DAY_FORMAT = 'yyyy-MM-dd';
 /** The status choice that means no narrowing */
@@ -44,6 +45,8 @@ export function SubmissionListWrapper() {
 	const [limit] = useQueryState('limit', parseAsInteger.withDefault(10));
 	const canManage = useCan('menu.form.manage');
 	const canExport = useCan('menu.form.export');
+	const leadTarget = useLeadTarget();
+	const canSaveContact = canManage && !!leadTarget.data?.data?.available;
 	const filter = { ...(status && { status }), ...(from && { from }), ...(to && { to }), ...(keywords && { search: keywords }) };
 	const formName = useForms().data?.data?.find((form) => form.id === formId)?.name;
 	const { data, isLoading, isError } = useSubmissions({ page, limit, form_id: formId, ...filter });
@@ -161,6 +164,7 @@ export function SubmissionListWrapper() {
 									<p className="text-sm break-words whitespace-pre-line text-muted-foreground">{answer.value || '-'}</p>
 								</div>
 							))}
+							{canSaveContact && <SaveAsContact key={open.id} submission={open} />}
 						</div>
 					)}
 				</DialogContent>

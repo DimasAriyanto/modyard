@@ -1,5 +1,5 @@
 import { client, handleResponse } from '@/libs/api';
-import type { TForm, TFormListItem, TFormRequest, TSubmission, TSubmissionRequest } from '@/modules/page-builder/form-contracts';
+import type { TForm, TFormListItem, TFormRequest, TLeadRequest, TSubmission, TSubmissionRequest } from '@/modules/page-builder/form-contracts';
 
 const forms = () => client.api.v1.forms;
 
@@ -31,3 +31,7 @@ export async function exportSubmissions(id: string, query: { status?: string; fr
 
 	return { blob: await response.blob(), filename: /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'submissions.csv' };
 }
+
+export const getLeadTarget = () => handleResponse<{ available: boolean }>(forms()['lead-target'].$get());
+export const saveSubmissionAsContact = (id: string, json: TLeadRequest) =>
+	handleResponse<{ contact_id: string; existing: boolean }>(forms().submissions[':id'].contact.$post({ param: { id }, json } as TWithJson<TLeadRequest>));

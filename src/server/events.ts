@@ -25,6 +25,11 @@ export function defineEvent<TPayload>() {
 			return () => void handlers.delete(subscriber);
 		},
 
+		/** Whether anything listens, for a caller that needs an answer back and must say so when nobody can give it */
+		hasHandlers() {
+			return handlers.size > 0;
+		},
+
 		async emit(tx: TTransaction, payload: TPayload) {
 			for (const handler of handlers.values()) await handler(tx, payload);
 		},

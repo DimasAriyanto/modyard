@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { Context } from 'hono';
 import { NotFoundError } from '@/server/errors';
 import { response, getPaginationParams } from '@/server/http/response';
-import { formSchema, readStateSchema, submissionSchema, SUBMISSION_DAY, SUBMISSION_STATUSES } from '../form-contracts';
+import { formSchema, leadSchema, readStateSchema, submissionSchema, SUBMISSION_DAY, SUBMISSION_STATUSES } from '../form-contracts';
 import { formService } from './form-service';
 
 /** What the list and the export narrow the submissions down by; a value that does not fit is left out, as a form id is */
@@ -81,6 +81,18 @@ export const formsController = {
 			'Cache-Control': 'no-store',
 			'X-Content-Type-Options': 'nosniff',
 		});
+	},
+
+	/** Whether a submission can be saved as a contact at all, so the screen shows the button only when it can */
+	async leadTarget(c: Context) {
+		return response.ok(c, { available: formService.canSaveAsContact() });
+	},
+
+	async saveAsContact(c: Context) {
+		const user = c.get('user') as { auid: string; aurl: string | null };
+		const lead = leadSchema.parse(await c.req.json());
+
+		return response.ok(c, await formService.saveAsContact(paramId(c), lead, { id: user.auid, isAdmin: user.aurl === 'admin' }));
 	},
 
 	async setRead(c: Context) {

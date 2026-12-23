@@ -83,6 +83,17 @@ export const formRepository = {
 		await db.insert(FormSubmissionsTable).values(data);
 	},
 
+	async findSubmission(id: string) {
+		const [submission] = await db
+			.select({ id: FormSubmissionsTable.id, form_name: FormsTable.name })
+			.from(FormSubmissionsTable)
+			.innerJoin(FormsTable, eq(FormsTable.id, FormSubmissionsTable.form_id))
+			.where(eq(FormSubmissionsTable.id, id))
+			.limit(1);
+
+		return submission;
+	},
+
 	async findSubmissions({ page, limit, ...filter }: { page: number; limit: number } & TSubmissionFilter) {
 		const where = submissionFilter(filter);
 		const [rows, [{ total }]] = await Promise.all([

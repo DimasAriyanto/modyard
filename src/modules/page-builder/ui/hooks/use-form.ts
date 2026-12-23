@@ -5,3 +5,6 @@ export const useForms = () => useQuery({ queryKey: ['forms', 'list'], queryFn: (
 
 export const useSubmissions = (query: Parameters<typeof formApi.getSubmissions>[0]) =>
 	useQuery({ queryKey: ['forms', 'submissions', query], queryFn: () => formApi.getSubmissions(query), refetchOnMount: 'always' });
+
+/** Whether a module that keeps contacts is installed */
+export const useLeadTarget = () => useQuery({ queryKey: ['forms', 'lead-target'], queryFn: () => formApi.getLeadTarget(), staleTime: Infinity });

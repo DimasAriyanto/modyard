@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { and, eq } from 'drizzle-orm';
 import { call, callText, createUser, ok } from '../../../../tests/helpers';
+import { leadFromAnswers } from '../form-contracts';
 import { csvCell, submissionsCsv } from '../submission-csv';
 
 const field = (id: string, label: string, extra: object = {}) => ({ id, type: 'text', label, required: false, options: [], ...extra });
@@ -73,4 +74,17 @@ test('an export follows the filters, needs its own permission and leaves a line 
 	const [entry] = await db.select().from(AuditLogsTable).where(and(eq(AuditLogsTable.entity, 'form'), eq(AuditLogsTable.entity_id, form.id), eq(AuditLogsTable.action, 'export')));
 	assert.ok(entry, 'the export is logged');
 	assert.equal(JSON.stringify(entry.changes).includes('plain, with comma'), false, 'the answers are not logged');
+});
+
+test('the name, email and phone of a submission are found in its answers', () => {
+	const answer = (id: string, label: string, type: string, value: string) => ({ id, label, type: type as 'text', value });
+
+	assert.deepEqual(
+		leadFromAnswers([answer('topic', 'Topic', 'text', 'Sales'), answer('who', 'Your name', 'text', ' Ann Lee '), answer('mail', 'Email', 'email', 'ann@example.com'), answer('tel', 'Phone', 'phone', '+62 812')]),
+		{ name: 'Ann Lee', email: 'ann@example.com', phone: '+62 812' },
+	);
+	// Without a field that is called a name, the first text answer stands in, and what is missing stays empty
+	assert.deepEqual(leadFromAnswers([answer('a', 'Company', 'text', 'Acme'), answer('b', 'Message', 'text', 'Hi')]), { name: 'Acme', email: '', phone: '' });
+	assert.deepEqual(leadFromAnswers([answer('a', 'Nama lengkap', 'text', ''), answer('b', 'Nama', 'text', 'Budi')]), { name: 'Budi', email: '', phone: '' });
+	assert.deepEqual(leadFromAnswers([]), { name: '', email: '', phone: '' });
 });

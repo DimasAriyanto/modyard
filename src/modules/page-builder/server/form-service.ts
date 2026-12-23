@@ -1,4 +1,5 @@
 import { recordAudit } from '@/server/audit';
+import { leadCaptured } from '@/server/lead-events';
 import { db } from '@/server/databases/client';
 import { ConflictError, NotFoundError, ValidationError } from '@/server/errors';
 import { emailService } from '@/server/services/email.service';
@@ -84,6 +85,25 @@ export const formService = {
 		await db.transaction((tx) => recordAudit(tx, { entity: 'form', entityId: id, action: 'export', after: { name: form.name, rows: rows.length, ...filter } }));
 
 		return { name: form.name, csv: submissionsCsv(form.fields, rows) };
+	},
+
+	/** Whether a module that keeps contacts is installed, which decides if a submission can be saved as one */
+	canSaveAsContact: () => leadCaptured.hasHandlers(),
+
+	/** Keeps who sent a submission as a contact, or finds the contact that has this email already */
+	async saveAsContact(submissionId: string, lead: { name: string; email: string; phone: string }, actor: { id: string; isAdmin: boolean }) {
+		const submission = await formRepository.findSubmission(submissionId);
+		if (!submission) throw new NotFoundError('Submission');
+		if (!leadCaptured.hasHandlers()) throw new ConflictError('No module that keeps contacts is installed');
+
+		const saved: { contactId: string | null; existing: boolean } = { contactId: null, existing: false };
+		await db.transaction(async (tx) => {
+			await leadCaptured.emit(tx, { lead: { name: lead.name, email: lead.email || null, phone: lead.phone || null, source: `the "${submission.form_name}" form` }, actor, saved });
+			if (!saved.contactId) throw new ConflictError('The contact could not be saved');
+			await recordAudit(tx, { entity: 'form_submission', entityId: submissionId, action: 'save-as-contact', after: { contact_id: saved.contactId, existing: saved.existing } });
+		});
+
+		return { contact_id: saved.contactId as string, existing: saved.existing };
 	},
 
 	async setRead(id: string, read: boolean) {
