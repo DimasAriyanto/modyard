@@ -185,3 +185,10 @@ never changed has the styles it always had (`lookStyles` in `src/modules/page-bu
 - **Colors** stay tokens in `globals.css`; the theme only changes their values.
 - A theme saved before a choice existed has no value for it, so each is read with a default (`.default()` in `themeSchema`). Give every new theme field one, or the stored theme stops reading and the site falls back to the default theme.
 - The font variables are set on `<html>`, not `<body>`: the theme names them in `:root`, where a variable that is only set further down does not exist.
+
+## Breadcrumb and the missing-translation notice
+
+Both belong to the site, so there is nothing to set on a page.
+
+- **Breadcrumb** (`showBreadcrumb` in the theme, off by default; `.default(false)`, so older themes still read). On pages and posts it shows Home, the menu items above the page, then the page. The trail is read from the **header main menu** (`buildTrail` in `ui/breadcrumb-trail.ts`) by matching the page address; a page the menu does not hold sits right under Home, and the home page has none. It also writes `BreadcrumbList` structured data. `TSite.breadcrumb` carries the choice to the public layout.
+- **Notice** (`TranslationNotice`): when a page or post is shown in a language other than the visitor's (the fallback version), a small alert says so, in the visitor's language (`en`, `id`). It is information only: no redirect. To add a language, add its words to `ui/translation-notice.ts`.

@@ -187,6 +187,8 @@ export const themeSchema = z.object({
 	showFooterMap: z.boolean(),
 	showSocialLinks: z.boolean(),
 	showCopyright: z.boolean(),
+	// Themes saved before this have no trail
+	showBreadcrumb: z.boolean().default(false),
 	copyrightText: optionalText(200),
 	copyrightTranslations: translations(200),
 });
@@ -208,6 +210,7 @@ export const DEFAULT_THEME: TTheme = {
 	showFooterMap: false,
 	showSocialLinks: true,
 	showCopyright: true,
+	showBreadcrumb: false,
 	copyrightText: '',
 	copyrightTranslations: {},
 };

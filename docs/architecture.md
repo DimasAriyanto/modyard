@@ -193,3 +193,7 @@ An old address that leads to a new one is a row of `redirects` (page-builder): t
 | Multiple currencies | Postponed until a project needs them |
 
 Several addresses per contact and contact persons under a company are postponed.
+
+## Search engine verification
+
+Google, Bing, Yandex and Pinterest codes are core settings (`GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, `YANDEX_SITE_VERIFICATION`, `PINTEREST_SITE_VERIFICATION`, group SEO), so adding a key needs no migration. Each holds only the code, never the whole tag (the schema rejects quotes and angle brackets). `verificationOf` (`src/libs/site-verification.ts`) turns them into the `verification` metadata of the root layout.

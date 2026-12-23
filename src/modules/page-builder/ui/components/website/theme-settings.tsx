@@ -290,6 +290,7 @@ function ThemeForm({ initial, initialPrimary, defaultLocale }: { initial: TTheme
 						)}
 
 						<div className="divide-y rounded-lg border">
+							<SwitchItem title="Breadcrumb" description="A trail such as Home › Services › Pricing above pages and posts, built from the header menu." checked={theme.showBreadcrumb} onChange={(value) => set('showBreadcrumb', value)} disabled={!canManage} />
 							<SwitchItem title="Footer menu" description="Show the footer menu on the public website." checked={theme.showFooterMenu} onChange={(value) => set('showFooterMenu', value)} disabled={!canManage} />
 							<SwitchItem title="Location map" description="The map of the Maps embed URL in Information." checked={theme.showFooterMap} onChange={(value) => set('showFooterMap', value)} disabled={!canManage} />
 							<SwitchItem title="Social media" description="Icons of the social accounts in Information." checked={theme.showSocialLinks} onChange={(value) => set('showSocialLinks', value)} disabled={!canManage} />

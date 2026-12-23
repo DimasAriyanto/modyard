@@ -406,6 +406,7 @@ export const siteService = {
 				phones,
 				tagline,
 			},
+			breadcrumb: theme.showBreadcrumb,
 			colors: theme.colors,
 			style: lookStyles(theme),
 			whatsapp: information.whatsapp,

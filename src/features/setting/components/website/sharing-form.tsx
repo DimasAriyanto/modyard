@@ -13,6 +13,9 @@ export function SharingForm() {
 				ga_id: settings.ga_id ?? '',
 				gtm_id: settings.gtm_id ?? '',
 				google_site_verification: settings.google_site_verification ?? '',
+				bing_site_verification: settings.bing_site_verification ?? '',
+				yandex_site_verification: settings.yandex_site_verification ?? '',
+				pinterest_site_verification: settings.pinterest_site_verification ?? '',
 			})}
 		>
 			{({ form, disabled }) => <SharingFields form={form} isSaving={disabled} />}
