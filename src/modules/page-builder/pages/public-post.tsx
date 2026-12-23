@@ -11,6 +11,7 @@ import { getAppUrl, toJsonLdScript } from '@/libs/seo';
 import type { TPublicPost } from '@/modules/page-builder/contracts';
 import { getCachedPublicPost } from '@/modules/page-builder/ui/apis/public.cached';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
+import { TranslationNotice } from '@/modules/page-builder/ui/components/translation-notice';
 import { PublicBreadcrumb } from '@/modules/page-builder/ui/components/public-breadcrumb';
 import { getPublicTrail } from '@/modules/page-builder/ui/public-trail';
 import { followRedirect } from '@/modules/page-builder/ui/follow-redirect';
@@ -77,6 +78,7 @@ export default async function PublicPostPage({ params }: TProps) {
 	return (
 		<article>
 			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLdScript(articleJsonLd(post, settings.app_name)) }} />
+			<TranslationNotice pageLocale={post.locale} kind="post" />
 			<PublicBreadcrumb trail={trail} currentPath={post.path} />
 			<header className="mx-auto w-full max-w-3xl px-4 pt-12 text-center">
 				<p className="text-muted-foreground text-sm">

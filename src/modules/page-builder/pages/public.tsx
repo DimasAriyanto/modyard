@@ -9,6 +9,7 @@ import { followRedirect } from '@/modules/page-builder/ui/follow-redirect';
 import { localizeLinks } from '@/modules/page-builder/ui/localize-links';
 import { toMetadata } from '@/modules/page-builder/ui/seo-metadata';
 import { PageRenderer } from '@/modules/page-builder/ui/components/page-renderer';
+import { TranslationNotice } from '@/modules/page-builder/ui/components/translation-notice';
 import { PublicBreadcrumb } from '@/modules/page-builder/ui/components/public-breadcrumb';
 import { getPublicTrail } from '@/modules/page-builder/ui/public-trail';
 
@@ -41,6 +42,7 @@ export default async function PublicPage({ params }: TProps) {
 
 	return (
 		<>
+			<TranslationNotice pageLocale={page.locale} kind="page" />
 			<PublicBreadcrumb trail={trail} currentPath={page.path} />
 			<PageRenderer document={localizeLinks(page.document, await getLocalizer())} data={page.blocks} />
 		</>
