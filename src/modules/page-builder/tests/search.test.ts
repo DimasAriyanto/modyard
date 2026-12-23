@@ -116,3 +116,19 @@ test('a published post is found at its own address, and a post that is not publi
 	const found = await search(`pomelo${stamp}`);
 	assert.deepEqual(found.results.map((result) => [result.title, result.kind, result.path]), [[`Harvest ${stamp}`, 'post', `/posts/${live.slug}`]]);
 });
+
+test('the admin list finds a page by the words in its published version, and not by words that are only in a draft', async () => {
+	const page = await publishedPage('Quarterly bulletin', '<p>Our zeppelin fleet grew</p>');
+	await ok('POST', '/pages', { title: 'Unrelated note', locale: 'id', is_home: false });
+	const titles = async (q: string) => ((await ok('GET', `/pages?limit=50&search=${encodeURIComponent(q)}`)) as { title: string }[]).map((item) => item.title);
+
+	assert.deepEqual(await titles('zeppelin'), ['Quarterly bulletin']);
+	assert.deepEqual(await titles('zepp fleet'), ['Quarterly bulletin']);
+	// The title still matches, even for a page nobody has published
+	assert.deepEqual(await titles('Unrelated'), ['Unrelated note']);
+	assert.deepEqual(await titles('nothing-like-this'), []);
+
+	await ok('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('text', { html: '<p>Only draft word: blimpwords</p>' }))] } });
+	assert.deepEqual(await titles('blimpwords'), []);
+	assert.deepEqual(await titles('zeppelin'), ['Quarterly bulletin']);
+});

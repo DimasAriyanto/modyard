@@ -1,12 +1,23 @@
 import { and, asc, count, countDistinct, desc, eq, ilike, inArray, lte, ne, or, sql, isNull } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import type { POST_SORTS, TContentStatus, TEntryType } from '../contracts';
+import { searchTerms } from '../search-text';
 import { mediaUsageRepository } from './media-usage';
 import { CategoriesTable, PagesTable, PageVersionsTable, type TInsertPage } from './schema';
 
 type TExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type TEntryFilter = { type?: TEntryType; search?: string; status?: TContentStatus; category_id?: string };
+
+/** The published version of the page holds every typed word, each as the beginning of a word */
+function publishedTextMatches(search: string) {
+	const terms = searchTerms(search);
+	if (terms.length === 0) return undefined;
+
+	const query = sql`to_tsquery('simple', ${terms.map((term) => `${term}:*`).join(' & ')})`;
+
+	return sql`exists (select 1 from ${PageVersionsTable} where ${PageVersionsTable.page_id} = ${PagesTable.id} and ${PageVersionsTable.version} = ${PagesTable.published_version} and to_tsvector('simple', ${PageVersionsTable.search_text}) @@ ${query})`;
+}
 
 function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 	const keyword = `%${search}%`;
@@ -15,7 +26,8 @@ function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 		// A system page is edited from its own list, not found among the pages
 		isNull(PagesTable.system_role),
 		type ? eq(PagesTable.type, type) : undefined,
-		search ? or(ilike(PagesTable.title, keyword), ilike(PagesTable.slug, keyword)) : undefined,
+		// The title and address of any version, or the words of the published one
+		search ? or(ilike(PagesTable.title, keyword), ilike(PagesTable.slug, keyword), publishedTextMatches(search)) : undefined,
 		status ? eq(PagesTable.status, status) : undefined,
 		category_id ? eq(PagesTable.category_id, category_id) : undefined,
 	);
