@@ -21,6 +21,11 @@ jobs:
 
       - run: npm run lint
 
+      - run: npx tsc --noEmit
+
+      # The test runner starts its own throwaway Postgres from the programs the runner image already holds
+      - run: npm test
+
       - run: cp .env.example .env
 
       - run: npm run build

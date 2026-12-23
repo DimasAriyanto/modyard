@@ -34,11 +34,44 @@ const eslintConfig = [
 				...[
 					'Literal[value=/\\b(bg|text|border|ring|fill|stroke|from|via|to|divide|outline|decoration|shadow|accent|caret)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-[0-9]{2,3}\\b/]',
 					'TemplateElement[value.raw=/\\b(bg|text|border|ring|fill|stroke|from|via|to|divide|outline|decoration|shadow|accent|caret)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-[0-9]{2,3}\\b/]',
+					// A color written as a hex value in a class, such as text-[#FF8A65]
+					'Literal[value=/\\b(bg|text|border|ring|fill|stroke|from|via|to|divide|outline|decoration|shadow|accent|caret)-\\[#[0-9a-fA-F]{3,8}\\]/]',
+					'TemplateElement[value.raw=/\\b(bg|text|border|ring|fill|stroke|from|via|to|divide|outline|decoration|shadow|accent|caret)-\\[#[0-9a-fA-F]{3,8}\\]/]',
 				].map((selector) => ({
 					selector,
 					message: 'Use a theme token (text-destructive, bg-success/10, text-muted-foreground...) instead of a palette color. See AGENTS.md.',
 				})),
 			],
+		},
+	},
+	{
+		// Raw form and table tags come from the shadcn primitives in components/ui. The places below need the bare tag:
+		// printed documents, the page editor and its canvas (draggable tiles, bare triggers), the public table element,
+		// a hidden file input, the native color input, a brand button, and image triggers. Add to the list only with a reason.
+		files: ['src/**/*.tsx'],
+		ignores: [
+			'src/components/ui/**',
+			'src/components/invoice/**',
+			'src/components/receipt/**',
+			'src/components/whatsapp-button.tsx',
+			'src/components/media-field.tsx',
+			'src/features/media/components/media-browser.tsx',
+			'src/modules/page-builder/elements/table/**',
+			'src/modules/page-builder/ui/components/editor/**',
+			'src/modules/page-builder/ui/components/render/gallery.tsx',
+			'src/modules/page-builder/ui/components/website/theme/header-buttons.tsx',
+			// There is no color input among the primitives
+			'src/features/setting/components/website/appearance-fields.tsx',
+			'src/modules/page-builder/ui/components/website/theme/color-fields.tsx',
+		],
+		rules: {
+			'react/forbid-elements': ['error', { forbid: [
+				{ element: 'button', message: 'Use Button from @/components/ui/button. See AGENTS.md.' },
+				{ element: 'input', message: 'Use Input (or Checkbox, Switch, RadioGroup) from @/components/ui. See AGENTS.md.' },
+				{ element: 'select', message: 'Use Select from @/components/ui/select. See AGENTS.md.' },
+				{ element: 'textarea', message: 'Use Textarea from @/components/ui/textarea. See AGENTS.md.' },
+				{ element: 'table', message: 'Use Table from @/components/ui/table, or DataTable for a list. See AGENTS.md.' },
+			] }],
 		},
 	},
 	{

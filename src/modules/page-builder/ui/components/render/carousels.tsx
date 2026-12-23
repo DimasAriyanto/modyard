@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import { cn } from '@/libs/utils';
@@ -121,7 +122,7 @@ export function SlideCarousel({ block, editing, inline }: { block: TBlockOf<'car
 			{several && block.showDots && (
 				<div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5">
 					{block.items.map((_, index) => (
-						<button
+						<Button variant={null} size={null}
 							key={index}
 							type="button"
 							aria-label={`Slide ${index + 1}`}
@@ -198,7 +199,7 @@ export function CardCarousel({ block, editing, inline }: { block: TBlockOf<'card
 			{showDots && several && (
 				<div className="mt-4 flex justify-center gap-1.5">
 					{Array.from({ length: stops }, (_, index) => (
-						<button
+						<Button variant={null} size={null}
 							key={index}
 							type="button"
 							aria-label={`Go to ${index + 1}`}

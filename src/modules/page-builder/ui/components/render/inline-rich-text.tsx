@@ -103,7 +103,7 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 			/>
 			{/* Pressing it must not move focus out of the text, or the place of the cursor is lost */}
 			{active && (
-				<button
+				<Button variant={null} size={null}
 					type="button"
 					aria-label="Insert an icon"
 					title="Insert an icon"
@@ -112,7 +112,7 @@ export function InlineRichText({ html, className, active, onCommit }: InlineRich
 					className="bg-background text-foreground hover:bg-accent absolute -top-3 right-8 z-10 flex size-6 items-center justify-center rounded-md border shadow-xs"
 				>
 					<Smile className="size-3.5" />
-				</button>
+				</Button>
 			)}
 			<EditorIconDialog editor={editor} picking={picking} onClose={() => setPicking(null)} />
 			<EditorEmojiDialog editor={editor} at={emojiAt} onClose={() => setEmojiAt(null)} />

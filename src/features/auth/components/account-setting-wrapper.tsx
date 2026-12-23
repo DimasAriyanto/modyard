@@ -251,14 +251,14 @@ export function AccountSettingWrapper() {
 												<div className="h-20 w-20 overflow-hidden rounded-full ring-1 ring-border relative">
 													<Image src={user.avatar_url} alt="Avatar" fill className="object-cover" />
 												</div>
-												<button
+												<Button variant={null} size={null}
 													type="button"
 													onClick={() => setReplacingAvatar(true)}
 													disabled={isSavingProfile}
 													className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background hover:bg-foreground/80 transition-colors disabled:opacity-50"
 												>
 													<X className="size-3.5" />
-												</button>
+												</Button>
 											</div>
 										) : (
 											<FileUpload

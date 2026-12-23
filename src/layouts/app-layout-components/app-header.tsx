@@ -40,7 +40,7 @@ const AvatarTrigger = forwardRef<
 		.join('');
 
 	return (
-		<button
+		<Button variant={null} size={null}
 			ref={ref}
 			{...props}
 			className="flex items-center gap-2 rounded-full border border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none"
@@ -53,7 +53,7 @@ const AvatarTrigger = forwardRef<
 			</Avatar>
 			<span className="hidden max-w-[120px] truncate xl:block">{name}</span>
 			<ChevronDown className="size-3.5 text-muted-foreground" />
-		</button>
+		</Button>
 	);
 });
 AvatarTrigger.displayName = 'AvatarTrigger';

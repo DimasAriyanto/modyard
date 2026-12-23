@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Icon } from '@/components/icon';
 import { GoogleAuth } from '@/libs/google-auth';
@@ -218,14 +219,14 @@ export const GoogleAuthButton = ({ mode = 'login', onSuccess, onError, className
 	// Loading state
 	if (!isReady) {
 		return (
-			<button
+			<Button variant={null} size={null}
 				type="button"
 				disabled
 				className={`w-full py-2.5 px-4 border border-input rounded-md font-medium text-sm text-muted-foreground bg-muted flex items-center justify-center gap-2 ${className}`}
 			>
 				<Icon name="LoaderCircle" className="h-4 w-4 animate-spin" />
 				<span>Loading Google Sign-In...</span>
-			</button>
+			</Button>
 		);
 	}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { SquareDashedBottomCode } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface RouteErrorProps {
 	error: Error & { digest?: string };
@@ -11,14 +12,14 @@ interface RouteErrorProps {
 const RouteErrorContent = ({ error, reset }: Pick<RouteErrorProps, 'error' | 'reset'>) => (
 	<>
 		<div className="flex flex-col mb-4">
-			<SquareDashedBottomCode className="w-[70px] h-[70px] text-[#FF8A65]" />
+			<SquareDashedBottomCode className="w-[70px] h-[70px] text-warning" />
 			<h2 className="text-[28px] mt-[10px] font-semibold">Oops, there is an error!</h2>
 			<code className="text-[12px]">Uncaught error: {error.message}</code>
 		</div>
 		<div className="flex items-center gap-2">
-			<button onClick={() => reset()}>
+			<Button type="button" variant="outline" onClick={() => reset()}>
 				<span>Try again?</span>
-			</button>
+			</Button>
 		</div>
 	</>
 );

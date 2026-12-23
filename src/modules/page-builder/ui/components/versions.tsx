@@ -69,7 +69,7 @@ export function LanguageBadges({ type, versions, canManage }: { type: TEntryType
 					if (!canManage) return null;
 
 					return (
-						<button
+						<Button variant={null} size={null}
 							key={locale}
 							type="button"
 							disabled={busy}
@@ -80,7 +80,7 @@ export function LanguageBadges({ type, versions, canManage }: { type: TEntryType
 						>
 							{locale}
 							{busy ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-						</button>
+						</Button>
 					);
 				}
 
