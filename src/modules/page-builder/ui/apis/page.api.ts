@@ -9,6 +9,7 @@ import type {
 	TPageSummary,
 	TPublicPage,
 	TSystemPage,
+	TSystemPageRole,
 	TPublicPost,
 	TSavePageDocumentRequest,
 	TUpdatePageRequest,
@@ -99,6 +100,14 @@ export async function orNull<T>(request: Promise<ApiSuccessResponse<T>>): Promis
 
 export async function getPublicHomePage(locale: TContentLocale): Promise<TPublicPage | null> {
 	const { data } = await handleResponse<TPublicPage | null>(pages().public.home.$get({ query: { locale } }));
+
+	return data;
+}
+
+/** `null` until the system page is published, so the caller falls back to the built-in one */
+export async function getPublicSystemPage(role: TSystemPageRole, locale?: TContentLocale) {
+	const args = { param: { role }, query: locale ? { locale } : {} } as { param: { role: string } };
+	const { data } = await handleResponse<Pick<TPublicPage, 'title' | 'locale' | 'document' | 'blocks'> | null>(pages().public.system[':role'].$get(args));
 
 	return data;
 }

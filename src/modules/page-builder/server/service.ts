@@ -297,6 +297,15 @@ class EntryService {
 		return { title, slug, locale: language, is_home, seo_description, published_at, document, blocks, seo, ...addresses };
 	}
 
+	/** The visitor's language, else the default one. `null` while no version is published, so the website keeps its built-in page */
+	async getPublicSystem(role: string, locale?: string) {
+		const rows = await pageRepository.findPublishedSystem(role);
+		const found = rows.find((row) => row.locale === locale) ?? rows.find((row) => row.locale === DEFAULT_CONTENT_LOCALE) ?? rows[0];
+		if (!found) return null;
+
+		return { title: found.title, locale: found.locale, document: found.document, blocks: await resolveBlocks(found.document, found.locale) };
+	}
+
 	/** A post also carries what its own page shows around the content */
 	async getPublicPost(slug: string, locale?: string) {
 		const found = await this.findPublic({ slug }, locale);

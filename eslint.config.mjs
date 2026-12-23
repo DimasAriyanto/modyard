@@ -7,7 +7,7 @@ const eslintConfig = [
 	...nextTypescript,
 	{
 		// Module UI and contracts ship to the browser — they reach the server through the API only
-		files: ['src/modules/*/ui/**', 'src/modules/*/elements/**', 'src/modules/*/contracts.ts', 'src/modules/*/widgets.ts', 'src/modules/*/home.tsx', 'src/modules/*/site.ts', 'src/modules/*/sitemap.ts'],
+		files: ['src/modules/*/ui/**', 'src/modules/*/elements/**', 'src/modules/*/contracts.ts', 'src/modules/*/widgets.ts', 'src/modules/*/home.tsx', 'src/modules/*/not-found.tsx', 'src/modules/*/site.ts', 'src/modules/*/sitemap.ts'],
 		rules: {
 			'no-restricted-imports': ['error', { patterns: ['@/server', '@/server/**', '**/server/**'] }],
 		},

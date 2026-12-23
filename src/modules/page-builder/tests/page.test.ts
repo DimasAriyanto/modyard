@@ -1401,3 +1401,30 @@ test('system pages exist for every language as drafts, are kept apart from the p
 	const real = await create('Tidak ada');
 	assert.equal(real.system_role ?? null, null);
 });
+
+test('the published 404 page reaches visitors in their language, and a draft does not', async () => {
+	const { ensureSystemPages } = await import('../server/system-pages');
+	await ensureSystemPages();
+	const system = await ok('GET', '/pages/system');
+	const english = system.find((row: { locale: string }) => row.locale === 'en');
+	const indonesian = system.find((row: { locale: string }) => row.locale === 'id');
+
+	// While both are drafts the site keeps its built-in 404
+	assert.equal(await ok('GET', '/pages/public/system/not-found?locale=en'), null);
+	// A system page is never reachable by its own address
+	assert.equal((await call('GET', '/pages/public/slug/system-not-found')).status, 404);
+
+	await ok('PUT', `/pages/${english.id}`, { title: 'Lost' });
+	await ok('POST', `/pages/${english.id}/publish`);
+	assert.equal((await ok('GET', '/pages/public/system/not-found?locale=en')).title, 'Lost');
+	// A language without a published version falls back to the one that has
+	assert.equal((await ok('GET', '/pages/public/system/not-found?locale=id')).locale, 'en');
+
+	await ok('POST', `/pages/${indonesian.id}/publish`);
+	assert.equal((await ok('GET', '/pages/public/system/not-found?locale=id')).locale, 'id');
+
+	// Unpublished again, the built-in page returns
+	await ok('POST', `/pages/${english.id}/unpublish`);
+	await ok('POST', `/pages/${indonesian.id}/unpublish`);
+	assert.equal(await ok('GET', '/pages/public/system/not-found?locale=id'), null);
+});

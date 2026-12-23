@@ -133,6 +133,10 @@ export const pagesController = {
 		return response.ok(c, await pageService.getPublic({ home: true }, c.req.query('locale')));
 	},
 
+	async publicSystem(c: Context) {
+		return response.ok(c, await pageService.getPublicSystem(c.req.param('role') as string, c.req.query('locale')));
+	},
+
 	async publicShow(c: Context) {
 		const page = await pageService.getPublic({ slug: c.req.param('slug') as string }, c.req.query('locale'));
 		if (!page) throw new NotFoundError('Page');

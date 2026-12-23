@@ -164,6 +164,16 @@ and needs no SEO fields of its own for it:
 - **Structured data:** `Service` for the `service` source, `Product` for the others, with the price in the site's currency.
 - **Sitemap:** `listed` returns every item that `find` would show, with its last change, and `GET /pages/public/catalog-sitemap` feeds them to `/sitemap.xml`. A new source must implement it with the same rule as `find`, or hidden items would be listed.
 
+## System pages
+
+A system page is a page the website needs for itself, such as the 404 page. It is an ordinary row of `pages` (page-builder) with a `system_role` (`SYSTEM_PAGE_ROLES`, today only `not-found`), one per language, so the page editor, versions and publishing work on it unchanged.
+
+- **Made by** `ensureSystemPages`, from page-builder upgrade 8 and from the seed. It is safe to repeat. Every version starts as a **draft**, so a site keeps its built-in 404 until someone publishes one.
+- **Kept apart:** system pages are left out of the page list, menu targets, the sitemap, public lookups by address and the dashboard counts. They are listed on the Pages screen under "System pages", and `GET /pages/system` returns them.
+- **Fixed:** the slug (`system-<role>`) and the language cannot change, nobody can delete one, and it has no translations to add. To show the built-in page again, unpublish it.
+- **Shown by:** `src/app/(landing)/not-found.tsx`, inside the public header and footer, through the module's `not-found.tsx` (`MODULE_NOT_FOUND`). The visitor's language is used, else the default one, else any published version. The answer is still HTTP 404. Addresses with more than one segment (`/a/b`) are answered by the framework before the public layout, so they show the built-in page.
+- **Not yet:** a 403 page.
+
 ## Redirects
 
 An old address that leads to a new one is a row of `redirects` (page-builder): the language, the address without its language prefix (`/about`, `/posts/news`), where it leads (an address of this site or a full link) and whether it is permanent (308) or temporary (307).
