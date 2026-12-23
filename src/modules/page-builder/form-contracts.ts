@@ -93,6 +93,13 @@ export function checkAnswers(fields: TFormField[], values: Record<string, string
 	return { errors, answers };
 }
 
+/** Which submissions of a form the list shows */
+export const SUBMISSION_STATUSES = ['read', 'unread'] as const;
+export type TSubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
+
+/** A day as `YYYY-MM-DD`, which is how the list and the export name the ends of a period */
+export const SUBMISSION_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 export type TForm = TFormRequest & { id: string; updated_at: string };
 /** `unread` counts the submissions nobody has opened yet */
 export type TFormListItem = TForm & { submissions: number; unread: number };

@@ -1,10 +1,29 @@
-import { and, asc, count, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { recordAudit } from '@/server/audit';
 import { db } from '@/server/databases/client';
-import type { TAnswer } from '../form-contracts';
+import type { TAnswer, TSubmissionStatus } from '../form-contracts';
 import { FormsTable, FormSubmissionsTable } from './schema';
 
 type TInsertForm = typeof FormsTable.$inferInsert;
+
+export type TSubmissionFilter = { formId?: string; status?: TSubmissionStatus; from?: string; to?: string; search?: string };
+
+/** The day after `YYYY-MM-DD`, so that the last day of a period counts to its end */
+const dayAfter = (day: string) => new Date(new Date(`${day}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
+
+function submissionFilter({ formId, status, from, to, search }: TSubmissionFilter) {
+	// The words typed are looked for in the answers, not in the labels of the form, and `%` or `_` typed are only themselves
+	const keyword = search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : undefined;
+
+	return and(
+		formId ? eq(FormSubmissionsTable.form_id, formId) : undefined,
+		status === 'unread' ? isNull(FormSubmissionsTable.read_at) : undefined,
+		status === 'read' ? isNotNull(FormSubmissionsTable.read_at) : undefined,
+		from ? gte(FormSubmissionsTable.created_at, `${from} 00:00:00`) : undefined,
+		to ? lt(FormSubmissionsTable.created_at, `${dayAfter(to)} 00:00:00`) : undefined,
+		keyword ? sql`exists (select 1 from jsonb_array_elements(${FormSubmissionsTable.answers}) as answer where answer->>'value' ilike ${keyword} escape '\\')` : undefined,
+	);
+}
 
 const AUDITED = ['name', 'locale', 'notify_email', 'is_active'] as const;
 
@@ -64,8 +83,8 @@ export const formRepository = {
 		await db.insert(FormSubmissionsTable).values(data);
 	},
 
-	async findSubmissions({ page, limit, formId, unread }: { page: number; limit: number; formId?: string; unread?: boolean }) {
-		const where = and(formId ? eq(FormSubmissionsTable.form_id, formId) : undefined, unread ? isNull(FormSubmissionsTable.read_at) : undefined);
+	async findSubmissions({ page, limit, ...filter }: { page: number; limit: number } & TSubmissionFilter) {
+		const where = submissionFilter(filter);
 		const [rows, [{ total }]] = await Promise.all([
 			db
 				.select({ ...getTableColumns(FormSubmissionsTable), form_name: FormsTable.name })

@@ -115,7 +115,7 @@ export async function seedDemoForms() {
 			await formRepository.addSubmission({ form_id: form.id, answers, page: null });
 
 			if (!read) continue;
-			const { rows } = await formRepository.findSubmissions({ page: 1, limit: 1, formId: form.id, unread: true });
+			const { rows } = await formRepository.findSubmissions({ page: 1, limit: 1, formId: form.id, status: 'unread' });
 			await formRepository.setRead(rows[0].id, true);
 		}
 	}

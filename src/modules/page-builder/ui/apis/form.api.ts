@@ -15,7 +15,7 @@ export const deleteForm = (id: string) => handleResponse<null>(forms()[':id'].$d
 export const submitForm = (id: string, json: TSubmissionRequest) =>
 	handleResponse<null>(forms().public[':id'].$post({ param: { id }, json } as TWithJson<TSubmissionRequest>));
 
-export const getSubmissions = (query: { page: number; limit: number; form_id?: string; unread?: string }) =>
+export const getSubmissions = (query: { page: number; limit: number; form_id?: string; status?: string; from?: string; to?: string; search?: string }) =>
 	handleResponse<TSubmission[]>(forms().submissions.$get({ query: query as unknown as Record<string, string> }));
 export const setSubmissionRead = (id: string, read: boolean) =>
 	handleResponse<null>(forms().submissions[':id'].$put({ param: { id }, json: { read } } as TWithJson<{ read: boolean }>));

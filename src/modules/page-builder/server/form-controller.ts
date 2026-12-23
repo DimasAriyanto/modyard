@@ -2,8 +2,21 @@ import { z } from 'zod';
 import { Context } from 'hono';
 import { NotFoundError } from '@/server/errors';
 import { response, getPaginationParams } from '@/server/http/response';
-import { formSchema, readStateSchema, submissionSchema } from '../form-contracts';
+import { formSchema, readStateSchema, submissionSchema, SUBMISSION_DAY, SUBMISSION_STATUSES } from '../form-contracts';
 import { formService } from './form-service';
+
+/** What the list and the export narrow the submissions down by; a value that does not fit is left out, as a form id is */
+function submissionFilter(c: Context, search?: string) {
+	const day = (name: string) => z.string().regex(SUBMISSION_DAY).safeParse(c.req.query(name)).data;
+
+	return {
+		formId: z.string().uuid().safeParse(c.req.query('form_id')).data,
+		status: z.enum(SUBMISSION_STATUSES).safeParse(c.req.query('status')).data,
+		from: day('from'),
+		to: day('to'),
+		search,
+	};
+}
 
 const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
 
@@ -48,9 +61,8 @@ export const formsController = {
 	},
 
 	async submissions(c: Context) {
-		const { page, limit } = getPaginationParams(c);
-		const formId = z.string().uuid().safeParse(c.req.query('form_id')).data;
-		const { rows, total } = await formService.getSubmissions({ page, limit, formId, unread: c.req.query('unread') === 'true' });
+		const { page, limit, search } = getPaginationParams(c);
+		const { rows, total } = await formService.getSubmissions({ page, limit, ...submissionFilter(c, search) });
 
 		return response.paginated(c, rows, { page, limit, total, totalPages: Math.ceil(total / limit) }, 'OK');
 	},
