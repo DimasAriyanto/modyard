@@ -96,6 +96,13 @@ export type TMenuGroup = {
 	updated_at: string;
 };
 
+/**
+ * What is wrong with the target of a menu item. `missing`: the page, post or category was deleted. `hidden`: it exists but
+ * is not public (a draft, archived or inactive), so the website leaves the item out. An item with no problem is not listed
+ */
+export type TMenuProblem = 'missing' | 'hidden';
+export type TMenuProblems = Record<string, TMenuProblem>;
+
 export type TMenuReference = { id: string; title: string; url: string };
 export const menuReferenceQuerySchema = z.object({ type: z.enum(['page', 'post', 'category']), locale: z.enum(CONTENT_LOCALES) });
 

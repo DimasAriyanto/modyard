@@ -39,6 +39,7 @@ outside it still imports from it.
 ├── widgets.ts      default export: blocks of the app dashboard, each with the `area` (app) it appears in (optional)
 ├── header.tsx      default export: a small control for the admin header, such as the company switcher (optional)
 ├── home.tsx        default export: what the site shows at `/` (optional, one module only)
+├── not-found.tsx   default export: what the site shows as its 404 page, inside the header and footer (optional, one module only)
 ├── site.ts         default export: header, footer, colors and metadata of the public site (optional, one module only)
 ├── sitemap.ts      default export: the module's addresses for /sitemap.xml (optional)
 ├── contracts.ts    Zod schemas and types shared by server and UI
@@ -81,7 +82,7 @@ belongs in every deployment. The database records the version it reached in `mod
 
 - `_generated/` and the generated `page.tsx` files are written by the script. Do not edit them; commit them.
 - Without a module that has something to show at `/`, the front door opens the admin.
-- `ui/`, `contracts.ts`, `widgets.ts`, `home.tsx`, `site.ts` and `sitemap.ts` must not import server code (enforced by ESLint).
+- `ui/`, `contracts.ts`, `widgets.ts`, `home.tsx`, `not-found.tsx`, `site.ts` and `sitemap.ts` must not import server code (enforced by ESLint).
 - A module imports only `contracts.ts`, `server/public.ts` and `ui/public.ts` of another module (enforced by ESLint).
   Add what you need there; a module that nothing uses needs neither `public.ts`. The one exception is a
   `server/schema.ts`, which imports another module's `server/schema.ts` for its foreign keys.

@@ -11,6 +11,7 @@ import { pageRepository } from './repository';
 import { pageService, postService } from './service';
 import { menuRepository } from './site-repository';
 import { menuService } from './site-service';
+import { ensureSystemPages } from './system-pages';
 
 let ids = 0;
 const nextId = () => `demo-${++ids}`;
@@ -404,7 +405,8 @@ const seed: TModuleSeed = async () => {
 	const forms = await seedForm();
 	if ((await pageRepository.count({ type: 'page' })) === 0) results.push(await seedPages());
 	if ((await categoryRepository.findAll({})).length === 0) results.push(await seedContent());
-	for (const result of [forms, await seedMenus(), await seedLegalPages()]) if (result) results.push(result);
+	const systemPages = await ensureSystemPages();
+	for (const result of [forms, await seedMenus(), await seedLegalPages(), systemPages ? `${systemPages} system pages` : null]) if (result) results.push(result);
 
 	return results.join('; ') || 'skipped, already has data';
 };

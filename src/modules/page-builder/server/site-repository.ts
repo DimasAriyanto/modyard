@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lte, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lte, ne, or } from 'drizzle-orm';
 import { db } from '@/server/databases/client';
 import type { TMenuItem, TSeoFields, TSeoTargetType } from '../site-contracts';
 import { CategoriesTable, CollectionsTable, MenuGroupsTable, PagesTable, SeoEntriesTable, SiteSettingsTable } from './schema';
@@ -66,7 +66,7 @@ export const menuRepository = {
 
 /** Published pages, and posts whose date has come */
 const live = () =>
-	and(eq(PagesTable.status, 'published'), or(eq(PagesTable.type, 'page'), lte(PagesTable.published_at, new Date().toISOString())));
+	and(isNull(PagesTable.system_role), eq(PagesTable.status, 'published'), or(eq(PagesTable.type, 'page'), lte(PagesTable.published_at, new Date().toISOString())));
 
 export const targetRepository = {
 	/** Every page and post a menu or SEO entry can point at, published or not */
@@ -74,6 +74,7 @@ export const targetRepository = {
 		return db
 			.select({ id: PagesTable.id, translation_group: PagesTable.translation_group, type: PagesTable.type, locale: PagesTable.locale, title: PagesTable.title, slug: PagesTable.slug, is_home: PagesTable.is_home })
 			.from(PagesTable)
+			.where(isNull(PagesTable.system_role))
 			.orderBy(asc(PagesTable.title));
 	},
 

@@ -3,6 +3,9 @@ import * as siteApi from '@/modules/page-builder/ui/apis/site.api';
 
 export const useMenuGroups = () => useQuery({ queryKey: ['menus'], queryFn: () => siteApi.getMenuGroups() });
 
+/** The items of a menu whose target visitors cannot reach. Content changes on other screens, so it is asked again each time */
+export const useMenuProblems = (id: string) => useQuery({ queryKey: ['menus', 'problems', id], queryFn: () => siteApi.getMenuProblems(id), refetchOnMount: 'always' });
+
 export const useMenuReferences = (type: 'page' | 'post' | 'category' | null, locale: string) =>
 	useQuery({ queryKey: ['menus', 'references', type, locale], queryFn: () => siteApi.getMenuReferences(type!, locale), enabled: !!type });
 

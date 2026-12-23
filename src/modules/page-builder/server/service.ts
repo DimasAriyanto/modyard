@@ -133,6 +133,7 @@ class EntryService {
 	/** A draft copy in another language, ready to be translated */
 	async createTranslation(id: string, locale: TCreatePageRequest['locale'], userId?: string) {
 		const source = await this.findOrFail(id);
+		if (source.system_role) throw new ConflictError('A system page already has a version in every language');
 		const siblings = await pageRepository.findByGroups([source.translation_group]);
 		if (siblings.some((row) => row.locale === locale)) {
 			throw new ConflictError(`This ${this.type} already has a version in that language`);
@@ -171,6 +172,10 @@ class EntryService {
 	/** Title and description reach visitors on the next publish; everything else at once */
 	async update(id: string, data: TUpdateEntry) {
 		const current = await this.findOrFail(id);
+		// A system page keeps the address and language that give it its role; its words and look are free
+		if (current.system_role && ((data.slug !== undefined && data.slug !== current.slug) || (data.locale !== undefined && data.locale !== current.locale) || data.is_home)) {
+			throw new ConflictError('A system page keeps its address and language');
+		}
 		const locale = data.locale ?? current.locale;
 		const slug = data.slug === undefined ? current.slug : this.slug(data.slug, data.title ?? current.title);
 		const isHome = this.type === 'page' && (data.is_home ?? current.is_home);
@@ -276,7 +281,7 @@ class EntryService {
 	}
 
 	async remove(id: string) {
-		await this.findOrFail(id);
+		if ((await this.findOrFail(id)).system_role) throw new ConflictError('A system page cannot be deleted; unpublish it to show the default again');
 		await pageRepository.delete(id);
 		await seoRepository.deleteForTarget(id);
 	}
@@ -290,6 +295,15 @@ class EntryService {
 		const [blocks, seo, addresses] = await Promise.all([resolveBlocks(document, language), resolveSeo(language, this.type, id), this.addresses(found)]);
 
 		return { title, slug, locale: language, is_home, seo_description, published_at, document, blocks, seo, ...addresses };
+	}
+
+	/** The visitor's language, else the default one. `null` while no version is published, so the website keeps its built-in page */
+	async getPublicSystem(role: string, locale?: string) {
+		const rows = await pageRepository.findPublishedSystem(role);
+		const found = rows.find((row) => row.locale === locale) ?? rows.find((row) => row.locale === DEFAULT_CONTENT_LOCALE) ?? rows[0];
+		if (!found) return null;
+
+		return { title: found.title, locale: found.locale, document: found.document, blocks: await resolveBlocks(found.document, found.locale) };
 	}
 
 	/** A post also carries what its own page shows around the content */

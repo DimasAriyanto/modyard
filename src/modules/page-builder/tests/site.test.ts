@@ -223,3 +223,27 @@ test('the look is saved with the theme, reaches the public site, and an older th
 	await ok('PUT', '/site/theme', DEFAULT_THEME);
 	assert.equal((await chrome()).style, '');
 });
+
+test('the editor of a menu is told which items the website leaves out, and why', async () => {
+	const live = await publishedPage('Tersedia');
+	const draft = await ok('POST', '/pages', { title: 'Belum terbit', locale: 'id', is_home: false });
+	const gone = await publishedPage('Akan dihapus');
+	const menu = await group('header-secondary');
+
+	const items = [
+		item('Tersedia', { link_type: 'page', target_id: live.id, url: '' }),
+		item('Belum terbit', { link_type: 'page', target_id: draft.id, url: '' }),
+		item('Akan dihapus', { link_type: 'page', target_id: gone.id, url: '' }),
+		item('Lainnya', { link_type: 'heading', url: '', children: [item('Anak', { link_type: 'page', target_id: draft.id, url: '' }), item('Kontak')] }),
+	];
+	await ok('PUT', `/menus/${menu.id}/items`, { revision: menu.revision, items });
+	await ok('DELETE', `/pages/${gone.id}`);
+
+	// Custom links and headings are never a problem; a draft is hidden; a deleted page is missing, also inside a heading
+	const problems = await ok('GET', `/menus/${menu.id}/problems`);
+	assert.deepEqual(problems, { [items[1].id]: 'hidden', [items[2].id]: 'missing', [items[3].children[0].id]: 'hidden' });
+
+	// A menu that does not exist has no problems to report
+	const unreachable = await call('GET', `/menus/00000000-0000-4000-8000-000000000000/problems`);
+	assert.equal(unreachable.status, 404);
+});

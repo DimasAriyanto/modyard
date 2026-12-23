@@ -1,0 +1,2 @@
+ALTER TABLE "pages" ADD COLUMN "system_role" varchar(30);--> statement-breakpoint
+CREATE UNIQUE INDEX "pages_system_role_locale_idx" ON "pages" USING btree ("system_role","locale") WHERE "pages"."system_role" is not null;

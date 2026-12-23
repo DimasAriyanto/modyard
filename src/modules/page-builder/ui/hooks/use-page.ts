@@ -24,6 +24,8 @@ export function usePages(type: TEntryType, params?: pageApi.TEntryListParams) {
 	return useQuery({ queryKey: pageKeys.list(type, params), queryFn: () => pageApi.getPages(type, params) });
 }
 
+export const useSystemPages = () => useQuery({ queryKey: [...pageKeys.all, 'system'], queryFn: () => pageApi.getSystemPages() });
+
 export function usePage(type: TEntryType, id: string) {
 	// The editor works on its own copy, so refetching behind its back would only mislead
 	return useQuery({ queryKey: pageKeys.detail(type, id), queryFn: () => pageApi.getPage(type, id), refetchOnWindowFocus: false, gcTime: 0 });

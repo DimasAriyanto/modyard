@@ -12,6 +12,8 @@ function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 	const keyword = `%${search}%`;
 
 	return and(
+		// A system page is edited from its own list, not found among the pages
+		isNull(PagesTable.system_role),
 		type ? eq(PagesTable.type, type) : undefined,
 		search ? or(ilike(PagesTable.title, keyword), ilike(PagesTable.slug, keyword)) : undefined,
 		status ? eq(PagesTable.status, status) : undefined,
@@ -22,6 +24,7 @@ function buildFilter({ type, search, status, category_id }: TEntryFilter) {
 /** Published, and for posts, not scheduled for later */
 const isLive = (type: TEntryType) =>
 	and(
+		isNull(PagesTable.system_role),
 		eq(PagesTable.type, type),
 		eq(PagesTable.status, 'published'),
 		type === 'post' ? lte(PagesTable.published_at, new Date().toISOString()) : undefined,
@@ -222,7 +225,15 @@ export const pageRepository = {
 			.orderBy(PagesTable.locale);
 	},
 
-	/** Newest first, as visitors see them */
+	/** The published versions of a system page, one per language */
+	async findPublishedSystem(role: string) {
+		return db
+			.select({ title: PageVersionsTable.title, locale: PagesTable.locale, document: PageVersionsTable.document })
+			.from(PagesTable)
+			.innerJoin(PageVersionsTable, publishedVersion)
+			.where(and(eq(PagesTable.system_role, role), eq(PagesTable.type, 'page'), eq(PagesTable.status, 'published')));
+	},
+
 	/** Gives the post versions of a language the category that now exists for it */
 	async adoptCategory(sourceId: string, categoryId: string, locale: string) {
 		const groups = db.select({ group: PagesTable.translation_group }).from(PagesTable).where(eq(PagesTable.category_id, sourceId));

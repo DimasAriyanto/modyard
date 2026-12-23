@@ -32,7 +32,7 @@ type TModuleConfig = {
 	pages?: { path: string; file: string }[];
 };
 
-type TModule = TModuleConfig & { version: number; upgrades: number[]; hasPermissions: boolean; hasMenu: boolean; hasWidgets: boolean; hasHeader: boolean; hasListeners: boolean; hasSeed: boolean; hasHome: boolean; hasSite: boolean; hasSitemap: boolean };
+type TModule = TModuleConfig & { version: number; upgrades: number[]; hasPermissions: boolean; hasMenu: boolean; hasWidgets: boolean; hasHeader: boolean; hasListeners: boolean; hasSeed: boolean; hasHome: boolean; hasNotFound: boolean; hasSite: boolean; hasSitemap: boolean };
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'src');
@@ -118,6 +118,7 @@ function readModules(): TModule[] {
 				hasListeners: fs.existsSync(path.join(dir, 'server/listeners.ts')),
 				hasSeed: fs.existsSync(path.join(dir, 'server/seed.ts')),
 				hasHome: fs.existsSync(path.join(dir, 'home.tsx')),
+				hasNotFound: fs.existsSync(path.join(dir, 'not-found.tsx')),
 				hasSite: fs.existsSync(path.join(dir, 'site.ts')),
 				hasSitemap: fs.existsSync(path.join(dir, 'sitemap.ts')),
 			};
@@ -227,6 +228,16 @@ function renderHome(modules: TModule[]) {
 	);
 }
 
+function renderNotFound(modules: TModule[]) {
+	const [notFound, ...rest] = modules.filter((m) => m.hasNotFound);
+	if (rest.length) fail(`only one module can provide the 404 page: ${[notFound, ...rest].map((m) => m.name).join(', ')}`);
+
+	return render(
+		["import type { TModuleNotFound } from '@/types/module';", notFound && `import moduleNotFound from '@/modules/${notFound.name}/not-found';`].filter(Boolean).join('\n'),
+		`export const MODULE_NOT_FOUND: TModuleNotFound | null = ${notFound ? 'moduleNotFound' : 'null'};`,
+	);
+}
+
 function renderSite(modules: TModule[]) {
 	const [site, ...rest] = modules.filter((m) => m.hasSite);
 	if (rest.length) fail(`only one module can shape the public site: ${[site, ...rest].map((m) => m.name).join(', ')}`);
@@ -308,6 +319,7 @@ function sync() {
 		'seeds.ts': renderSeeds(modules),
 		'upgrades.ts': renderUpgrades(modules),
 		'home.ts': home,
+		'not-found.ts': renderNotFound(modules),
 		'site.ts': renderSite(modules),
 		'sitemap.ts': renderSitemap(modules),
 	};

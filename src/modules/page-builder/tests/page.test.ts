@@ -1370,3 +1370,61 @@ test('cards can be features with an icon and a badge, in another shape, with a b
 	assert.equal((await save({ columns: 2, items: [{ ...card, tone: '#ff0000' }] })).status, 400);
 	assert.ok((await save({ columns: 2, variant: 'feature', items: [{ ...card, tone: 'muted', icon: 'Star' }] })).status < 300);
 });
+
+test('system pages exist for every language as drafts, are kept apart from the pages, and keep their address', async () => {
+	const { ensureSystemPages } = await import('../server/system-pages');
+	const { db } = await import('@/server/databases/client');
+	// Made by the upgrade or the seed in a real site; here they are made on demand, and only once
+	await ensureSystemPages();
+	assert.equal(await ensureSystemPages(), 0);
+	assert.equal(await db.transaction((tx) => ensureSystemPages(tx)), 0);
+
+	const system = await ok('GET', '/pages/system');
+	assert.deepEqual(system.map((row: { role: string; locale: string; status: string }) => [row.role, row.locale, row.status]), [['not-found', 'en', 'draft'], ['not-found', 'id', 'draft']]);
+
+	// Not among the pages, the sitemap or what a menu can link to
+	const listed = await ok('GET', '/pages?limit=100');
+	assert.ok(!listed.some((row: { system_role?: string | null }) => row.system_role));
+	const references = await ok('GET', '/menus/references?type=page&locale=id');
+	assert.ok(!references.some((row: { url: string }) => row.url.includes('system-not-found')));
+
+	// Its words and look can be written like any page; its address, language and removal cannot be changed
+	const [english] = system;
+	const edited = await ok('PUT', `/pages/${english.id}`, { title: 'Nothing here' });
+	assert.equal(edited.title, 'Nothing here');
+	await fails('PUT', `/pages/${english.id}`, { slug: 'oops' }, 400, /keeps its address/);
+	await fails('PUT', `/pages/${english.id}`, { locale: 'id' }, 400, /keeps its address/);
+	await fails('DELETE', `/pages/${english.id}`, undefined, 400, /cannot be deleted/);
+	await fails('POST', `/pages/${english.id}/translations`, { locale: 'id' }, 400, /already has a version/);
+
+	// A real page can still use the words, because the system page has an address that is not for visitors
+	const real = await create('Tidak ada');
+	assert.equal(real.system_role ?? null, null);
+});
+
+test('the published 404 page reaches visitors in their language, and a draft does not', async () => {
+	const { ensureSystemPages } = await import('../server/system-pages');
+	await ensureSystemPages();
+	const system = await ok('GET', '/pages/system');
+	const english = system.find((row: { locale: string }) => row.locale === 'en');
+	const indonesian = system.find((row: { locale: string }) => row.locale === 'id');
+
+	// While both are drafts the site keeps its built-in 404
+	assert.equal(await ok('GET', '/pages/public/system/not-found?locale=en'), null);
+	// A system page is never reachable by its own address
+	assert.equal((await call('GET', '/pages/public/slug/system-not-found')).status, 404);
+
+	await ok('PUT', `/pages/${english.id}`, { title: 'Lost' });
+	await ok('POST', `/pages/${english.id}/publish`);
+	assert.equal((await ok('GET', '/pages/public/system/not-found?locale=en')).title, 'Lost');
+	// A language without a published version falls back to the one that has
+	assert.equal((await ok('GET', '/pages/public/system/not-found?locale=id')).locale, 'en');
+
+	await ok('POST', `/pages/${indonesian.id}/publish`);
+	assert.equal((await ok('GET', '/pages/public/system/not-found?locale=id')).locale, 'id');
+
+	// Unpublished again, the built-in page returns
+	await ok('POST', `/pages/${english.id}/unpublish`);
+	await ok('POST', `/pages/${indonesian.id}/unpublish`);
+	assert.equal(await ok('GET', '/pages/public/system/not-found?locale=id'), null);
+});

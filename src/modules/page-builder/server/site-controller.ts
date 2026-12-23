@@ -51,6 +51,10 @@ export const menusController = {
 		return response.ok(c, await menuService.getById(paramId(c)));
 	},
 
+	async problems(c: Context) {
+		return response.ok(c, await menuService.problems(paramId(c)));
+	},
+
 	async create(c: Context) {
 		return response.created(c, await menuService.create({ ...(await body(c, createMenuGroupSchema)), created_by: userId(c) }), 'Menu group created');
 	},

@@ -48,6 +48,12 @@ export type TModuleSeed = () => Promise<string>;
 export type TModuleHome = () => Promise<{ metadata: Metadata; content: ReactNode } | null>;
 
 /**
+ * Fills the 404 page of the public site, inside its header and footer. `null` keeps the built-in one.
+ * At most one installed module may provide this.
+ */
+export type TModuleNotFound = () => Promise<ReactNode | null>;
+
+/**
  * Brings a module's data from the version before to this one (see `src/modules/<name>/upgrades/`).
  * Must be harmless on empty tables, because a new installation runs it too.
  */

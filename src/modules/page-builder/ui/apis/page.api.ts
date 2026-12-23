@@ -8,6 +8,8 @@ import type {
 	TPage,
 	TPageSummary,
 	TPublicPage,
+	TSystemPage,
+	TSystemPageRole,
 	TPublicPost,
 	TSavePageDocumentRequest,
 	TUpdatePageRequest,
@@ -102,6 +104,14 @@ export async function getPublicHomePage(locale: TContentLocale): Promise<TPublic
 	return data;
 }
 
+/** `null` until the system page is published, so the caller falls back to the built-in one */
+export async function getPublicSystemPage(role: TSystemPageRole, locale?: TContentLocale) {
+	const args = { param: { role }, query: locale ? { locale } : {} } as { param: { role: string } };
+	const { data } = await handleResponse<Pick<TPublicPage, 'title' | 'locale' | 'document' | 'blocks'> | null>(pages().public.system[':role'].$get(args));
+
+	return data;
+}
+
 export async function getPublicPage(slug: string, locale?: TContentLocale): Promise<TPublicPage | null> {
 	// The client types only the path parameter, the query is passed through all the same
 	const args = { param: { slug }, query: locale ? { locale } : {} } as { param: { slug: string } };
@@ -131,3 +141,5 @@ export async function getPublicCatalogItem(source: string, id: string): Promise<
 
 	return orNull(handleResponse<TCatalogItem>(pages().public.catalog[':source'][':id'].$get(args)));
 }
+
+export const getSystemPages = () => handleResponse<TSystemPage[]>(pages().system.$get());

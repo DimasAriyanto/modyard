@@ -53,6 +53,8 @@ export const PagesTable = pgTable(
 		category_id: t.uuid('category_id').references(() => CategoriesTable.id, { onDelete: 'set null' }),
 		cover_url: t.text('cover_url'),
 		is_home: t.boolean('is_home').notNull().default(false),
+		/** Set for the pages the website itself needs, such as the one shown when an address is not found. Such a page has no address of its own and is not listed with the others */
+		system_role: t.varchar('system_role', { length: 30 }),
 		status: pageStatusEnum('status').notNull().default('draft'),
 		seo_description: t.varchar('seo_description', { length: 300 }),
 		document: t.jsonb('document').$type<TPageDocument>().notNull(),
@@ -70,6 +72,8 @@ export const PagesTable = pgTable(
 		t.uniqueIndex('pages_translation_locale_idx').on(table.translation_group, table.locale),
 		// One home page per language
 		t.uniqueIndex('pages_home_locale_idx').on(table.locale).where(sql`${table.is_home}`),
+		// One page of each role per language
+		t.uniqueIndex('pages_system_role_locale_idx').on(table.system_role, table.locale).where(sql`${table.system_role} is not null`),
 	],
 );
 

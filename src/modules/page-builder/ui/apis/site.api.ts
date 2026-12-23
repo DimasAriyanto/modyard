@@ -5,6 +5,7 @@ import type {
 	TCreateMenuGroupRequest,
 	TInformation,
 	TMenuGroup,
+	TMenuProblems,
 	TMenuReference,
 	TSaveMenuItemsRequest,
 	TTranslateMenuGroupRequest,
@@ -28,6 +29,7 @@ type TWithJson<T> = { param: { id: string }; json: T };
 
 export const getMenuGroups = () => handleResponse<TMenuGroup[]>(menus().$get());
 export const getMenuGroup = (id: string) => handleResponse<TMenuGroup>(menus()[':id'].$get({ param: { id } }));
+export const getMenuProblems = (id: string) => handleResponse<TMenuProblems>(menus()[':id'].problems.$get({ param: { id } }));
 export const createMenuGroup = (json: TCreateMenuGroupRequest) => handleResponse<TMenuGroup>(menus().$post({ json }));
 export const updateMenuGroup = (id: string, json: TUpdateMenuGroupRequest) =>
 	handleResponse<TMenuGroup>(menus()[':id'].$put({ param: { id }, json } as TWithJson<TUpdateMenuGroupRequest>));

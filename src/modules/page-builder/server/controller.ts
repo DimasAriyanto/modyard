@@ -20,6 +20,7 @@ import { findCatalogSource, listCatalogSources } from '@/server/catalog';
 import { isId, resolveBlocks } from './blocks';
 import { albumService, categoryService, downloadService } from './content-service';
 import { listPublicPosts, pageService, postService } from './service';
+import { listSystemPages } from './system-pages';
 import { sitePackageService } from './site-package-service';
 import { menuService } from './site-service';
 import { applySitePackageSchema } from '../site-contracts';
@@ -92,6 +93,11 @@ const entryController = <TCreate extends { title: string; locale: 'id' | 'en' },
 export const pagesController = {
 	...entryController(pageService, 'Page', createPageSchema, updatePageSchema),
 
+	/** The pages the website itself needs, one per language */
+	async systemPages(c: Context) {
+		return response.ok(c, await listSystemPages());
+	},
+
 	/** What the catalog block can list, from whichever modules offer something */
 	async catalogSources(c: Context) {
 		const sources = await Promise.all(listCatalogSources().map(async ({ key, label, options }) => ({ key, label, items: await options() })));
@@ -125,6 +131,10 @@ export const pagesController = {
 	/** Answers `null` rather than 404: a site without a home page is a normal state */
 	async publicHome(c: Context) {
 		return response.ok(c, await pageService.getPublic({ home: true }, c.req.query('locale')));
+	},
+
+	async publicSystem(c: Context) {
+		return response.ok(c, await pageService.getPublicSystem(c.req.param('role') as string, c.req.query('locale')));
 	},
 
 	async publicShow(c: Context) {
