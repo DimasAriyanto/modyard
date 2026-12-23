@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { FRAME_POLICY } from './src/modules/page-builder/embed-providers';
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -52,6 +53,8 @@ const nextConfig: NextConfig = {
 				headers: [
 					{ key: 'X-Content-Type-Options', value: 'nosniff' },
 					{ key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+					// Which frames a page may hold. Sources for scripts and images are not limited here
+					{ key: 'Content-Security-Policy', value: FRAME_POLICY },
 					{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
 					{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 					{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },

@@ -142,6 +142,17 @@ Like the elements above, every setting is optional and none needs a migration.
 - **Pricing table** (`pricing-table`): up to 6 plans in 1 to 4 `columns`. A plan has `name`, `price` (free text, not a sum), `period`, `text`, `features` (up to 20 lines), one button (`buttonLabel`, `buttonUrl`), `highlighted` and `badge`. A plan with neither a name nor a price is left out, and one without a `buttonLabel` has no button. Only theme tokens are used (`primary`), so the look follows the theme. A plan added on the canvas starts empty: lists and switches of the one before it are not copied (`changeList`).
 - **Logo strip** (`logo-strip`): up to 30 logos (`url`, `alt`, `linkUrl`), `grayscale` (grey until the pointer is over one) and `scroll`. Scrolling is CSS only (`animate-logo-scroll` in `globals.css`): the logos are held twice, the copy is `aria-hidden`, and it pauses on hover. With `prefers-reduced-motion` the animation and the copy are gone and the logos wrap. On the canvas nothing moves. It has no canvas item controls yet: logos are added in the panel.
 
+## Embed
+
+`embed` shows a frame of another service, and only of a provider on the list in `src/modules/page-builder/embed-providers.ts`: Google Maps, Spotify, Google Calendar, Calendly and Google Forms. There is no free address and no raw HTML.
+
+- **One list, three readers.** The schema (`embedContent`), the page and `next.config.ts` all read `EMBED_PROVIDERS`, so a request that skips the editor cannot save a link the page would refuse, and the `frame-src` of the site always matches the list. The file must stay free of React and of the `@` alias for that reason.
+- **The link is never used as pasted.** `embedOf` matches it against a provider (https only, exact host, no login, port, space, control or non-ASCII character) and builds the frame address again from the parts it matched (a Spotify link becomes `/embed/<kind>/<id>`, a Google Form gets `?embedded=true`). A link that was saved and later stops matching draws nothing.
+- **The frame is locked down:** `sandbox` holds what the provider needs (scripts, same origin, popups, and forms for Calendly and Google Forms) and never `allow-top-navigation`; `referrerpolicy="strict-origin-when-cross-origin"`, `loading="lazy"`, `allow` only for Spotify's `encrypted-media`. The address goes in `src`; there is no `dangerouslySetInnerHTML`.
+- **Settings:** `url`, `height` (200 to 1200 px; without one the provider's own height is used) and `title` for screen readers. An empty `url` is a draft. On the canvas a note stands in for the frame, so the editor loads nothing from outside.
+- **Second lock:** every page sends `Content-Security-Policy: frame-src ...` (`FRAME_POLICY`): the providers, YouTube and Vimeo (the Video element), the Google sign-in button and Tag Manager's fallback, and the site itself. Only frames are limited; do not add `script-src` or `default-src` here without testing the whole site. **To add a provider:** add an entry to `EMBED_PROVIDERS` with its `origin`, its `build` and a test with links that only look like it; the policy follows.
+- **Not done:** free embeds and custom HTML with scripts (see ClickUp 2.10 for the minimum they would need), and loading an embed only after the visitor agrees to cookies.
+
 ## Dynamic blocks: Latest posts, Gallery, Album, Downloads and the two carousels
 
 Every setting below is optional, so a page saved before it existed is drawn exactly as it was. None needs a migration.

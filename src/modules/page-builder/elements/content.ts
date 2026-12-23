@@ -9,6 +9,7 @@ import { badgeContent } from './badge/content';
 import { buttonContent } from './button/content';
 import { cardGridContent } from './card-grid/content';
 import { counterContent } from './counter/content';
+import { embedContent } from './embed/content';
 import { formContent } from './form/content';
 import { headingContent } from './heading/content';
 import { iconContent } from './icon/content';
@@ -50,6 +51,7 @@ export const ELEMENT_CONTENT = {
 	quote: quoteContent,
 	list: listContent,
 	video: videoContent,
+	embed: embedContent,
 	accordion: accordionContent,
 	tabs: tabsContent,
 	icon: iconContent,
@@ -80,6 +82,7 @@ const ORDER = [
 	'list',
 	'quote',
 	'video',
+	'embed',
 	'accordion',
 	'tabs',
 	'badge',
