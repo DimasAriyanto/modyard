@@ -40,6 +40,9 @@ export const SETTING_KEYS = {
 	GA_ID: 'ga_id',
 	GTM_ID: 'gtm_id',
 	GOOGLE_SITE_VERIFICATION: 'google_site_verification',
+	BING_SITE_VERIFICATION: 'bing_site_verification',
+	YANDEX_SITE_VERIFICATION: 'yandex_site_verification',
+	PINTEREST_SITE_VERIFICATION: 'pinterest_site_verification',
 	OG_IMAGE_URL: 'og_image_url',
 	WHATSAPP_ENABLED: 'whatsapp_enabled',
 	WHATSAPP_WELCOME_MESSAGE: 'whatsapp_welcome_message',
@@ -70,6 +73,9 @@ export const SETTING_KEY_GROUP_MAP: Record<TSettingKey, TSettingGroup> = {
 	[SETTING_KEYS.GA_ID]: SETTING_GROUPS.SEO,
 	[SETTING_KEYS.GTM_ID]: SETTING_GROUPS.SEO,
 	[SETTING_KEYS.GOOGLE_SITE_VERIFICATION]: SETTING_GROUPS.SEO,
+	[SETTING_KEYS.BING_SITE_VERIFICATION]: SETTING_GROUPS.SEO,
+	[SETTING_KEYS.YANDEX_SITE_VERIFICATION]: SETTING_GROUPS.SEO,
+	[SETTING_KEYS.PINTEREST_SITE_VERIFICATION]: SETTING_GROUPS.SEO,
 	[SETTING_KEYS.OG_IMAGE_URL]: SETTING_GROUPS.SEO,
 	[SETTING_KEYS.WHATSAPP_ENABLED]: SETTING_GROUPS.CONTACT,
 	[SETTING_KEYS.WHATSAPP_WELCOME_MESSAGE]: SETTING_GROUPS.CONTACT,
@@ -144,6 +150,12 @@ export type TSettingTranslations = z.infer<typeof settingTranslationsSchema>;
  * Update settings request schema — a partial patch over the known setting keys.
  * Translatable keys (the WhatsApp texts) are sent via `translations`, not as flat fields.
  */
+/** The code a search engine gives to prove the site is ours. It ends up inside a meta tag, so only the characters such codes use are accepted */
+const verificationCode = z
+	.string()
+	.regex(/^[A-Za-z0-9_\-.=:]{0,200}$/, 'Copy just the code, without quotes or tags')
+	.optional();
+
 export const updateSettingSchema = z.object({
 	app_name: z.string().min(1, 'App name is required').optional(),
 	description: z.string().optional(),
@@ -164,6 +176,9 @@ export const updateSettingSchema = z.object({
 	ga_id: z.string().regex(/^G-[A-Z0-9]+$/, 'Must be a valid GA4 Measurement ID (e.g. G-XXXXXXXXXX)').optional().or(z.literal('')),
 	gtm_id: z.string().regex(/^GTM-[A-Z0-9]+$/, 'Must be a valid GTM Container ID (e.g. GTM-XXXXXXX)').optional().or(z.literal('')),
 	google_site_verification: z.string().optional(),
+	bing_site_verification: verificationCode,
+	yandex_site_verification: verificationCode,
+	pinterest_site_verification: verificationCode,
 	og_image_url: z.string().optional(),
 	whatsapp_enabled: z.boolean().optional(),
 	translations: settingTranslationsSchema.optional(),
@@ -210,6 +225,9 @@ export const settingSchema = z.object({
 	ga_id: z.string().nullable(),
 	gtm_id: z.string().nullable(),
 	google_site_verification: z.string().nullable(),
+	bing_site_verification: z.string().nullable(),
+	yandex_site_verification: z.string().nullable(),
+	pinterest_site_verification: z.string().nullable(),
 	og_image_url: z.string().nullable(),
 	whatsapp_enabled: z.boolean(),
 	whatsapp_welcome_message: z.string().nullable(),

@@ -57,6 +57,39 @@ export function SharingFields({ form, isSaving }: SharingFieldsProps) {
 						<FormMessage />
 					</FormItem>
 				)} />
+
+				<FormField control={form.control} name="bing_site_verification" render={({ field }) => (
+					<FormItem>
+						<FormLabel>Bing Webmaster Tools Verification</FormLabel>
+						<FormControl><Input {...field} placeholder="content value of the meta tag" disabled={isSaving} /></FormControl>
+						<p className="text-sm text-muted-foreground">
+							From Bing Webmaster Tools: Add a site → HTML Meta Tag → copy just the <code>content</code> value.
+						</p>
+						<FormMessage />
+					</FormItem>
+				)} />
+
+				<FormField control={form.control} name="yandex_site_verification" render={({ field }) => (
+					<FormItem>
+						<FormLabel>Yandex Webmaster Verification</FormLabel>
+						<FormControl><Input {...field} placeholder="content value of the meta tag" disabled={isSaving} /></FormControl>
+						<p className="text-sm text-muted-foreground">
+							From Yandex Webmaster: Site ownership → Meta tag → copy just the <code>content</code> value.
+						</p>
+						<FormMessage />
+					</FormItem>
+				)} />
+
+				<FormField control={form.control} name="pinterest_site_verification" render={({ field }) => (
+					<FormItem>
+						<FormLabel>Pinterest Verification</FormLabel>
+						<FormControl><Input {...field} placeholder="content value of the meta tag" disabled={isSaving} /></FormControl>
+						<p className="text-sm text-muted-foreground">
+							From Pinterest: Settings → Claimed accounts → Claim website → HTML tag → copy just the <code>content</code> value.
+						</p>
+						<FormMessage />
+					</FormItem>
+				)} />
 			</CardContent>
 		</Card>
 	);

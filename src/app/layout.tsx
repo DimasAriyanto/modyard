@@ -1,3 +1,4 @@
+import { verificationOf } from '@/libs/site-verification';
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import './globals.css';
@@ -56,7 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
 		},
 		description: data.description ?? undefined,
 		icons: data.logo_url ? { icon: data.logo_url } : undefined,
-		verification: data.google_site_verification ? { google: data.google_site_verification } : undefined,
+		verification: verificationOf(data),
 		openGraph: {
 			title: data.app_name,
 			description: data.description ?? undefined,
