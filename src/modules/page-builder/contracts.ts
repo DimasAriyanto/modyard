@@ -257,6 +257,8 @@ const block = <TType extends string, TShape extends z.ZodRawShape>(type: TType, 
 
 const height = z.number().int().min(200).max(900);
 
+export const POST_VARIANTS = ['grid', 'featured', 'list'] as const;
+
 export const pageBlockSchema = z.discriminatedUnion('type', [
 	block('separator', { label: text(200), line: z.enum(['solid', 'dashed', 'dotted']), align: z.enum(ALIGNMENTS) }),
 	block('hero', {
@@ -296,7 +298,22 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		items: items({ url: sourceUrl, alt: text(300), caption: text(300) }, 60),
 	}),
 	// These three show content kept elsewhere; an empty ID means nothing is chosen yet
-	block('latest-posts', { heading: text(200), category_id: text(40), limit: z.number().int().min(1).max(12), columns: z.number().int().min(2).max(4) }),
+	block('latest-posts', {
+		heading: text(200),
+		category_id: text(40),
+		limit: z.number().int().min(1).max(12),
+		columns: z.number().int().min(2).max(4),
+		/** Cards in a grid, the first post large above the others, or rows with a small picture */
+		variant: z.enum(POST_VARIANTS).optional(),
+		/** What each post shows; everything is shown when unset */
+		showCategory: z.boolean().optional(),
+		showDate: z.boolean().optional(),
+		showCover: z.boolean().optional(),
+		showSummary: z.boolean().optional(),
+		/** A link under the posts to where all of them are; nothing is shown without a label */
+		moreLabel: text(100).optional(),
+		moreUrl: linkUrl.optional(),
+	}),
 	block('album', { heading: text(200), album_id: text(40), columns: z.number().int().min(2).max(4), lightbox: z.boolean() }),
 	block('downloads', { heading: text(200), collection_id: text(40) }),
 	// Items another module offers, such as products; only the chosen ones are shown

@@ -3,7 +3,7 @@
 import { AlignCenter, ArrowDown, ArrowUp, Columns2, Image as ImageIcon, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, RectangleHorizontal, RectangleVertical, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { type TPageBlock } from '@/modules/page-builder/contracts';
+import { POST_VARIANTS, type TPageBlock } from '@/modules/page-builder/contracts';
 import { useCategories, useCollections } from '@/modules/page-builder/ui/hooks/use-content';
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { ChoiceField } from './choice-field';
@@ -46,7 +46,14 @@ function LatestPostsFields({ block, onChange }: { block: TBlockOf<'latest-posts'
 			<TextField label="Heading" value={block.heading} onChange={(heading) => onChange({ ...block, heading })} />
 			<ChoiceField label="Category" empty={options.length === 0 ? 'No categories yet.' : undefined} value={block.category_id || NONE} options={[[NONE, 'All categories'], ...options]} onChange={(v) => onChange({ ...block, category_id: v === NONE ? '' : v })} />
 			<ChoiceField label="Number of posts" value={String(block.limit)} options={['1', '2', '3', '4', '6', '8', '9', '12'].map((v) => [v, v])} onChange={(v) => onChange({ ...block, limit: Number(v) })} />
-			<ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
+			<ChoiceField buttons label="Look" value={block.variant ?? 'grid'} options={[['grid', 'Grid'], ['featured', 'Featured'], ['list', 'List']]} onChange={(v) => onChange({ ...block, variant: v as (typeof POST_VARIANTS)[number] })} />
+			{(block.variant ?? 'grid') !== 'list' && <ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />}
+			<SwitchField label="Show the picture" checked={block.showCover ?? true} onChange={(showCover) => onChange({ ...block, showCover })} />
+			<SwitchField label="Show the category" checked={block.showCategory ?? true} onChange={(showCategory) => onChange({ ...block, showCategory })} />
+			<SwitchField label="Show the date" checked={block.showDate ?? true} onChange={(showDate) => onChange({ ...block, showDate })} />
+			<SwitchField label="Show the summary" checked={block.showSummary ?? true} onChange={(showSummary) => onChange({ ...block, showSummary })} />
+			<TextField label="Link to all posts" value={block.moreLabel ?? ''} onChange={(moreLabel) => onChange({ ...block, moreLabel })} hint="Words of the link under the posts. Left blank, there is no link." />
+			{block.moreLabel && <TextField label="Where it leads" value={block.moreUrl ?? ''} onChange={(moreUrl) => onChange({ ...block, moreUrl })} hint="Left blank, it leads to the list of posts." />}
 		</>
 	);
 }

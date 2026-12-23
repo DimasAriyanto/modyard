@@ -15,28 +15,61 @@ export function formatDay(value: string, locale: string) {
 
 const formatSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
-export function PostCards({ posts, columns = 3 }: { posts: TPostCard[]; columns?: number }) {
+export type TPostLook = { variant?: 'grid' | 'featured' | 'list'; showCategory?: boolean; showDate?: boolean; showCover?: boolean; showSummary?: boolean };
+
+/** One post. `row` puts the picture beside the words, `large` gives the words more room */
+function PostCard({ post, look, row, large }: { post: TPostCard; look: TPostLook; row?: boolean; large?: boolean }) {
+	const { showCategory = true, showDate = true, showCover = true, showSummary = true } = look;
+	const meta = [showCategory && post.category?.name, showDate && post.published_at && formatDay(post.published_at, post.locale)].filter(Boolean).join(' · ');
+
 	return (
-		<div className={cn('grid gap-6 text-left', GRID_COLUMNS[columns])}>
-			{posts.map((post) => (
-				<article key={post.slug} className="group relative flex flex-col overflow-hidden rounded-lg border border-current/15">
-					{post.cover_url ? (
-						<Picture src={post.cover_url} alt="" className="aspect-video w-full object-cover" />
-					) : (
-						<div className="aspect-video w-full bg-current/5" />
-					)}
-					<div className="flex flex-1 flex-col gap-2 p-4">
-						<p className="text-xs opacity-70">{[post.category?.name, post.published_at && formatDay(post.published_at, post.locale)].filter(Boolean).join(' · ')}</p>
-						<h3 className="font-semibold">
-							{/* The link covers the whole card */}
-							<Link href={post.path} className="after:absolute after:inset-0 group-hover:underline">
-								{post.title}
-							</Link>
-						</h3>
-						{post.seo_description && <p className="text-sm opacity-80">{post.seo_description}</p>}
-					</div>
-				</article>
-			))}
+		<article className={cn('group relative flex overflow-hidden rounded-lg border border-current/15', row ? 'flex-row' : 'flex-col', large && '@2xl:flex-row')}>
+			{showCover &&
+				(post.cover_url ? (
+					<Picture src={post.cover_url} alt="" className={cn('object-cover', row ? 'aspect-video w-32 shrink-0 @2xl:w-48' : 'aspect-video w-full', large && '@2xl:w-1/2')} />
+				) : (
+					<div className={cn('bg-current/5', row ? 'aspect-video w-32 shrink-0 @2xl:w-48' : 'aspect-video w-full', large && '@2xl:w-1/2')} />
+				))}
+			<div className={cn('flex flex-1 flex-col gap-2 p-4', large && '@2xl:justify-center @2xl:p-8')}>
+				{meta && <p className="text-xs opacity-70">{meta}</p>}
+				<h3 className={cn('font-semibold', large && '@2xl:text-2xl')}>
+					{/* The link covers the whole card */}
+					<Link href={post.path} className="after:absolute after:inset-0 group-hover:underline">
+						{post.title}
+					</Link>
+				</h3>
+				{showSummary && post.seo_description && <p className="text-sm opacity-80">{post.seo_description}</p>}
+			</div>
+		</article>
+	);
+}
+
+export function PostCards({ posts, columns = 3, look = {} }: { posts: TPostCard[]; columns?: number; look?: TPostLook }) {
+	if (look.variant === 'list') {
+		return (
+			<div className="flex flex-col gap-4 text-left">
+				{posts.map((post) => (
+					<PostCard key={post.slug} post={post} look={look} row />
+				))}
+			</div>
+		);
+	}
+
+	// The first post is the one to read first, so it gets the width and the rest follow below
+	const featured = look.variant === 'featured';
+	const first = featured ? posts[0] : undefined;
+	const rest = featured ? posts.slice(1) : posts;
+
+	return (
+		<div className="flex flex-col gap-6 text-left">
+			{first && <PostCard post={first} look={look} large />}
+			{rest.length > 0 && (
+				<div className={cn('grid gap-6', GRID_COLUMNS[columns])}>
+					{rest.map((post) => (
+						<PostCard key={post.slug} post={post} look={look} />
+					))}
+				</div>
+			)}
 		</div>
 	);
 }

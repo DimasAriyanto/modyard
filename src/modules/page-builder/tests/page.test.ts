@@ -34,7 +34,7 @@ import { OVERLAY_TILES } from '@/modules/page-builder/ui/components/editor/focus
 import { insertTemplate, findTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/templates';
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
-import { IMAGE_OVERLAYS, flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
+import { IMAGE_OVERLAYS, flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageBlock, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { createElement as h, Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { withoutIcons } from '@/components/inline-icon';
@@ -1538,4 +1538,39 @@ test('a video takes a cover, a shape and a description, and its files count as u
 	const page = await create('Video page');
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', ratio: 'cinema' }))] } }, 400, /./);
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', poster: 'javascript:alert(1)' }))] } }, 400, /./);
+});
+
+test('the latest posts block can change its look, what each post shows, and link to all of them', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const base = createBlockSection('latest-posts').block as Extract<TPageBlock, { type: 'latest-posts' }>;
+	const posts = ['One', 'Two', 'Three'].map((title) => ({ title, slug: title.toLowerCase(), path: `/posts/${title.toLowerCase()}`, locale: 'en', seo_description: `About ${title}`, cover_url: '/media/a/cover.jpg', published_at: '2026-12-01T00:00:00Z', category: { name: 'News', slug: 'news' } }));
+	const draw = (extra: object) => renderToStaticMarkup(h(BlockView, { block: { ...base, ...extra } as TPageBlock, editing: false, data: { posts } }));
+
+	// Nothing set: cards in a grid with everything shown, no link below
+	const first = draw({});
+	assert.ok(first.includes('News') && first.includes('About One') && first.includes('cover.jpg') && first.includes('December') && !first.includes('Read all'));
+
+	// The featured look makes the first post large, and the others stay in the grid
+	const featured = draw({ variant: 'featured' });
+	assert.equal(featured.split('@2xl:flex-row').length - 1, 1);
+	assert.ok(featured.includes('@2xl:grid-cols-'));
+
+	// The list look is rows, without columns
+	const list = draw({ variant: 'list' });
+	assert.ok(list.includes('flex-row') && !list.includes('grid-cols'));
+
+	// Each part can be left out
+	const bare = draw({ showCategory: false, showDate: false, showCover: false, showSummary: false });
+	assert.ok(!bare.includes('News') && !bare.includes('December') && !bare.includes('cover.jpg') && !bare.includes('About One') && bare.includes('>One<'));
+
+	// The link under the posts leads to the list of posts unless it is pointed elsewhere
+	assert.ok(draw({ moreLabel: 'Read all' }).includes('href="/posts"'));
+	assert.ok(draw({ moreLabel: 'Read all', moreUrl: '/blog' }).includes('href="/blog"'));
+	const { localizeLinks } = await import('@/modules/page-builder/ui/localize-links');
+	const doc = { sections: [{ ...createSection(1), block: { ...base, moreLabel: 'Read all', moreUrl: '/posts' } }] } as unknown as TPageDocument;
+	assert.equal((localizeLinks(doc, (href) => `/id${href}`).sections[0].block as { moreUrl: string }).moreUrl, '/id/posts');
+
+	const page = await create('Posts page');
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('latest-posts'), block: { ...base, variant: 'wall' } }] } }, 400, /./);
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('latest-posts'), block: { ...base, moreLabel: 'x', moreUrl: 'javascript:alert(1)' } }] } }, 400, /./);
 });

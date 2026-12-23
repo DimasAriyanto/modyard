@@ -171,7 +171,12 @@ export function BlockView({ block, editing, data, inline }: { block: TPageBlock;
 			return (
 				<>
 					<Heading inline={inline}>{block.heading}</Heading>
-					<PostCards posts={posts} columns={block.columns} />
+					<PostCards posts={posts} columns={block.columns} look={block} />
+					{block.moreLabel && (
+						<div className="mt-6">
+							<ButtonLink label={block.moreLabel} url={block.moreUrl || '/posts'} variant="outline" />
+						</div>
+					)}
 				</>
 			);
 		}
