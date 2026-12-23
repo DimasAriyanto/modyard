@@ -171,7 +171,12 @@ export function BlockView({ block, editing, data, inline }: { block: TPageBlock;
 			return (
 				<>
 					<Heading inline={inline}>{block.heading}</Heading>
-					<PostCards posts={posts} columns={block.columns} />
+					<PostCards posts={posts} columns={block.columns} look={block} />
+					{block.moreLabel && (
+						<div className="mt-6">
+							<ButtonLink label={block.moreLabel} url={block.moreUrl || '/posts'} variant="outline" />
+						</div>
+					)}
 				</>
 			);
 		}
@@ -196,9 +201,9 @@ export function BlockView({ block, editing, data, inline }: { block: TPageBlock;
 				<>
 					{inline ? <Heading inline={inline} placeholder={collection.title}>{block.heading}</Heading> : <Heading>{block.heading || collection.title}</Heading>}
 					{block.type === 'album' ? (
-						<AlbumPictures items={collection.items} columns={block.columns} lightbox={block.lightbox} editing={editing} />
+						<AlbumPictures items={collection.items} columns={block.columns} lightbox={block.lightbox} editing={editing} gap={block.gap} limit={block.limit} />
 					) : (
-						<DownloadList items={collection.items} />
+						<DownloadList items={collection.items} look={block} />
 					)}
 				</>
 			);

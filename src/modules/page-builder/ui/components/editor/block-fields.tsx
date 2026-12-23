@@ -3,7 +3,7 @@
 import { AlignCenter, ArrowDown, ArrowUp, Columns2, Image as ImageIcon, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, RectangleHorizontal, RectangleVertical, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { type TPageBlock } from '@/modules/page-builder/contracts';
+import { DOWNLOAD_LAYOUTS, GALLERY_GAPS, POST_VARIANTS, SLIDE_POSITIONS, SLIDE_TEXT_ORDERS, type TPageBlock } from '@/modules/page-builder/contracts';
 import { useCategories, useCollections } from '@/modules/page-builder/ui/hooks/use-content';
 import { useCatalogSources } from '@/modules/page-builder/ui/hooks/use-page';
 import { ChoiceField } from './choice-field';
@@ -46,7 +46,24 @@ function LatestPostsFields({ block, onChange }: { block: TBlockOf<'latest-posts'
 			<TextField label="Heading" value={block.heading} onChange={(heading) => onChange({ ...block, heading })} />
 			<ChoiceField label="Category" empty={options.length === 0 ? 'No categories yet.' : undefined} value={block.category_id || NONE} options={[[NONE, 'All categories'], ...options]} onChange={(v) => onChange({ ...block, category_id: v === NONE ? '' : v })} />
 			<ChoiceField label="Number of posts" value={String(block.limit)} options={['1', '2', '3', '4', '6', '8', '9', '12'].map((v) => [v, v])} onChange={(v) => onChange({ ...block, limit: Number(v) })} />
-			<ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
+			<ChoiceField buttons label="Look" value={block.variant ?? 'grid'} options={[['grid', 'Grid'], ['featured', 'Featured'], ['list', 'List']]} onChange={(v) => onChange({ ...block, variant: v as (typeof POST_VARIANTS)[number] })} />
+			{(block.variant ?? 'grid') !== 'list' && <ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />}
+			<SwitchField label="Show the picture" checked={block.showCover ?? true} onChange={(showCover) => onChange({ ...block, showCover })} />
+			<SwitchField label="Show the category" checked={block.showCategory ?? true} onChange={(showCategory) => onChange({ ...block, showCategory })} />
+			<SwitchField label="Show the date" checked={block.showDate ?? true} onChange={(showDate) => onChange({ ...block, showDate })} />
+			<SwitchField label="Show the summary" checked={block.showSummary ?? true} onChange={(showSummary) => onChange({ ...block, showSummary })} />
+			<TextField label="Link to all posts" value={block.moreLabel ?? ''} onChange={(moreLabel) => onChange({ ...block, moreLabel })} hint="Words of the link under the posts. Left blank, there is no link." />
+			{block.moreLabel && <TextField label="Where it leads" value={block.moreUrl ?? ''} onChange={(moreUrl) => onChange({ ...block, moreUrl })} hint="Left blank, it leads to the list of posts." />}
+		</>
+	);
+}
+
+/** The space between pictures and how many are shown; shared by the gallery and the album */
+function GapFields({ block, onChange }: { block: TBlockOf<'gallery' | 'album'>; onChange: (block: TPageBlock) => void }) {
+	return (
+		<>
+			<ChoiceField buttons label="Space between" value={block.gap ?? 'md'} options={[['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]} onChange={(v) => onChange({ ...block, gap: v as (typeof GALLERY_GAPS)[number] })} />
+			<ChoiceField label="Show at most" value={String(block.limit ?? 0)} options={[['0', 'All of them'], ...['3', '6', '9', '12', '24'].map((v): [string, string] => [v, `${v} pictures`])]} onChange={(v) => onChange({ ...block, limit: Number(v) || undefined })} />
 		</>
 	);
 }
@@ -74,6 +91,15 @@ function CollectionFields({ block, onChange }: { block: TBlockOf<'album' | 'down
 				<>
 					<ChoiceField buttons label="Columns" value={String(block.columns)} options={COLUMNS} onChange={(v) => onChange({ ...block, columns: Number(v) })} />
 					<SwitchField label="Enlarge on click" checked={block.lightbox} onChange={(lightbox) => onChange({ ...block, lightbox })} />
+					<GapFields block={block} onChange={(next) => onChange(next)} />
+				</>
+			)}
+			{block.type === 'downloads' && (
+				<>
+					<ChoiceField buttons label="Layout" value={block.layout ?? 'list'} options={[['list', 'List'], ['grid', 'Boxes']]} onChange={(v) => onChange({ ...block, layout: v as (typeof DOWNLOAD_LAYOUTS)[number] })} />
+					<TextField label="Button words" value={block.buttonLabel ?? ''} onChange={(buttonLabel) => onChange({ ...block, buttonLabel })} hint="Left blank, the button says Download." />
+					<SwitchField label="Show the size" checked={block.showSize ?? true} onChange={(showSize) => onChange({ ...block, showSize })} />
+					<SwitchField label="Show the kind of file" checked={block.showType ?? false} onChange={(showType) => onChange({ ...block, showType })} />
 				</>
 			)}
 		</>
@@ -169,9 +195,11 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 					<ChoiceField buttons label="Autoplay (seconds per slide)" value={String(block.autoplay)} options={[['0', 'Off'], ['3', '3'], ['5', '5'], ['8', '8']]} onChange={(v) => patch(block, { autoplay: Number(v) })} />
 					<SwitchField label="Arrows" checked={block.showArrows} onChange={(showArrows) => patch(block, { showArrows })} />
 					<SwitchField label="Dots" checked={block.showDots} onChange={(showDots) => patch(block, { showDots })} />
+					<ChoiceField buttons label="Words on the slide" value={block.contentPosition ?? 'center'} options={[['left', 'Left'], ['center', 'Middle'], ['right', 'Right'], ['bottom', 'Bottom']]} onChange={(v) => patch(block, { contentPosition: v as (typeof SLIDE_POSITIONS)[number] })} />
+					<ChoiceField buttons label="Small text" value={block.textOrder ?? 'subtitle-first'} options={[['subtitle-first', 'Above the title'], ['title-first', 'Under the title']]} onChange={(v) => patch(block, { textOrder: v as (typeof SLIDE_TEXT_ORDERS)[number] })} />
 					<ItemsField
 						noun="slide"
-						items={block.items}
+						items={block.items.map((item) => ({ ...item, secondaryLabel: item.secondaryLabel ?? '', secondaryUrl: item.secondaryUrl ?? '' }))}
 						fields={[
 							{ key: 'imageUrl', label: 'Image', kind: 'image' },
 							{ key: 'imageAlt', label: 'Image description' },
@@ -180,8 +208,10 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 							{ key: 'text', label: 'Text', kind: 'textarea' },
 							{ key: 'linkLabel', label: 'Button label' },
 							{ key: 'linkUrl', label: 'Button link' },
+							{ key: 'secondaryLabel', label: 'Second button label' },
+							{ key: 'secondaryUrl', label: 'Second button link' },
 						]}
-						blank={{ imageUrl: '', imageAlt: '', subtitle: '', title: '', text: '', linkLabel: '', linkUrl: '' }}
+						blank={{ imageUrl: '', imageAlt: '', subtitle: '', title: '', text: '', linkLabel: '', linkUrl: '', secondaryLabel: '', secondaryUrl: '' }}
 						max={20}
 						onChange={(items) => patch(block, { items })}
 					/>
@@ -192,6 +222,11 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 				<>
 					<TextField label="Heading" value={block.heading} onChange={(heading) => patch(block, { heading })} />
 					<ChoiceField buttons label="Cards per view on desktop" value={String(block.perView)} options={[['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]} onChange={(v) => patch(block, { perView: Number(v) })} />
+					<ChoiceField buttons label="Space between" value={block.gap ?? 'md'} options={[['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']]} onChange={(v) => patch(block, { gap: v as (typeof GALLERY_GAPS)[number] })} />
+					<ChoiceField label="Move on by itself" value={String(block.autoplay ?? 0)} options={[['0', 'Never'], ...['3', '5', '8', '10'].map((v): [string, string] => [v, `Every ${v} seconds`])]} onChange={(v) => patch(block, { autoplay: Number(v) })} />
+					<SwitchField label="Go round again after the last" checked={block.loop ?? false} onChange={(loop) => patch(block, { loop })} />
+					<SwitchField label="Arrows" checked={block.showArrows ?? true} onChange={(showArrows) => patch(block, { showArrows })} />
+					<SwitchField label="Dots" checked={block.showDots ?? false} onChange={(showDots) => patch(block, { showDots })} />
 					<ItemsField
 						noun="card"
 						items={block.items}
@@ -216,12 +251,14 @@ export function BlockFields({ block, onChange }: { block: TPageBlock; onChange: 
 					<ChoiceField buttons label="Columns" value={String(block.columns)} options={[['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]} onChange={(v) => patch(block, { columns: Number(v) })} />
 					<PreviewField label="Picture shape" value={block.aspect} options={PICTURE_SHAPES} onChange={(v) => patch(block, { aspect: v as typeof block.aspect })} />
 					<SwitchField label="Captions" checked={block.showCaptions} onChange={(showCaptions) => patch(block, { showCaptions })} />
+					<SwitchField label="Descriptions" checked={block.showDescriptions ?? false} onChange={(showDescriptions) => patch(block, { showDescriptions })} />
+					<GapFields block={block} onChange={onChange} />
 					<SwitchField label="Enlarge on click" checked={block.lightbox} onChange={(lightbox) => patch(block, { lightbox })} />
 					<ItemsField
 						noun="image"
-						items={block.items}
-						fields={[{ key: 'url', label: 'Image', kind: 'image' }, { key: 'alt', label: 'Description' }, { key: 'caption', label: 'Caption' }]}
-						blank={{ url: '', alt: '', caption: '' }}
+						items={block.items.map((item) => ({ ...item, description: item.description ?? '' }))}
+						fields={[{ key: 'url', label: 'Image', kind: 'image' }, { key: 'alt', label: 'Alternative text' }, { key: 'caption', label: 'Caption' }, { key: 'description', label: 'Description', kind: 'textarea' }]}
+						blank={{ url: '', alt: '', caption: '', description: '' }}
 						max={60}
 						onChange={(items) => patch(block, { items })}
 					/>

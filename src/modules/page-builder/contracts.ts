@@ -257,6 +257,14 @@ const block = <TType extends string, TShape extends z.ZodRawShape>(type: TType, 
 
 const height = z.number().int().min(200).max(900);
 
+export const POST_VARIANTS = ['grid', 'featured', 'list'] as const;
+export const GALLERY_GAPS = ['sm', 'md', 'lg'] as const;
+export const SLIDE_POSITIONS = ['center', 'left', 'right', 'bottom'] as const;
+export const SLIDE_TEXT_ORDERS = ['subtitle-first', 'title-first'] as const;
+export const DOWNLOAD_LAYOUTS = ['list', 'grid'] as const;
+/** The most pictures a gallery or album can be cut to */
+export const MAX_GALLERY_LIMIT = 60;
+
 export const pageBlockSchema = z.discriminatedUnion('type', [
 	block('separator', { label: text(200), line: z.enum(['solid', 'dashed', 'dotted']), align: z.enum(ALIGNMENTS) }),
 	block('hero', {
@@ -279,11 +287,39 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		autoplay: z.number().int().min(0).max(60),
 		showArrows: z.boolean(),
 		showDots: z.boolean(),
-		items: items({ imageUrl: sourceUrl, imageAlt: text(300), subtitle: text(150), title: text(300), text: text(2000), linkLabel: text(100), linkUrl }, 20),
+		/** Where the words sit on the slide; the middle when unset */
+		contentPosition: z.enum(SLIDE_POSITIONS).optional(),
+		/** Whether the small text comes above the title or under it */
+		textOrder: z.enum(SLIDE_TEXT_ORDERS).optional(),
+		items: items(
+			{
+				imageUrl: sourceUrl,
+				imageAlt: text(300),
+				subtitle: text(150),
+				title: text(300),
+				text: text(2000),
+				linkLabel: text(100),
+				linkUrl,
+				/** A second, quieter button beside the first */
+				secondaryLabel: text(100).optional(),
+				secondaryUrl: linkUrl.optional(),
+			},
+			20,
+		),
 	}),
 	block('card-carousel', {
 		heading: text(300),
 		perView: z.number().int().min(1).max(4),
+		/** Seconds before the cards move on by themselves, 0 to leave them still */
+		autoplay: z.number().int().min(0).max(60).optional(),
+		/** Goes from the last card back to the first instead of stopping */
+		loop: z.boolean().optional(),
+		/** Shown unless turned off */
+		showArrows: z.boolean().optional(),
+		/** The row of dots under the cards, one for each place the carousel can stop at */
+		showDots: z.boolean().optional(),
+		/** Room between the cards; `md` when unset, as before */
+		gap: z.enum(GALLERY_GAPS).optional(),
 		items: items({ imageUrl: sourceUrl, title: text(300), text: text(2000), linkUrl, linkLabel: text(100) }, 30),
 	}),
 	block('gallery', {
@@ -293,12 +329,51 @@ export const pageBlockSchema = z.discriminatedUnion('type', [
 		aspect: z.enum(['square', 'landscape', 'portrait', 'original']),
 		showCaptions: z.boolean(),
 		lightbox: z.boolean(),
-		items: items({ url: sourceUrl, alt: text(300), caption: text(300) }, 60),
+		/** Room between the pictures; `md` when unset, as before */
+		gap: z.enum(GALLERY_GAPS).optional(),
+		/** Shows only the first pictures; the others stay in the document */
+		limit: z.number().int().min(1).max(MAX_GALLERY_LIMIT).optional(),
+		/** The longer text of each picture, under its caption */
+		showDescriptions: z.boolean().optional(),
+		items: items({ url: sourceUrl, alt: text(300), caption: text(300), description: text(500).optional() }, 60),
 	}),
 	// These three show content kept elsewhere; an empty ID means nothing is chosen yet
-	block('latest-posts', { heading: text(200), category_id: text(40), limit: z.number().int().min(1).max(12), columns: z.number().int().min(2).max(4) }),
-	block('album', { heading: text(200), album_id: text(40), columns: z.number().int().min(2).max(4), lightbox: z.boolean() }),
-	block('downloads', { heading: text(200), collection_id: text(40) }),
+	block('latest-posts', {
+		heading: text(200),
+		category_id: text(40),
+		limit: z.number().int().min(1).max(12),
+		columns: z.number().int().min(2).max(4),
+		/** Cards in a grid, the first post large above the others, or rows with a small picture */
+		variant: z.enum(POST_VARIANTS).optional(),
+		/** What each post shows; everything is shown when unset */
+		showCategory: z.boolean().optional(),
+		showDate: z.boolean().optional(),
+		showCover: z.boolean().optional(),
+		showSummary: z.boolean().optional(),
+		/** A link under the posts to where all of them are; nothing is shown without a label */
+		moreLabel: text(100).optional(),
+		moreUrl: linkUrl.optional(),
+	}),
+	block('album', {
+		heading: text(200),
+		album_id: text(40),
+		columns: z.number().int().min(2).max(4),
+		lightbox: z.boolean(),
+		gap: z.enum(GALLERY_GAPS).optional(),
+		limit: z.number().int().min(1).max(MAX_GALLERY_LIMIT).optional(),
+	}),
+	block('downloads', {
+		heading: text(200),
+		collection_id: text(40),
+		/** Rows, or boxes side by side */
+		layout: z.enum(DOWNLOAD_LAYOUTS).optional(),
+		/** The words of the button; "Download" when blank */
+		buttonLabel: text(60).optional(),
+		/** Shown unless turned off */
+		showSize: z.boolean().optional(),
+		/** The kind of file, such as PDF; hidden unless turned on */
+		showType: z.boolean().optional(),
+	}),
 	// Items another module offers, such as products; only the chosen ones are shown
 	block('catalog', {
 		heading: text(200),

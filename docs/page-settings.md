@@ -134,6 +134,16 @@ Every setting below is optional, so a page saved before it existed is drawn exac
 - **Contents** (`table-of-contents`): `fromLevel` and `toLevel` (H1 to H4, H2 to H4 when unset), `numbered` (1, 1.1, 1.1.1; each level restarts under a new parent), `collapsible` with `openByDefault` (a `<details>`), and `variant`. The headings are found by `outlineOf`.
 - **Video** (`video`): `poster` (for video files; YouTube and Vimeo players bring their own), `ratio`, and `title`, used as the player's title or the file's `aria-label`. A file picked from the library is an ordinary address, so the media usage scan finds it and its poster without anything added here.
 
+## Dynamic blocks: Latest posts, Gallery, Album, Downloads and the two carousels
+
+Every setting below is optional, so a page saved before it existed is drawn exactly as it was. None needs a migration.
+
+- **Latest posts** (`latest-posts`): `variant` (grid, featured with the first post large, list with a small picture), `showCategory`, `showDate`, `showCover` and `showSummary` (all shown when unset), and `moreLabel` with `moreUrl`, a link under the posts. The link is drawn only when it has a label, and leads to `/posts` without a `moreUrl`. `moreUrl` is one of the keys `localizeLinks` turns into the page's language.
+- **Gallery** (`gallery`) and **Album** (`album`): `gap` (small, medium, large) and `limit`, which only cuts what is shown: the other pictures stay in the document. A gallery picture may also carry a `description`, drawn under its caption when `showDescriptions` is on and in the enlarged view. The old `alt` field is the text for screen readers.
+- **Downloads** (`downloads`): `layout` (rows or boxes), `buttonLabel` ("Download" when blank), `showSize` (shown unless turned off) and `showType`, the kind of file such as PDF, taken from the file's extension.
+- **Card carousel** (`card-carousel`): `autoplay` in seconds (0 is still, and it is also the time between moves), `loop`, `showArrows` (on unless turned off), `showDots` and `gap`. Autoplay pauses under the pointer and with focus, and never runs in the editor or for visitors who ask for less motion. Without a loop the last stop returns to the first. The number of dots is known only in the browser, so they do not appear in the server's markup.
+- **Carousel** (`carousel`): `contentPosition` (left, middle, right or bottom), `textOrder` (small text above or under the title) and, on each slide, a second button (`secondaryLabel`, `secondaryUrl`). The order is set with CSS `order` on the words of the slide, so the markup inside a slide does not change.
+
 ## Templates
 
 A template is an ordinary part of a page document, built new each time it is used, so nothing about it is stored and

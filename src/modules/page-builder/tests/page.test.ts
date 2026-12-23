@@ -34,7 +34,7 @@ import { OVERLAY_TILES } from '@/modules/page-builder/ui/components/editor/focus
 import { insertTemplate, findTemplate, SECTION_TEMPLATES, TEMPLATE_CATEGORIES } from '@/modules/page-builder/templates';
 import { createHistory, record, redo, undo } from '@/modules/page-builder/ui/history';
 import seed from '@/modules/page-builder/server/seed';
-import { IMAGE_OVERLAYS, flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
+import { IMAGE_OVERLAYS, flattenElements, pageDocumentSchema, type TBlockType, type TElementType, type TPageBlock, type TPageDocument, type TPageElement } from '@/modules/page-builder/contracts';
 import { createElement as h, Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { withoutIcons } from '@/components/inline-icon';
@@ -1538,4 +1538,142 @@ test('a video takes a cover, a shape and a description, and its files count as u
 	const page = await create('Video page');
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', ratio: 'cinema' }))] } }, 400, /./);
 	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', poster: 'javascript:alert(1)' }))] } }, 400, /./);
+});
+
+test('the latest posts block can change its look, what each post shows, and link to all of them', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const base = createBlockSection('latest-posts').block as Extract<TPageBlock, { type: 'latest-posts' }>;
+	const posts = ['One', 'Two', 'Three'].map((title) => ({ title, slug: title.toLowerCase(), path: `/posts/${title.toLowerCase()}`, locale: 'en', seo_description: `About ${title}`, cover_url: '/media/a/cover.jpg', published_at: '2026-12-01T00:00:00Z', category: { name: 'News', slug: 'news' } }));
+	const draw = (extra: object) => renderToStaticMarkup(h(BlockView, { block: { ...base, ...extra } as TPageBlock, editing: false, data: { posts } }));
+
+	// Nothing set: cards in a grid with everything shown, no link below
+	const first = draw({});
+	assert.ok(first.includes('News') && first.includes('About One') && first.includes('cover.jpg') && first.includes('December') && !first.includes('Read all'));
+
+	// The featured look makes the first post large, and the others stay in the grid
+	const featured = draw({ variant: 'featured' });
+	assert.equal(featured.split('@2xl:flex-row').length - 1, 1);
+	assert.ok(featured.includes('@2xl:grid-cols-'));
+
+	// The list look is rows, without columns
+	const list = draw({ variant: 'list' });
+	assert.ok(list.includes('flex-row') && !list.includes('grid-cols'));
+
+	// Each part can be left out
+	const bare = draw({ showCategory: false, showDate: false, showCover: false, showSummary: false });
+	assert.ok(!bare.includes('News') && !bare.includes('December') && !bare.includes('cover.jpg') && !bare.includes('About One') && bare.includes('>One<'));
+
+	// The link under the posts leads to the list of posts unless it is pointed elsewhere
+	assert.ok(draw({ moreLabel: 'Read all' }).includes('href="/posts"'));
+	assert.ok(draw({ moreLabel: 'Read all', moreUrl: '/blog' }).includes('href="/blog"'));
+	const { localizeLinks } = await import('@/modules/page-builder/ui/localize-links');
+	const doc = { sections: [{ ...createSection(1), block: { ...base, moreLabel: 'Read all', moreUrl: '/posts' } }] } as unknown as TPageDocument;
+	assert.equal((localizeLinks(doc, (href) => `/id${href}`).sections[0].block as { moreUrl: string }).moreUrl, '/id/posts');
+
+	const page = await create('Posts page');
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('latest-posts'), block: { ...base, variant: 'wall' } }] } }, 400, /./);
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('latest-posts'), block: { ...base, moreLabel: 'x', moreUrl: 'javascript:alert(1)' } }] } }, 400, /./);
+});
+
+test('the gallery, album and downloads blocks take spacing, limits, descriptions, layouts and button words', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const draw = (block: object, data?: object) => renderToStaticMarkup(h(BlockView, { block: block as TPageBlock, editing: false, data: data as never }));
+	const picture = (n: number) => ({ url: `/media/p${n}/pic.jpg`, alt: `Alt ${n}`, caption: `Caption ${n}`, description: `Longer words ${n}` });
+
+	// A gallery saved before these existed looks the same
+	const gallery = { ...createBlockSection('gallery').block, items: [1, 2, 3, 4].map(picture), showCaptions: true, lightbox: false } as Extract<TPageBlock, { type: 'gallery' }>;
+	const old = draw(gallery);
+	assert.ok(old.includes('gap-3') && old.includes('pic.jpg') && !old.includes('Longer words'));
+	assert.equal(old.split('<figure').length - 1, 4);
+
+	const tuned = draw({ ...gallery, gap: 'lg', limit: 2, showDescriptions: true });
+	assert.ok(tuned.includes('gap-6') && tuned.includes('Longer words 1') && !tuned.includes('p3/pic.jpg'));
+	assert.equal(tuned.split('<figure').length - 1, 2);
+	assert.ok(draw({ ...gallery, layout: 'masonry', gap: 'sm' }).includes('mb-1.5'));
+
+	// An album has the same spacing and limit
+	const items = [1, 2, 3].map((n) => ({ url: `/media/a${n}/x.jpg`, name: `X${n}`, caption: '', mime_type: 'image/jpeg', size: 10 }));
+	const album = { ...createBlockSection('album').block, gap: 'sm', limit: 1 };
+	const shown = draw(album, { collection: { items } });
+	assert.ok(shown.includes('gap-1.5') && shown.includes('a1/x.jpg') && !shown.includes('a2/x.jpg'));
+
+	// Downloads: rows with the size as before, or boxes with the kind of file and our own button words
+	const files = [{ url: '/media/f1/report.pdf', name: 'report.pdf', caption: '', mime_type: 'application/pdf', size: 2048 }];
+	const downloads = createBlockSection('downloads').block as TPageBlock;
+	const rows = draw(downloads, { collection: { title: 'Files', items: files } });
+	assert.ok(rows.includes('divide-y') && rows.includes('2 KB') && !rows.includes('PDF ·') && rows.includes('Download'));
+	const boxes = draw({ ...downloads, layout: 'grid', buttonLabel: 'Get it', showType: true, showSize: false }, { collection: { title: 'Files', items: files } });
+	assert.ok(boxes.includes('grid-cols') && boxes.includes('Get it') && boxes.includes('PDF') && !boxes.includes('2 KB') && !boxes.includes('divide-y'));
+
+	const page = await create('Blocks page');
+	for (const bad of [{ ...gallery, gap: 'huge' }, { ...gallery, limit: 0 }, { ...album, limit: 500 }, { ...downloads, layout: 'table' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('gallery'), block: bad }] } }, 400, /./);
+	}
+});
+
+test('the card carousel takes spacing, arrows and autoplay settings, and an old one looks the same', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const base = createBlockSection('card-carousel').block as Extract<TPageBlock, { type: 'card-carousel' }>;
+	const withCards = { ...base, items: [1, 2, 3].map((n) => ({ imageUrl: '', title: `Card ${n}`, text: '', linkUrl: '', linkLabel: '' })) };
+	const draw = (extra: object) => renderToStaticMarkup(h(BlockView, { block: { ...withCards, ...extra } as TPageBlock, editing: false }));
+
+	// Nothing set: the arrows, the usual edge between cards, nothing moving by itself
+	const first = draw({});
+	assert.ok(first.includes('px-12') && first.includes('Previous slide') && first.includes('Card 3'));
+	assert.ok(!first.includes('-ml-2') && !first.includes('-ml-8'));
+
+	// Spacing replaces the usual edge on the row and on each card
+	const tight = draw({ gap: 'sm' });
+	assert.ok(tight.includes('-ml-2') && tight.includes('pl-2') && !tight.includes('-ml-4'));
+	assert.ok(draw({ gap: 'lg' }).includes('-ml-8'));
+
+	// Arrows off: no buttons, and no room kept for them
+	const bare = draw({ showArrows: false });
+	assert.ok(!bare.includes('Previous slide') && !bare.includes('px-12'));
+
+	// Autoplay and loop only move the cards in the browser; the markup is the same, but the document must accept them
+	const page = await create('Cards page');
+	const saved = await save(page, { ...createBlockSection('card-carousel'), block: { ...withCards, autoplay: 5, loop: true, showDots: true } });
+	assert.equal(saved.document.sections[0].block.autoplay, 5);
+	for (const bad of [{ autoplay: 61 }, { autoplay: -1 }, { gap: 'huge' }, { loop: 'yes' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision, document: { sections: [{ ...createBlockSection('card-carousel'), block: { ...withCards, ...bad } }] } }, 400, /./);
+	}
+});
+
+test('the carousel can place its words, order them, and show a second button; an old slide looks the same', async () => {
+	const { BlockView } = await import('@/modules/page-builder/ui/components/render/blocks');
+	const base = createBlockSection('carousel').block as Extract<TPageBlock, { type: 'carousel' }>;
+	const slide = { imageUrl: '', imageAlt: '', subtitle: 'Small', title: 'Big', text: 'Words', linkLabel: 'Go', linkUrl: '/a' };
+	const draw = (extra: object, item: object = {}) => renderToStaticMarkup(h(BlockView, { block: { ...base, items: [{ ...slide, ...item }], ...extra } as TPageBlock, editing: false }));
+
+	// Nothing set: in the middle, the small text above, a single button
+	const first = draw({});
+	assert.ok(first.includes('justify-center text-center') && first.includes('items-center') && first.includes('href="/a"'));
+	assert.ok(first.includes('order-1">Small') && first.includes('order-2">Big') && !first.includes('variant') && first.split('data-slot="button"').length - 1 === 1);
+
+	assert.ok(draw({ contentPosition: 'left' }).includes('justify-start text-left'));
+	assert.ok(draw({ contentPosition: 'right' }).includes('justify-end text-right'));
+	const bottom = draw({ contentPosition: 'bottom' });
+	assert.ok(bottom.includes('items-end justify-center') && bottom.includes('pb-12'));
+
+	// The small text can go under the title
+	const swapped = draw({ textOrder: 'title-first' });
+	assert.ok(swapped.includes('order-2">Small') && swapped.includes('order-1">Big'));
+
+	// A second, outlined button beside the first, or on its own
+	const two = draw({}, { secondaryLabel: 'More', secondaryUrl: '/b' });
+	assert.equal(two.split('data-slot="button"').length - 1, 2);
+	assert.ok(two.includes('href="/b"') && two.includes('border border-current'));
+	assert.equal(draw({}, { linkLabel: '', secondaryLabel: 'More', secondaryUrl: '/b' }).split('data-slot="button"').length - 1, 1);
+
+	// Its address follows the language of the page like the first one
+	const { localizeLinks } = await import('@/modules/page-builder/ui/localize-links');
+	const doc = { sections: [{ ...createSection(1), block: { ...base, items: [{ ...slide, secondaryLabel: 'More', secondaryUrl: '/b' }] } }] } as unknown as TPageDocument;
+	assert.equal(((localizeLinks(doc, (href) => `/id${href}`).sections[0].block as { items: { secondaryUrl: string }[] }).items[0]).secondaryUrl, '/id/b');
+
+	const page = await create('Slides page');
+	for (const bad of [{ contentPosition: 'top' }, { textOrder: 'random' }]) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('carousel'), block: { ...base, ...bad } }] } }, 400, /./);
+	}
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [{ ...createBlockSection('carousel'), block: { ...base, items: [{ ...slide, secondaryUrl: 'javascript:alert(1)' }] } }] } }, 400, /./);
 });

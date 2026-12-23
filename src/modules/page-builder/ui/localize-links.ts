@@ -1,7 +1,7 @@
 import type { TPageDocument } from '@/modules/page-builder/contracts';
 
 // Fields of the document that hold a link to somewhere else on the site or off it
-const LINK_KEYS = new Set(['link', 'linkUrl', 'primaryUrl', 'secondaryUrl']);
+const LINK_KEYS = new Set(['link', 'linkUrl', 'primaryUrl', 'secondaryUrl', 'moreUrl']);
 
 /**
  * The document with its internal links pointing at the pages in the language it is shown in, so a
