@@ -91,6 +91,7 @@ const leafElementSchema = z.discriminatedUnion('type', [
 	element('list', ELEMENT_CONTENT.list.shape),
 	element('quote', ELEMENT_CONTENT.quote.shape),
 	element('video', ELEMENT_CONTENT.video.shape),
+	element('embed', ELEMENT_CONTENT.embed.shape),
 	element('accordion', ELEMENT_CONTENT.accordion.shape),
 	element('tabs', ELEMENT_CONTENT.tabs.shape),
 	element('pricing-table', ELEMENT_CONTENT['pricing-table'].shape),

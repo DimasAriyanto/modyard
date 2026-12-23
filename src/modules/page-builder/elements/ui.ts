@@ -6,6 +6,7 @@ import { badgeUi } from './badge/ui';
 import { buttonUi } from './button/ui';
 import { cardGridUi } from './card-grid/ui';
 import { counterUi } from './counter/ui';
+import { embedUi } from './embed/ui';
 import { formUi } from './form/ui';
 import { headingUi } from './heading/ui';
 import { iconUi } from './icon/ui';
@@ -49,6 +50,7 @@ const ELEMENT_UI = {
 	quote: quoteUi,
 	list: listUi,
 	video: videoUi,
+	embed: embedUi,
 	accordion: accordionUi,
 	tabs: tabsUi,
 	icon: iconUi,

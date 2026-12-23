@@ -1545,6 +1545,31 @@ test('a logo strip draws its logos with links and grey, and repeats them only wh
 	await fails('PUT', `/pages/${page.id}/document`, { revision: saved.revision + 1, document: { sections: [section(element('logo-strip', { items: [{ url: '/a.png', alt: '', linkUrl: 'javascript:alert(1)' }] }))] } }, 400, /./);
 });
 
+test('an embed shows a frame of a listed provider only, locked down, and nothing for anything else', async () => {
+	const page = await create('Find us');
+	const link = 'https://calendly.com/someone/30min';
+	const saved = await save(page, section(element('embed', { url: link, height: 600, title: 'Book a call' })));
+	const content = saved.document.sections[0].columns[0].elements[0].content;
+
+	const draw = (value: object, editing = false) => renderToStaticMarkup(elementBody({ ...createElement('embed'), id: 'embed', content: value } as TPageElement, { sections: [] }, undefined, editing) as ReactElement);
+	const shown = draw(content);
+	assert.ok(shown.includes('<iframe') && shown.includes('src="https://calendly.com/someone/30min"') && shown.includes('title="Book a call"'));
+	assert.ok(shown.includes('sandbox="allow-scripts allow-same-origin allow-popups allow-forms"') && !shown.includes('top-navigation'));
+	assert.ok(shown.includes('referrerPolicy') || shown.includes('referrerpolicy="strict-origin-when-cross-origin"'));
+	assert.ok(shown.includes('height:600px'));
+	// A link that was saved before the list changed draws nothing; the canvas says why and loads nothing
+	assert.equal(draw({ url: 'https://evil.example/x' }), '');
+	assert.ok(!draw(content, true).includes('<iframe') && draw(content, true).includes('Calendly appears here'));
+	assert.ok(draw({ url: 'https://evil.example/x' }, true).includes('cannot be embedded'));
+
+	// An empty link is a draft; anything else off the list is refused, however the request is made
+	const draft = await save({ ...page, revision: saved.revision }, section(element('embed', { url: '' })));
+	for (const url of ['javascript:alert(1)', 'https://calendly.com.evil.example/x', 'https://youtube.com.evil.com/embed/x', 'data:text/html,hi']) {
+		await fails('PUT', `/pages/${page.id}/document`, { revision: draft.revision, document: { sections: [section(element('embed', { url }))] } }, 400, /Calendly/);
+	}
+	await fails('PUT', `/pages/${page.id}/document`, { revision: draft.revision, document: { sections: [section(element('embed', { url: link, height: 50 }))] } }, 400, /./);
+});
+
 test('a contents list can pick its heading levels, number them, fold, and change its look', () => {
 	const head = (text: string, level: number) => ({ ...createElement('heading'), content: { text, level } }) as TPageElement;
 	const doc = (contents: TPageElement) => ({ sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [head('Title', 1), head('Part', 2), head('Step', 3), head('Detail', 4), head('Next part', 2), contents] }] }] });
