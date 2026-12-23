@@ -1514,3 +1514,28 @@ test('a contents list can pick its heading levels, number them, fold, and change
 	// Other looks
 	assert.ok(!draw({ title: '', variant: 'plain' }).includes('rounded-lg') && draw({ title: '', variant: 'line' }).includes('border-l-2'));
 });
+
+test('a video takes a cover, a shape and a description, and its files count as used media', async () => {
+	const draw = (content: object) => renderToStaticMarkup(elementBody({ ...createElement('video'), content } as TPageElement, { sections: [] }, undefined, false) as ReactElement);
+
+	// A file with nothing else set looks as before
+	const old = draw({ url: '/media/abc/clip.mp4' });
+	assert.ok(old.includes('<video') && old.includes('preload="metadata"') && !old.includes('poster') && !old.includes('aspect-'));
+
+	const file = draw({ url: '/media/abc/clip.mp4', poster: '/media/def/cover.jpg', ratio: 'square', title: 'Our team' });
+	assert.ok(file.includes('poster="/media/def/cover.jpg"') && file.includes('aria-label="Our team"') && file.includes('aspect-square') && file.includes('preload="none"'));
+
+	// A player of another site gets the title and the shape
+	const embed = draw({ url: 'https://youtu.be/dQw4w9WgXcQ', ratio: 'wide', title: 'Intro' });
+	assert.ok(embed.includes('title="Intro"') && embed.includes('aspect-[21/9]'));
+	assert.ok(draw({ url: 'https://youtu.be/dQw4w9WgXcQ' }).includes('title="Video"'));
+
+	// The files of the library that the video names are found by the usage scan like any other address
+	const { addressesIn } = await import('../server/media-usage');
+	const document = { sections: [{ ...createSection(1), columns: [{ ...createSection(1).columns[0], elements: [{ ...createElement('video'), content: { url: '/media/abc/clip.mp4', poster: '/media/def/cover.jpg' } } as TPageElement] }] }] };
+	assert.deepEqual(addressesIn(document).map((item) => item.url).sort(), ['/media/abc/clip.mp4', '/media/def/cover.jpg']);
+
+	const page = await create('Video page');
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', ratio: 'cinema' }))] } }, 400, /./);
+	await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [section(element('video', { url: '', poster: 'javascript:alert(1)' }))] } }, 400, /./);
+});
