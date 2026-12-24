@@ -78,6 +78,19 @@ in `src/features/media`, the picker in `src/components/media-picker.tsx` and the
   not track (not registered by its module) looks unused, so register every module that keeps file addresses.
   `npm run media:scan` only reads: it lists files in the upload folders (local or Supabase) that have no library record.
 - **User photos** keep the plain upload form; they are only indexed, and a photo from another site is ignored.
+- **No typed addresses.** `MediaField` has no box to type a picture address in: a person chooses a file of the library or
+  uploads one, so what is kept is `/media/<id>/<name>`. A picture that fails to load shows "Not loaded" instead of a broken
+  image. Pages saved before still render an address of another site, because `sourceUrl` has not changed.
+- **Stock photos (Unsplash).** Optional: set `UNSPLASH_ACCESS_KEY` (the Access Key only, never the Secret Key; every project
+  needs its own) and fields that pass `stock` (today the background image of a section and of a column) get a "Stock photos"
+  tab in the picker. Without the key the tab is not offered. The server (`stock-photo.service.ts`, routes `/media/stock/*`,
+  permission `menu.media.view`) calls only `api.unsplash.com`, never an address a person typed; it answers a repeated search
+  from memory for five minutes, limits each person to 20 searches a minute and reports the photo service's hourly limit
+  (50 an hour in demo mode, more after Unsplash approves the app for production). A chosen photo is linked, not copied
+  into the library, as Unsplash requires, and `POST /media/stock/use` tells Unsplash each time one is used. The page keeps
+  the photographer in `imageCredit` next to `image`, and shows "Photo by ... on Unsplash" with both links in the corner
+  of the section or column. Choosing another picture, or removing it, drops the credit. For production approval, Unsplash
+  checks that the credit is visible on the public site.
 
 ## Companies and branches
 
