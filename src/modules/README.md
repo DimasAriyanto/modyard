@@ -94,6 +94,9 @@ belongs in every deployment. The database records the version it reached in `mod
 - An event is declared with `defineEvent` in `server/events.ts` and exported from `server/public.ts`.
   Handlers run in the emitter's transaction: use the `tx` they get for all database work, throw to
   refuse the change, and do nothing that a rollback cannot undo.
+- Two modules that must not depend on each other can still meet through an event declared in the core, such as
+  `leadCaptured` in `src/server/lead-events.ts`: the one emits it, the other listens in its `server/listeners.ts`, and
+  `hasHandlers()` tells the emitter whether anyone does. Use it only when neither side is the add-on of the other.
 - Modules do not ship migrations; each project generates its own from the installed schemas.
 - `server/seed.ts` creates demo data through the module's services, does nothing when the module
   already has data, and runs after the seeds of its dependencies.
