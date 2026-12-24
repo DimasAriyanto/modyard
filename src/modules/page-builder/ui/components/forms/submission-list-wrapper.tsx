@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { parseAsBoolean, parseAsInteger, useQueryState } from 'nuqs';
+import { useParams } from 'next/navigation';
+import { format, parse } from 'date-fns';
+import type { DateRange } from 'react-day-picker';
+import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
 import { Eye, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataTable } from '@/components/data-table';
@@ -10,28 +13,43 @@ import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { DateRangePickerWithSidebar } from '@/components/ui/date-range-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import dayjs from '@/libs/dayjs';
 import { toastMutationError } from '@/libs/toast';
-import type { TSubmission } from '@/modules/page-builder/form-contracts';
+import { SUBMISSION_STATUSES, type TSubmission } from '@/modules/page-builder/form-contracts';
 import * as formApi from '@/modules/page-builder/ui/apis/form.api';
 import { useCan, useContentMutation } from '@/modules/page-builder/ui/hooks/use-content';
-import { useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
+import { useForms, useLeadTarget, useSubmissions } from '@/modules/page-builder/ui/hooks/use-form';
 import { DeleteDialog } from '../shared';
+import { ExportSubmissionsButton } from './export-submissions-button';
+import { SaveAsContact } from './save-as-contact';
 
+const DAY_FORMAT = 'yyyy-MM-dd';
+/** The status choice that means no narrowing */
+const ALL = 'all';
 const when = (value: string) => dayjs(value).format('D MMM YYYY HH:mm');
 /** The first answers stand for the submission in the list */
 const summary = (submission: TSubmission) => submission.answers.map((answer) => answer.value).filter(Boolean).slice(0, 2).join(' · ');
 
+/** What visitors sent through one form, which the address names */
 export function SubmissionListWrapper() {
+	const { id: formId } = useParams<{ id: string }>();
 	const [open, setOpen] = useState<TSubmission | null>(null);
 	const [deleting, setDeleting] = useState<TSubmission | null>(null);
-	const [unread, setUnread] = useQueryState('unread', parseAsBoolean.withDefault(false));
+	const [status, setStatus] = useQueryState('status', parseAsStringLiteral(SUBMISSION_STATUSES));
+	const [from, setFrom] = useQueryState('from', parseAsString);
+	const [to, setTo] = useQueryState('to', parseAsString);
+	const [keywords] = useQueryState('keywords');
 	const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1));
 	const [limit] = useQueryState('limit', parseAsInteger.withDefault(10));
 	const canManage = useCan('menu.form.manage');
-	const { data, isLoading, isError } = useSubmissions({ page, limit, ...(unread ? { unread: 'true' } : {}) });
+	const canExport = useCan('menu.form.export');
+	const leadTarget = useLeadTarget();
+	const canSaveContact = canManage && !!leadTarget.data?.data?.available;
+	const filter = { ...(status && { status }), ...(from && { from }), ...(to && { to }), ...(keywords && { search: keywords }) };
+	const formName = useForms().data?.data?.find((form) => form.id === formId)?.name;
+	const { data, isLoading, isError } = useSubmissions({ page, limit, form_id: formId, ...filter });
 	const markRead = useContentMutation('forms', (input: { id: string; read: boolean }) => formApi.setSubmissionRead(input.id, input.read));
 	const remove = useContentMutation('forms', formApi.deleteSubmission);
 
@@ -42,15 +60,15 @@ export function SubmissionListWrapper() {
 
 	const columns: Parameters<typeof DataTable<TSubmission, unknown>>[0]['columns'] = [
 		{
-			accessorKey: 'form_name',
-			header: ({ column }) => <DataTableColumnHeader column={column} title="Form" />,
+			id: 'answers',
+			header: 'Response',
+			enableSorting: false,
 			cell: ({ row }) => (
 				<div className="max-w-[360px]">
 					<p className="flex items-center gap-2 font-medium">
-						{row.original.form_name}
+						<span className="truncate">{summary(row.original) || 'No answers'}</span>
 						{!row.original.read_at && <Badge>New</Badge>}
 					</p>
-					<p className="truncate text-xs text-muted-foreground">{summary(row.original)}</p>
 				</div>
 			),
 		},
@@ -78,31 +96,53 @@ export function SubmissionListWrapper() {
 		},
 	];
 
+	const period: DateRange | undefined = from && to ? { from: parse(from, DAY_FORMAT, new Date()), to: parse(to, DAY_FORMAT, new Date()) } : undefined;
 	const Filters = () => (
-		<Label className="flex items-center gap-2 font-normal">
-			<Switch
-				checked={unread}
-				onCheckedChange={(next) => {
-					setUnread(next || null);
+		<>
+			<Select
+				value={status ?? ALL}
+				onValueChange={(next) => {
+					setStatus(next === ALL ? null : (next as (typeof SUBMISSION_STATUSES)[number]));
+					setPage(null);
+				}}
+			>
+				<SelectTrigger className="h-8 w-[130px]" aria-label="Status">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectItem value={ALL}>All statuses</SelectItem>
+					{SUBMISSION_STATUSES.map((value) => (
+						<SelectItem key={value} value={value}>
+							{value === 'read' ? 'Read' : 'Unread'}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+			<DateRangePickerWithSidebar
+				date={period}
+				noFilterLabel="Any date"
+				onDateChange={(range) => {
+					setFrom(range?.from && range.to ? format(range.from, DAY_FORMAT) : null);
+					setTo(range?.from && range.to ? format(range.to, DAY_FORMAT) : null);
 					setPage(null);
 				}}
 			/>
-			Unread only
-		</Label>
+		</>
 	);
 
 	return (
 		<>
 			<PageHeader
-				breadcrumbs={[{ label: 'Apps', href: '/gundala-admin/d' }, { label: 'Submissions' }]}
-				title="Submissions"
-				description="What visitors sent through your forms."
+				breadcrumbs={[{ label: 'Apps', href: '/gundala-admin/d' }, { label: 'Forms', href: '/gundala-admin/d/forms' }, { label: formName ?? 'Submissions' }]}
+				title={formName ? `${formName}: submissions` : 'Submissions'}
+				description="What visitors sent through this form."
 			/>
 			<DataTable
 				columns={columns}
 				data={data?.data ?? []}
 				meta={{ limit, total: data?.meta?.pagination?.total ?? 0 }}
 				FilterComp={Filters}
+				ExportComp={canExport ? () => <ExportSubmissionsButton formId={formId} filter={filter} /> : undefined}
 				isError={isError}
 				isLoading={isLoading}
 			/>
@@ -124,6 +164,7 @@ export function SubmissionListWrapper() {
 									<p className="text-sm break-words whitespace-pre-line text-muted-foreground">{answer.value || '-'}</p>
 								</div>
 							))}
+							{canSaveContact && <SaveAsContact key={open.id} submission={open} />}
 						</div>
 					)}
 				</DialogContent>

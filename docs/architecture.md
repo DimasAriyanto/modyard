@@ -185,6 +185,14 @@ An old address that leads to a new one is a row of `redirects` (page-builder): t
 - **Reach:** only addresses that the page and post routes serve (`/<slug>` and `/posts/<slug>`) can be redirected. Other paths get the framework's own 404 before any of our code runs.
 - **Rights and log:** `menu.redirect.view` and `menu.redirect.manage`; every change is in the audit log as `redirect`.
 
+## Form submissions
+
+What visitors send through a form is kept in `form_submissions` and read from the form that received it: `/forms/<id>` in the admin. There is no screen with the submissions of every form, and no dashboard count; the list of forms shows how many submissions each form holds and how many nobody has opened (`unread`), as a link to them. The old address `/submissions` leads to the list of forms.
+
+- **Narrowing** (`GET /forms/submissions`): `form_id`, `status` (`read` or `unread`), `from` and `to` (`YYYY-MM-DD`, the last day counts to its end), and `search`, which looks in the values of the answers, not in the labels, and treats `%` and `_` as plain characters. A value that does not fit is ignored. The screen keeps the choices in the address.
+- **Export** (`GET /forms/<id>/export`, permission `menu.form.export`): the same filters, as CSV with a byte order mark, one column for each field of the form and one for each answer whose field was taken out since. A cell that a spreadsheet would run as a formula starts with `'`, except plain numbers and phone numbers. At most `MAX_EXPORT_ROWS` (10,000) submissions go in one file. Every export is written to the audit log, with the filters and the number of rows but not the answers. Run `npm run db:sync-permissions` after adding the permission, or only admins see the button.
+- **Save as contact** (`POST /forms/submissions/<id>/contact`): the screen fills name, email and phone from the answers (`leadFromAnswers`) and the person checks them. The form module does not know the contact module: it emits `leadCaptured` (`src/server/lead-events.ts`, declared in the core for that reason), and whichever module keeps contacts listens. The contact module saves a contact "from the form" and checks that the person has `menu.contact.manage`; an email that is already a contact is reused and left as it is, and a lead without an email always becomes a new contact. `GET /forms/lead-target` tells the screen whether anyone listens, so the button is shown only then.
+
 ## Shared data
 
 | Data | Notes |

@@ -22,6 +22,7 @@ import { rentalsRoutes } from '@/modules/rental/server/routes';
 import { taxesRoutes } from '@/modules/tax/server/routes';
 import { uomsRoutes } from '@/modules/uom/server/routes';
 import '@/modules/company/server/listeners';
+import '@/modules/contact/server/listeners';
 import '@/modules/product/server/listeners';
 import '@/modules/payment/server/listeners';
 import '@/modules/rental/server/listeners';
