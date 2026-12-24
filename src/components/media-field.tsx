@@ -1,10 +1,8 @@
 'use client';
 
-import { useId, useState } from 'react';
-import { ImageIcon, Images, Loader2, Upload, X } from 'lucide-react';
+import { useState } from 'react';
+import { ImageIcon, ImageOff, Images, Loader2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { MediaPicker } from '@/components/media-picker';
 import { useCan } from '@/contexts/auth-context';
 import { mediaAddress } from '@/contracts/media';
@@ -22,20 +20,56 @@ interface MediaFieldProps {
 	disabled?: boolean;
 	/** Where an uploaded file counts as coming from, which decides its library folder */
 	folder?: 'uploads' | 'products' | 'settings' | 'avatars';
-	/** Also lets the address be typed, for a picture that lives somewhere else */
-	typeable?: boolean;
 	/** A smaller picture, for forms that are narrow or crowded */
 	compact?: boolean;
 }
 
+/** What a person recognises the picture by: the name of the file, and the site it lives on when it is not this one */
+function nameOf(address: string): string {
+	try {
+		const url = new URL(address, 'http://this.site');
+		const name = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() ?? '');
+
+		return url.host === 'this.site' ? name : `${url.host}${name ? `: ${name}` : ''}`;
+	} catch {
+		return address;
+	}
+}
+
+/** The picture, or a note that it cannot be loaded, since a broken image says nothing about why */
+function Preview({ value, label, compact }: { value: string; label: string; compact?: boolean }) {
+	const [failed, setFailed] = useState(false);
+
+	return (
+		<div
+			title={failed ? 'This image could not be loaded' : undefined}
+			className={cn('bg-muted/40 flex shrink-0 flex-col items-center justify-center overflow-hidden rounded-md border', compact ? 'size-10' : 'size-16')}
+		>
+			{!value ? (
+				<ImageIcon className="text-muted-foreground size-5" />
+			) : failed ? (
+				<>
+					<ImageOff className="text-muted-foreground size-5" />
+					{!compact && <span className="text-muted-foreground mt-0.5 px-1 text-center text-[10px] leading-tight">Not loaded</span>}
+				</>
+			) : (
+				// The picture may live on any host, which next/image would have to know beforehand
+				// eslint-disable-next-line @next/next/no-img-element
+				<img src={value} alt={label} className="size-full object-contain" onError={() => setFailed(true)} />
+			)}
+		</div>
+	);
+}
+
 /**
- * One picture: uploaded, chosen from the media library, or typed. An upload is recorded in the library whichever
- * way it was sent, so the file can be found and reused later.
+ * One picture, chosen from the media library or uploaded. The library has its own search, folders and upload, so a
+ * person who may only look at it gets an Upload button here. An address is never typed: what is kept is the address of a file of the library,
+ * which stays right when the file moves to another storage.
  */
-export function MediaField({ label, description, value, onChange, disabled, folder = 'uploads', typeable, compact }: MediaFieldProps) {
-	const id = useId();
+export function MediaField({ label, description, value, onChange, disabled, folder = 'uploads', compact }: MediaFieldProps) {
 	const [busy, setBusy] = useState(false);
 	const hasLibrary = useCan('menu.media.view');
+	const canManageLibrary = useCan('menu.media.manage');
 
 	const upload = async (file: File | undefined) => {
 		if (!file) return;
@@ -53,44 +87,41 @@ export function MediaField({ label, description, value, onChange, disabled, fold
 
 	return (
 		<div className="grid content-start gap-2">
-			{typeable ? <Label htmlFor={id}>{label}</Label> : <p className="text-sm font-medium">{label}</p>}
+			<p className="text-sm font-medium">{label}</p>
 			{description && <p className="text-muted-foreground text-sm">{description}</p>}
-			{typeable && <Input id={id} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} />}
 			<div className={cn('flex items-center gap-3', !compact && 'rounded-md border p-3')}>
-				<div className={cn('bg-muted/40 flex shrink-0 items-center justify-center overflow-hidden rounded-md border', compact ? 'size-10' : 'size-16')}>
-					{value ? (
-						// The picture may live on any host, which next/image would have to know beforehand
-						// eslint-disable-next-line @next/next/no-img-element
-						<img src={value} alt={label} className="size-full object-contain" />
-					) : (
-						<ImageIcon className="text-muted-foreground size-5" />
+				{/* A new key starts a new try when the address changes */}
+				<Preview key={value} value={value} label={label} compact={compact} />
+				<div className="grid min-w-0 gap-2">
+					{value && !compact && <p className="text-muted-foreground truncate text-xs">{nameOf(value)}</p>}
+					{!disabled && (
+						<div className="flex min-w-0 flex-wrap gap-2">
+							{hasLibrary && (
+								<MediaPicker images title="Choose image" onPick={([asset]) => onChange(mediaAddress(asset))}>
+									<Button type="button" variant="outline" size="sm">
+										<Images />
+										{value ? 'Change image' : 'Choose image'}
+									</Button>
+								</MediaPicker>
+							)}
+							{!canManageLibrary && (
+								<Button type="button" variant="outline" size="sm" asChild disabled={busy}>
+									<label className="cursor-pointer">
+										{busy ? <Loader2 className="animate-spin" /> : <Upload />}
+										Upload
+										<input type="file" accept="image/*" aria-label={`Upload ${label.toLowerCase()}`} className="sr-only" disabled={busy} onChange={(event) => upload(event.target.files?.[0])} />
+									</label>
+								</Button>
+							)}
+							{value && (
+								<Button type="button" variant="ghost" size="sm" onClick={() => onChange('')}>
+									<X />
+									Remove
+								</Button>
+							)}
+						</div>
 					)}
 				</div>
-				{!disabled && (
-					<div className="flex min-w-0 flex-wrap gap-2">
-						{hasLibrary && (
-							<MediaPicker images onPick={([asset]) => onChange(mediaAddress(asset))}>
-								<Button type="button" variant="outline" size="sm">
-									<Images />
-									Library
-								</Button>
-							</MediaPicker>
-						)}
-						<Button type="button" variant="outline" size="sm" asChild disabled={busy}>
-							<label className="cursor-pointer">
-								{busy ? <Loader2 className="animate-spin" /> : <Upload />}
-								Upload
-								<input type="file" accept="image/*" aria-label={`Upload ${label.toLowerCase()}`} className="sr-only" disabled={busy} onChange={(event) => upload(event.target.files?.[0])} />
-							</label>
-						</Button>
-						{value && (
-							<Button type="button" variant="ghost" size="sm" onClick={() => onChange('')}>
-								<X />
-								Remove
-							</Button>
-						)}
-					</div>
-				)}
 			</div>
 		</div>
 	);

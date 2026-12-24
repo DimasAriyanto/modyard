@@ -114,21 +114,24 @@ const drawField = (props: Partial<Parameters<typeof MediaField>[0]>, auth: { rol
 		) as ReactElement,
 	);
 
-test('the picture field offers upload, and the library only to those who may open it', () => {
+test('the picture field opens the library, and offers a plain upload only to those who may not manage it', () => {
 	const admin = drawField({ value: '/uploads/a.png' }, { role: 'admin' });
-	assert.ok(admin.includes('Upload') && admin.includes('Library') && admin.includes('Remove') && admin.includes('src="/uploads/a.png"'));
+	assert.ok(admin.includes('Change image') && admin.includes('Remove') && admin.includes('src="/uploads/a.png"'));
+	assert.ok(!admin.includes('Upload'));
 
-	const member = drawField({}, { role: 'staff', permissions: [] });
-	assert.ok(member.includes('Upload') && !member.includes('Library') && !member.includes('Remove'));
+	const member = drawField({}, { role: 'staff', permissions: ['menu.media.view'] });
+	assert.ok(member.includes('Choose image') && member.includes('Upload') && !member.includes('Remove'));
+
+	const noLibrary = drawField({}, { role: 'staff', permissions: [] });
+	assert.ok(noLibrary.includes('Upload') && !noLibrary.includes('Choose image'));
 
 	const readOnly = drawField({ disabled: true }, { role: 'admin' });
-	assert.ok(!readOnly.includes('Upload') && !readOnly.includes('Library'));
+	assert.ok(!readOnly.includes('Upload') && !readOnly.includes('Choose image'));
 });
 
-test('the picture field lets the address be typed only when asked to', () => {
-	const typed = drawField({ typeable: true, value: 'https://cdn.test/x.png' }, { role: 'admin' });
-	assert.ok(typed.includes('<input') && typed.includes('value="https://cdn.test/x.png"'));
-	assert.ok(!drawField({}, { role: 'admin' }).includes('type="text"'));
+test('the picture field never lets an address be typed', () => {
+	const html = drawField({ value: 'https://cdn.test/x.png' }, { role: 'admin' });
+	assert.ok(!html.includes('type="text"') && html.includes('cdn.test: x.png'));
 });
 
 test('the storage is only asked to delete a path this app wrote', async () => {

@@ -11,10 +11,12 @@ interface MediaPickerProps {
 	children: React.ReactNode;
 	images?: boolean;
 	multiple?: boolean;
+	/** The heading of the dialog */
+	title?: string;
 	onPick: (assets: TMediaAsset[]) => void;
 }
 
-export function MediaPicker({ children, images, multiple, onPick }: MediaPickerProps) {
+export function MediaPicker({ children, images, multiple, title = 'Media library', onPick }: MediaPickerProps) {
 	const [open, setOpen] = useState(false);
 	const [selected, setSelected] = useState<TMediaAsset[]>([]);
 
@@ -37,7 +39,7 @@ export function MediaPicker({ children, images, multiple, onPick }: MediaPickerP
 			<DialogTrigger asChild>{children}</DialogTrigger>
 			<DialogContent className="flex max-h-[85vh] flex-col sm:max-w-4xl" aria-describedby={undefined}>
 				<DialogHeader>
-					<DialogTitle>Media library</DialogTitle>
+					<DialogTitle>{title}</DialogTitle>
 				</DialogHeader>
 				<div className="min-h-0 flex-1 overflow-y-auto p-0.5">
 					<MediaBrowser images={images} selected={selected} onToggle={toggle} />

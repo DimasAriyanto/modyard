@@ -37,9 +37,9 @@ export function SwitchField({ label, checked, onChange }: { label: string; check
 	);
 }
 
-/** An image address, typed or filled in by uploading or by choosing from the library */
-export function ImageField({ label = 'Image address', value, onChange }: { label?: string; value: string; onChange: (url: string) => void }) {
-	return <MediaField label={label} value={value} onChange={onChange} typeable compact />;
+/** An image chosen from the media library or uploaded; the address itself is never typed */
+export function ImageField({ label = 'Image', value, onChange }: { label?: string; value: string; onChange: (url: string) => void }) {
+	return <MediaField label={label} value={value} onChange={onChange} compact />;
 }
 
 export type TItemField<T> = { key: keyof T & string; label: string; kind?: 'text' | 'textarea' | 'image' };
