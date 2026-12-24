@@ -43,7 +43,7 @@ export function ColumnStyle({ column, onChange }: TProps) {
 	return (
 		<div className="grid gap-4">
 			<ChoiceField label="Background" value={settings.background ?? 'none'} options={BACKGROUNDS} onChange={(v) => set({ background: v as TColumnSettings['background'] })} />
-			<ImageField label="Background image" value={settings.image ?? ''} onChange={(image) => set({ image: image || undefined })} />
+			<ImageField label="Background image" stock value={settings.image ?? ''} onChange={(image, credit) => set({ image: image || undefined, imageCredit: image ? credit : undefined })} />
 			{settings.image && (
 				<>
 					<FocusField label="Part of the image to keep" value={settings.focus ?? 'center'} onChange={(focus) => set({ focus })} />

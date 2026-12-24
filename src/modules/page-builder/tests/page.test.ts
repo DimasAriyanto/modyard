@@ -882,6 +882,33 @@ test('a section keeps its picture, size and edges, and refuses unsafe or unknown
 	}
 });
 
+test('the credit of a stock photo is kept, shown with links to the photographer and the service, and refused when unsafe', async () => {
+	const credit = { name: 'Ada Lake', url: 'https://unsplash.com/@ada?utm_source=modyard&utm_medium=referral' };
+	const banded = section(element('paragraph', { text: 'On a photo' }));
+	banded.settings = { ...banded.settings, image: 'https://images.unsplash.com/abc?ixid=1', imageCredit: credit } as typeof banded.settings;
+	banded.columns[0] = { ...banded.columns[0], settings: { image: 'https://images.unsplash.com/def?ixid=2', imageCredit: credit } } as (typeof banded.columns)[0];
+	const page = await save(await create('Kredit foto'), banded);
+
+	assert.deepEqual(page.document.sections[0].settings.imageCredit, credit);
+	assert.deepEqual(page.document.sections[0].columns[0].settings?.imageCredit, credit);
+
+	const html = renderToStaticMarkup(h(PageRenderer, { document: page.document }));
+	assert.equal((html.match(/Photo by/g) ?? []).length, 2);
+	assert.ok(html.includes('href="https://unsplash.com/@ada?utm_source=modyard&amp;utm_medium=referral"') && html.includes('>Ada Lake</a>'));
+	assert.ok(html.includes('href="https://unsplash.com/?utm_source=modyard&amp;utm_medium=referral"'));
+
+	// A credit without a picture to belong to is not drawn
+	const bare = section(element('paragraph', { text: 'x' }));
+	bare.settings = { ...bare.settings, imageCredit: credit } as typeof bare.settings;
+	assert.equal(renderToStaticMarkup(h(PageRenderer, { document: { sections: [bare] } as TPageDocument })).includes('Photo by'), false);
+
+	for (const bad of [{ name: 'Ada', url: 'javascript:alert(1)' }, { name: 'Ada', url: '//evil.test' }, { name: '', url: credit.url }, { name: 'Ada', url: '' }]) {
+		const broken = section(element('paragraph', { text: 'x' }));
+		broken.settings = { ...broken.settings, image: '/uploads/a.jpg', imageCredit: bad } as typeof broken.settings;
+		await fails('PUT', `/pages/${page.id}/document`, { revision: page.revision, document: { sections: [broken] } }, 400, /Validation failed/);
+	}
+});
+
 test('items are added after another and taken out on the canvas, and the last one stays', () => {
 	const list = { ...createElement('list'), content: { items: ['a', 'b'], ordered: false } } as Extract<TPageElement, { type: 'list' }>;
 	const added = changeItems(list, { kind: 'add', after: 0 }) as typeof list;

@@ -178,3 +178,9 @@ test('files from before hashes existed are hashed by reading them again', async 
 	await clean([asset.id]);
 	await db.delete(MediaAssetsTable).where(eq(MediaAssetsTable.id, missing.id));
 });
+
+test('the picture field still draws with stock photos asked for', () => {
+	const html = drawField({ stock: true }, { role: 'admin' });
+	assert.ok(html.includes('Choose image'));
+	assert.ok(!drawField({}, { role: 'admin' }).includes('Stock'));
+});

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { MediaPicker } from '@/components/media-picker';
 import { useCan } from '@/contexts/auth-context';
 import { mediaAddress } from '@/contracts/media';
+import type { TImageCredit } from '@/contracts/stock-photo';
 import { uploadImage } from '@/features/upload/apis/upload.api';
 import { toastUploadError } from '@/libs/toast';
 import { cn } from '@/libs/utils';
@@ -16,12 +17,15 @@ interface MediaFieldProps {
 	description?: string;
 	/** The address of the picture, empty for none */
 	value: string;
-	onChange: (url: string) => void;
+	/** A photo from the stock service comes with its credit, which has to be kept with the address and shown to visitors; any other picture comes without */
+	onChange: (url: string, credit?: TImageCredit) => void;
 	disabled?: boolean;
 	/** Where an uploaded file counts as coming from, which decides its library folder */
 	folder?: 'uploads' | 'products' | 'settings' | 'avatars';
 	/** A smaller picture, for forms that are narrow or crowded */
 	compact?: boolean;
+	/** Also offers free stock photos, for pictures that are part of a page */
+	stock?: boolean;
 }
 
 /** What a person recognises the picture by: the name of the file, and the site it lives on when it is not this one */
@@ -66,7 +70,7 @@ function Preview({ value, label, compact }: { value: string; label: string; comp
  * person who may only look at it gets an Upload button here. An address is never typed: what is kept is the address of a file of the library,
  * which stays right when the file moves to another storage.
  */
-export function MediaField({ label, description, value, onChange, disabled, folder = 'uploads', compact }: MediaFieldProps) {
+export function MediaField({ label, description, value, onChange, disabled, folder = 'uploads', compact, stock }: MediaFieldProps) {
 	const [busy, setBusy] = useState(false);
 	const hasLibrary = useCan('menu.media.view');
 	const canManageLibrary = useCan('menu.media.manage');
@@ -97,7 +101,12 @@ export function MediaField({ label, description, value, onChange, disabled, fold
 					{!disabled && (
 						<div className="flex min-w-0 flex-wrap gap-2">
 							{hasLibrary && (
-								<MediaPicker images title="Choose image" onPick={([asset]) => onChange(mediaAddress(asset))}>
+								<MediaPicker
+									images
+									title="Choose image"
+									onPick={([asset]) => onChange(mediaAddress(asset))}
+									onPickStock={stock ? (photo) => onChange(photo.url, { name: photo.author_name, url: photo.author_url }) : undefined}
+								>
 									<Button type="button" variant="outline" size="sm">
 										<Images />
 										{value ? 'Change image' : 'Choose image'}

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { MediaField } from '@/components/media-field';
+import type { TImageCredit } from '@/contracts/stock-photo';
 
 export function TextField({ label, value, onChange, rows, hint }: { label: string; value: string; onChange: (value: string) => void; rows?: number; hint?: string }) {
 	const id = useId();
@@ -38,8 +39,8 @@ export function SwitchField({ label, checked, onChange }: { label: string; check
 }
 
 /** An image chosen from the media library or uploaded; the address itself is never typed */
-export function ImageField({ label = 'Image', value, onChange }: { label?: string; value: string; onChange: (url: string) => void }) {
-	return <MediaField label={label} value={value} onChange={onChange} compact />;
+export function ImageField({ label = 'Image', value, onChange, stock }: { label?: string; value: string; onChange: (url: string, credit?: TImageCredit) => void; stock?: boolean }) {
+	return <MediaField label={label} value={value} onChange={onChange} stock={stock} compact />;
 }
 
 export type TItemField<T> = { key: keyof T & string; label: string; kind?: 'text' | 'textarea' | 'image' };

@@ -1,5 +1,6 @@
 /** A picture behind the content of a section or a column, with the wash over it that keeps the text readable */
 import { cn } from '@/libs/utils';
+import { STOCK_SERVICE_NAME, STOCK_SERVICE_URL, type TImageCredit } from '@/contracts/stock-photo';
 import type { TImageFocus, TImageOverlay } from '@/modules/page-builder/contracts';
 import { Picture } from './parts';
 
@@ -18,5 +19,21 @@ export function ImageLayer({ src, focus = 'center', overlay = 'none' }: { src: s
 			<Picture src={src} alt="" className={cn('absolute inset-0 size-full object-cover', FOCUS[focus])} />
 			{overlay !== 'none' && <div className={cn('absolute inset-0', OVERLAYS[overlay])} />}
 		</div>
+	);
+}
+
+/** The small line that names who took a stock photo, in the corner of the box the photo is behind. Both names link to where they can be found */
+export function ImageCreditLine({ credit }: { credit: TImageCredit }) {
+	return (
+		<p className="bg-background/70 text-foreground absolute right-2 bottom-2 z-10 rounded px-1.5 py-0.5 text-[11px] leading-tight">
+			Photo by{' '}
+			<a href={credit.url} target="_blank" rel="noopener noreferrer" className="underline">
+				{credit.name}
+			</a>{' '}
+			on{' '}
+			<a href={STOCK_SERVICE_URL} target="_blank" rel="noopener noreferrer" className="underline">
+				{STOCK_SERVICE_NAME}
+			</a>
+		</p>
 	);
 }

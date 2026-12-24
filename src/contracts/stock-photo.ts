@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sourceUrl } from './common';
 
 /** Longest search a person may send, and the most pages Unsplash lets through */
 export const MAX_STOCK_QUERY_LENGTH = 100;
@@ -35,8 +36,10 @@ export interface TStockSearchResult {
 	total_pages: number;
 }
 
-/** The credit shown with a picture that came from a stock service */
-export interface TImageCredit {
-	name: string;
-	url: string;
-}
+/** The credit shown with a picture that came from a stock service: who took it, and where to find them */
+export const imageCreditSchema = z.object({ name: z.string().trim().min(1).max(120), url: sourceUrl.refine((value) => value !== '', 'A link is required') });
+export type TImageCredit = z.infer<typeof imageCreditSchema>;
+
+/** Unsplash asks that its name link back to it, with the same referral as the other links */
+export const STOCK_SERVICE_NAME = 'Unsplash';
+export const STOCK_SERVICE_URL = 'https://unsplash.com/?utm_source=modyard&utm_medium=referral';

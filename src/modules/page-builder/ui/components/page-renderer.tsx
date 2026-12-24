@@ -13,7 +13,7 @@ import type { TFlowSource } from '@/modules/page-builder/ui/flow';
 import { uiOf } from '@/modules/page-builder/elements/ui';
 import { BLOCK_ITEM_TYPES, ELEMENT_LABELS, ITEM_TYPES } from '@/modules/page-builder/ui/document';
 import { BlockView } from './render/blocks';
-import { ImageLayer } from './render/image-layer';
+import { ImageCreditLine, ImageLayer } from './render/image-layer';
 import { columnClasses, flowClasses } from './render/column-style';
 import { elementBody, elementClasses, fillsColumn, type TInlineEdit } from './render/elements';
 import type { TItemControls } from './render/item-controls';
@@ -180,6 +180,7 @@ function Column({ column, document, data, editor, grid }: TColumnProps) {
 			)}
 		>
 			{column.settings?.image && <ImageLayer src={column.settings.image} focus={column.settings.focus} overlay={column.settings.overlay} />}
+			{column.settings?.image && column.settings.imageCredit && <ImageCreditLine credit={column.settings.imageCredit} />}
 			{/* Its own box, so "the last element" is the last one and not the handle or bar that follow it */}
 			<ElementList elements={column.elements} flow={column.settings} document={document} data={data} editor={editor} />
 			{editor && column.elements.length === 0 && placeholder('Empty column')}
@@ -207,6 +208,7 @@ function Section({ section, document, data, editor, before, after }: TSectionPro
 			className={cn(sectionClasses(section.settings, !!editor), outline(editor, section.id))}
 		>
 			{image && <ImageLayer src={image} focus={focus} overlay={overlay} />}
+			{image && section.settings.imageCredit && <ImageCreditLine credit={section.settings.imageCredit} />}
 			{section.settings.dividerTop && <SectionDivider edge="top" divider={section.settings.dividerTop} fill={fillOf(before)} />}
 			{section.settings.dividerBottom && <SectionDivider edge="bottom" divider={section.settings.dividerBottom} fill={fillOf(after)} />}
 			{section.block ? (
