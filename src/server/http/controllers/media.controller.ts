@@ -2,6 +2,8 @@ import { Context } from 'hono';
 import { response, getPaginationParams } from '@/server/http/response';
 import { createAssetSchema, deleteUnusedSchema, folderSchema, updateAssetSchema } from '@/contracts/media';
 import { mediaService } from '@/server/services/media.service';
+import { stockPhotoService } from '@/server/services/stock-photo.service';
+import { stockPhotoIdSchema, stockSearchQuerySchema } from '@/contracts/stock-photo';
 
 const userId = (c: Context) => (c.get('user') as { auid: string }).auid;
 const paramId = (c: Context) => c.req.param('id') as string;
@@ -10,6 +12,24 @@ const paramId = (c: Context) => c.req.param('id') as string;
 const body = async <T>(c: Context, schema: { parse: (value: unknown) => T }) => schema.parse(await c.req.json());
 
 export const mediaController = {
+	/** Whether a key for the stock photo service is set, so the screen knows to offer the search */
+	async stockStatus(c: Context) {
+		return response.ok(c, { enabled: stockPhotoService.isConfigured() });
+	},
+
+	async stockSearch(c: Context) {
+		const query = stockSearchQuerySchema.parse(c.req.query());
+
+		return response.ok(c, await stockPhotoService.search(userId(c), query));
+	},
+
+	async stockUse(c: Context) {
+		const { id } = await body(c, stockPhotoIdSchema);
+		await stockPhotoService.trackUse(userId(c), id);
+
+		return response.ok(c, { id });
+	},
+
 	async index(c: Context) {
 		const { page, limit, search } = getPaginationParams(c);
 		const { rows, total } = await mediaService.assets({
