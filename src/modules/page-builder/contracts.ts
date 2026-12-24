@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TCatalogItem } from '@/contracts/catalog';
+import { imageCreditSchema } from '@/contracts/stock-photo';
 import type { TPublicForm } from './form-contracts';
 import type { TSeoFields } from './site-contracts';
 import { CONTENT_LOCALES } from '@/i18n/config';
@@ -231,6 +232,8 @@ export const columnSettingsSchema = z.object({
 	tablet: flowFieldsSchema.optional(),
 	mobile: flowFieldsSchema.optional(),
 	image: sourceUrl.optional(),
+	/** Who took the picture, when it came from a stock photo service; shown as a small credit on the page */
+	imageCredit: imageCreditSchema.optional(),
 	focus: z.enum(IMAGE_FOCUS).optional(),
 	overlay: z.enum(IMAGE_OVERLAYS).optional(),
 	minHeight: z.enum(COLUMN_HEIGHTS).optional(),
@@ -471,6 +474,7 @@ export const pageSectionSchema = z
 			width: z.enum(SECTION_WIDTHS),
 			// Everything below is optional, so sections saved before it existed stay valid and look the same
 			image: sourceUrl.optional(),
+			imageCredit: imageCreditSchema.optional(),
 			overlay: z.enum(SECTION_OVERLAYS).optional(),
 			focus: z.enum(IMAGE_FOCUS).optional(),
 			minHeight: z.enum(SECTION_HEIGHTS).optional(),

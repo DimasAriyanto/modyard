@@ -1,6 +1,7 @@
 import { client, handleResponse } from '@/libs/api';
 import { upload, uploadKindOf } from '@/features/upload/apis/upload.api';
 import type { TDeleteUnusedResult, TFolderRequest, TMediaAsset, TMediaFolder, TMediaUsage, TUpdateAssetRequest } from '@/contracts/media';
+import type { TStockSearchQuery, TStockSearchResult } from '@/contracts/stock-photo';
 import type { ApiSuccessResponse } from '@/types/api-response';
 
 const media = () => client.api.v1.media;
@@ -30,3 +31,9 @@ export const deleteFolder = (id: string) => handleResponse<null>(media().folders
 
 /** Stores a file in the library, in the folder being looked at. The answer says if the same file was already there */
 export const uploadToLibrary = (file: File, folderId: string | null) => upload(uploadKindOf(file), { file, folder: 'media', library_folder_id: folderId });
+
+export const getStockStatus = () => handleResponse<{ enabled: boolean }>(media().stock.status.$get());
+export const searchStockPhotos = (params: TStockSearchQuery) =>
+	handleResponse<TStockSearchResult>(media().stock.search.$get({ query: { query: params.query, page: String(params.page) } }));
+/** Tells the photo service a photo is being used, which it asks for each time */
+export const trackStockPhotoUse = (id: string) => handleResponse<{ id: string }>(media().stock.use.$post({ json: { id } }));

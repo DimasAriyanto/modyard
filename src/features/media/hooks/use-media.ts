@@ -23,3 +23,17 @@ export function useMediaMutation<TInput, TResult>(mutationFn: (input: TInput) =>
 
 	return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: mediaKeys.all }) });
 }
+
+/** Whether the stock photo search is set up on the server */
+export const useStockStatus = (enabled = true) =>
+	useQuery({ queryKey: ['media', 'stock', 'status'], queryFn: mediaApi.getStockStatus, enabled, staleTime: 5 * 60_000 });
+
+/** Nothing is asked until there are words to look for */
+export const useStockSearch = (query: string, page: number) =>
+	useQuery({
+		queryKey: ['media', 'stock', 'search', query, page],
+		queryFn: () => mediaApi.searchStockPhotos({ query, page }),
+		enabled: query !== '',
+		staleTime: 5 * 60_000,
+		placeholderData: (previous) => previous,
+	});
